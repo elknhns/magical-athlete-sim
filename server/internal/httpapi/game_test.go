@@ -62,10 +62,12 @@ func TestDraftPickAndRollOverWebSocket(t *testing.T) {
 
 	active := views[host.PlayerID].Room.Match.ActivePlayerID
 	for _, m := range send(active, protocol.ClientMessage{Type: protocol.MsgRoll}) {
-		if m.Events[0].Type != engine.EvRolled || m.Events[1].Type != engine.EvMoved || m.Events[1].To != m.Events[0].Value {
+		// A roll, or the Tortoise's fixed move.
+		if first := m.Events[0]; first.Type != engine.EvRolled && first.Type != engine.EvAbility {
 			t.Fatalf("bad events %+v", m.Events)
 		}
-		if m.Room.Match.ActivePlayerID == active {
+		// The turn passes unless an ability prompt (reroll, double) opened.
+		if m.Room.Match.ActivePlayerID == active && m.Room.Match.Decision == nil {
 			t.Fatal("turn should have passed")
 		}
 	}

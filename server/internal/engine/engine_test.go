@@ -24,8 +24,9 @@ func newMatch(t *testing.T, n int, seed uint64, cfg Config) *State {
 }
 
 // step makes one sensible move for whoever the game is waiting on:
-// draft the first racer in the pool, pick the first unused racer, roll,
-// or go to the next race.
+// draft the first racer in the pool, pick the first unused racer, use an
+// ability when asked (luring the first racer in reach), roll, or go to the
+// next race.
 func step(t *testing.T, s *State) []Event {
 	t.Helper()
 	var ev []Event
@@ -37,7 +38,11 @@ func step(t *testing.T, s *State) []Event {
 		id := s.WaitingOn()[0]
 		ev, err = s.SecretPick(id, s.player(id).unused()[0])
 	case PhaseRacing:
-		ev, err = s.Roll(s.Active().PlayerID)
+		if d := s.Race.Decision; d != nil {
+			ev, err = s.Decide(d.PlayerID, true, append(d.Targets, "")[0])
+		} else {
+			ev, err = s.Roll(s.Active().PlayerID)
+		}
 	case PhaseRaceEnd:
 		ev, err = s.NextRace()
 	default:
@@ -262,27 +267,19 @@ func TestStateSurvivesJSONRoundTrip(t *testing.T) {
 }
 
 func TestRollMovesAndTurnsRotate(t *testing.T) {
-	s := newMatch(t, 3, 5, DefaultConfig())
-	until(t, s, PhaseRacing)
-	first := s.Active().PlayerID
-	other := ""
-	for _, p := range s.Players {
-		if p.ID != first {
-			other = p.ID
-		}
-	}
-	if _, err := s.Roll(other); err != ErrNotYourTurn {
+	s := race(t, []int{4}, at{"babayaga", 0}, at{"medusa", 20}, at{"cyclops", 20})
+	if _, err := s.Roll("B"); err != ErrNotYourTurn {
 		t.Fatalf("out of turn: %v", err)
 	}
-	ev, err := s.Roll(first)
+	ev, err := s.Roll("A")
 	if err != nil {
 		t.Fatal(err)
 	}
 	roll, moved := ev[0], ev[1]
-	if roll.Type != EvRolled || roll.Value < 1 || roll.Value > 6 || moved.To != roll.Value {
+	if roll.Type != EvRolled || roll.Value != 4 || moved.Type != EvMoved || moved.To != 4 {
 		t.Fatalf("bad events %+v", ev)
 	}
-	if s.Active().PlayerID == first {
+	if s.Active().PlayerID != "B" {
 		t.Fatal("turn should pass to the next racer")
 	}
 }

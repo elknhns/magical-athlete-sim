@@ -1,4 +1,4 @@
-import type { ClientMessage, GameEvent, RoomView } from "@/lib/protocol";
+import type { ClientMessage, Decision, GameEvent, RoomView } from "@/lib/protocol";
 import { dieFace, type Lookup } from "@/lib/names";
 import { Button, Card } from "../ui";
 
@@ -21,6 +21,7 @@ export function TurnPanel({
   const yourTurn = match.activePlayerId === room.youId;
   const racer = match.activeRacerId ? l.racer(match.activeRacerId) : null;
   const roll = lastRoll as Rolled | undefined;
+  const decision = match.decision;
 
   return (
     <Card className="flex items-center gap-4 p-4">
@@ -40,36 +41,83 @@ export function TurnPanel({
       </div>
 
       <div className="flex flex-1 flex-col gap-2">
-        {yourTurn ? (
+        {yourTurn && decision ? (
+          <Prompt decision={decision} l={l} send={send} />
+        ) : yourTurn ? (
           <>
             <p className="font-semibold">
               Your turn — {racer?.emoji} {racer?.name}
             </p>
             <Button onClick={() => send({ type: "roll" })} className="py-3 text-lg">
-              Roll the die 🎲
+              {match.activeRacerId === "tortoise" ? "Plod forward 🐢" : "Roll the die 🎲"}
             </Button>
-            {secondsLeft !== null && (
-              <p className={`text-xs ${secondsLeft <= 5 ? "font-semibold text-danger" : "text-muted"}`}>
-                Auto-roll in {secondsLeft}s
-              </p>
-            )}
           </>
         ) : (
-          <>
-            <p>
-              Waiting for <span className="font-semibold">{l.player(match.activePlayerId ?? "")}</span>
-              {racer && (
-                <>
-                  {" "}
-                  with {racer.emoji} {racer.name}
-                </>
-              )}
-              …
-            </p>
-            {secondsLeft !== null && <p className="text-xs text-muted">Auto-roll in {secondsLeft}s</p>}
-          </>
+          <p>
+            {decision ? "Waiting while " : "Waiting for "}
+            <span className="font-semibold">{l.player(match.activePlayerId ?? "")}</span>
+            {racer && (
+              <>
+                {" "}
+                {decision ? "decides" : "with"} {racer.emoji} {racer.name}
+              </>
+            )}
+            …
+          </p>
+        )}
+        {secondsLeft !== null && (
+          <p className={`text-xs ${yourTurn && secondsLeft <= 5 ? "font-semibold text-danger" : "text-muted"}`}>
+            {decision ? "Declines automatically" : "Auto-roll"} in {secondsLeft}s
+          </p>
         )}
       </div>
     </Card>
   );
+}
+
+function Prompt({ decision: d, l, send }: { decision: Decision; l: Lookup; send: (m: ClientMessage) => void }) {
+  const decline = (label: string) => (
+    <Button variant="secondary" onClick={() => send({ type: "decide", use: false })}>
+      {label}
+    </Button>
+  );
+  switch (d.kind) {
+    case "lure":
+      return (
+        <>
+          <p className="font-semibold">🐀 Lure a racer onto your space?</p>
+          <div className="flex flex-wrap gap-2">
+            {(d.targets ?? []).map((id) => {
+              const t = l.racer(id);
+              return (
+                <Button key={id} onClick={() => send({ type: "decide", use: true, racerId: id })}>
+                  {t.emoji} {t.name}
+                </Button>
+              );
+            })}
+            {decline("No thanks")}
+          </div>
+        </>
+      );
+    case "reroll":
+      return (
+        <>
+          <p className="font-semibold">🍀 You rolled {d.roll}. Reroll? You must keep the second roll.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => send({ type: "decide", use: true })}>Reroll 🎲</Button>
+            {decline(`Keep the ${d.roll}`)}
+          </div>
+        </>
+      );
+    case "double":
+      return (
+        <>
+          <p className="font-semibold">🐒 You rolled {d.roll}. Somersault to move {(d.roll ?? 0) * 2}? Once per race.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => send({ type: "decide", use: true })}>Move {(d.roll ?? 0) * 2} ☁️</Button>
+            {decline(`Save it, move ${d.roll}`)}
+          </div>
+        </>
+      );
+  }
 }

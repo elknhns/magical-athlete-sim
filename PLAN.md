@@ -59,6 +59,7 @@ Original abilities that interact in the same ways a racer-ability game needs: pa
 
 Resolution rules for interactions:
 - Triggers resolve active racer first, then in turn order.
+- "Passing" means ending your own move ahead of a racer that was strictly between your start and end spaces. "Alone in 1st/last" means strictly ahead of/behind every other racer, finished ones included.
 - Movement caused by an ability (pull, knock-back, drag, Baba Yaga's hop) does **not** trigger pass abilities. Landing triggers fire once per ability move. These two rules prevent infinite loops.
 - Every decision has a 20 s timer with a sensible default (decline, or keep the roll).
 
@@ -200,7 +201,7 @@ Racer art: simple emoji/SVG placeholders in v1, with a slot to drop in illustrat
 1. **Skeleton ✅** — monorepo, docker-compose, create/join room, lobby over WebSocket, reconnect. Rooms are in memory for now (DynamoDB moved to milestone 6). The room page is `/room?code=ABCD` so the site stays a static export.
 2. **Race core ✅** — a race with plain racers, scoring, a multi-race match, turn timers with auto-roll, results and final standings, rematch. Racers are dealt at random until the draft lands.
 3. **Draft ✅** — snake draft with timers and auto-draft, secret pick per race with simultaneous reveal (picks never leave the server early), forced last pick.
-4. **Abilities:** hook system, the 12 racers, decision prompts, interaction tests.
+4. **Abilities ✅** — all 12 racers, ability prompts with timeouts, per-racer and pairwise interaction tests, and a test that 300 random matches always finish. Abilities are plain functions in the turn sequence rather than a hook interface; that's simpler at 12 racers and can become hooks when the roster grows.
 5. **UI polish:** track animation, event log, timers, mobile layout.
 6. **AWS (budget setup):** CDK stack (S3, CloudFront, EC2 t4g.nano, DynamoDB, ECR, budget alert), DynamoDB snapshot/restore, GitHub Actions deploys via OIDC + Systems Manager, optional custom domain.
 7. **Stretch:** more racers, bots to fill empty seats, spectators, rematch.

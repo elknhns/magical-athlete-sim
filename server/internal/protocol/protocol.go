@@ -24,6 +24,7 @@ type (
 	RaceResult = engine.RaceResult
 	Placing    = engine.Placing
 	Pick       = engine.Pick
+	Decision   = engine.Decision
 )
 
 // ---- REST ----
@@ -68,6 +69,7 @@ const (
 	MsgDraftPick   ClientMessageType = "draftPick"  // racerId from the pool
 	MsgSecretPick  ClientMessageType = "secretPick" // racerId from your unused racers
 	MsgRoll        ClientMessageType = "roll"
+	MsgDecide      ClientMessageType = "decide"      // answer an ability prompt: use, and racerId to lure
 	MsgNextRace    ClientMessageType = "nextRace"    // host, on the results screen
 	MsgBackToLobby ClientMessageType = "backToLobby" // host, after the match
 )
@@ -75,7 +77,8 @@ const (
 type ClientMessage struct {
 	Type     ClientMessageType `json:"type"`
 	PlayerID string            `json:"playerId,omitempty"` // for kick
-	RacerID  string            `json:"racerId,omitempty"`  // for draftPick, secretPick
+	RacerID  string            `json:"racerId,omitempty"`  // for draftPick, secretPick, decide (lure target)
+	Use      bool              `json:"use,omitempty"`      // for decide: false declines
 }
 
 // ---- WebSocket: server -> client ----
@@ -129,6 +132,8 @@ type RunnerView struct {
 	PlayerID string `json:"playerId"`
 	Pos      int    `json:"pos"`
 	Place    int    `json:"place"`
+	Tripped  bool   `json:"tripped,omitempty"`  // skips its next turn
+	UsedOnce bool   `json:"usedOnce,omitempty"` // once-per-race ability spent
 }
 
 type MatchView struct {
@@ -152,6 +157,8 @@ type MatchView struct {
 	// Secret pick, while picking: who has locked in (not what), and your own pick.
 	Picked   []string `json:"picked,omitempty"`
 	YourPick string   `json:"yourPick,omitempty"`
+	// Open ability prompt for the active player, while racing. Everyone sees it.
+	Decision *Decision `json:"decision,omitempty"`
 }
 
 type DraftView struct {

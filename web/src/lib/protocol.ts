@@ -28,6 +28,7 @@ export type ClientMessage =
   | { type: "draftPick"; racerId: string }
   | { type: "secretPick"; racerId: string }
   | { type: "roll" }
+  | { type: "decide"; use: boolean; racerId?: string }
   | { type: "nextRace" }
   | { type: "backToLobby" };
 
@@ -57,6 +58,17 @@ export interface RunnerView {
   playerId: string;
   pos: number;
   place: number; // 0 while racing
+  tripped?: boolean; // skips its next turn
+  usedOnce?: boolean; // once-per-race ability spent
+}
+
+/** An open ability prompt for the active player. Declining is always allowed. */
+export interface Decision {
+  playerId: string;
+  racerId: string;
+  kind: "lure" | "reroll" | "double";
+  targets?: string[]; // lure: racers in reach
+  roll?: number; // reroll, double: the roll so far
 }
 
 export interface Placing {
@@ -88,6 +100,8 @@ export interface MatchView {
   /** While picking: who has locked in (not what), and your own pick. */
   picked?: string[];
   yourPick?: string;
+  /** While racing: the active player's open ability prompt. */
+  decision?: Decision;
 }
 
 export interface DraftView {
@@ -122,7 +136,12 @@ export type GameEvent =
   | { type: "revealed"; race: number; picks: Pick[] }
   | { type: "raceStarted"; race: number }
   | { type: "rolled"; playerId: string; racerId: string; value: number; auto?: boolean }
-  | { type: "moved"; playerId: string; racerId: string; from?: number; to?: number }
+  | { type: "moved"; playerId: string; racerId: string; from?: number; to?: number; ability?: string }
+  /** racerId's ability fired, on target if set. */
+  | { type: "ability"; playerId: string; racerId: string; target?: string; value?: number }
+  | { type: "tripped"; playerId: string; racerId: string; ability: string }
+  | { type: "skipped"; playerId: string; racerId: string; ability: string }
+  | { type: "declined"; playerId: string; racerId: string; auto?: boolean }
   | { type: "finished"; playerId: string; racerId: string; place: number; points?: number }
   | { type: "raceEnded"; race: number }
   | { type: "matchEnded"; winners: string[] };

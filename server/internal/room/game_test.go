@@ -60,6 +60,9 @@ func move(t *testing.T, r *Room, host string) {
 		}
 	case engine.PhaseRacing:
 		who, msg = m.Active().PlayerID, protocol.ClientMessage{Type: protocol.MsgRoll}
+		if d := m.Race.Decision; d != nil {
+			msg = protocol.ClientMessage{Type: protocol.MsgDecide, Use: true, RacerID: append(d.Targets, "")[0]}
+		}
 	case engine.PhaseRaceEnd:
 		who, msg = host, protocol.ClientMessage{Type: protocol.MsgNextRace}
 	}
