@@ -202,7 +202,7 @@ Racer art: simple emoji/SVG placeholders in v1, with a slot to drop in illustrat
 2. **Race core ✅** — a race with plain racers, scoring, a multi-race match, turn timers with auto-roll, results and final standings, rematch. Racers are dealt at random until the draft lands.
 3. **Draft ✅** — snake draft with timers and auto-draft, secret pick per race with simultaneous reveal (picks never leave the server early), forced last pick.
 4. **Abilities ✅** — all 12 racers, ability prompts with timeouts, per-racer and pairwise interaction tests, and a test that 300 random matches always finish. Abilities are plain functions in the turn sequence rather than a hook interface; that's simpler at 12 racers and can become hooks when the roster grows.
-5. **UI polish:** track animation, event log, timers, mobile layout.
+5. **UI polish ✅** — each turn's events play back one at a time on the track (results and scores wait for the last move), timer bars on every countdown, a highlighted event log, tap-a-racer ability info, phone layout checked at 375 px.
 6. **AWS (budget setup):** CDK stack (S3, CloudFront, EC2 t4g.nano, DynamoDB, ECR, budget alert), DynamoDB snapshot/restore, GitHub Actions deploys via OIDC + Systems Manager, optional custom domain.
 7. **Stretch:** more racers, bots to fill empty seats, spectators, rematch.
 

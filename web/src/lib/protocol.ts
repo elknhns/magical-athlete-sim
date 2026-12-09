@@ -93,6 +93,7 @@ export interface MatchView {
   activePlayerId?: string;
   activeRacerId?: string;
   timeLeftMs: number;
+  timerMs: number; // the timer's full length
   results: RaceResult[];
   winners?: string[];
   /** While drafting. */

@@ -1,18 +1,21 @@
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import { ordinal, type Lookup } from "@/lib/names";
-import { Button, Card } from "../ui";
+import type { Timer } from "@/lib/useRoom";
+import { Button, Card, TimerBar } from "../ui";
 
 export function RaceResults({
   room,
   l,
   isHost,
   secondsLeft,
+  timer,
   send,
 }: {
   room: RoomView;
   l: Lookup;
   isHost: boolean;
   secondsLeft: number | null;
+  timer: Timer | null;
   send: (m: ClientMessage) => void;
 }) {
   const match = room.match!;
@@ -46,7 +49,9 @@ export function RaceResults({
         ) : (
           <p className="text-muted">Waiting for the host…</p>
         )}
-        {secondsLeft !== null && <p className="text-xs text-muted">Racer picks for the next race open in {secondsLeft}s</p>}
+        <div className="w-full">
+          <TimerBar timer={timer} secondsLeft={secondsLeft} label="Next race picks in" />
+        </div>
       </div>
     </Card>
   );

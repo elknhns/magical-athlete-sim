@@ -75,7 +75,7 @@ function JoinByLink({ code, onSeat }: { code: string; onSeat: (s: SeatResponse) 
 }
 
 function ConnectedRoom({ seat, onRejoin }: { seat: SeatResponse; onRejoin: () => void }) {
-  const { status, room, error, endedReason, deadline, log, send, clearError } = useRoom(seat);
+  const { status, room, error, endedReason, timer, log, send, clearError } = useRoom(seat);
 
   if (status === "ended") {
     return (
@@ -111,7 +111,7 @@ function ConnectedRoom({ seat, onRejoin }: { seat: SeatResponse; onRejoin: () =>
       {room.phase === "lobby" || !room.match ? (
         <Lobby room={room} send={send} />
       ) : (
-        <Game room={room} log={log} deadline={deadline} send={send} />
+        <Game room={room} log={log} timer={timer} send={send} />
       )}
       {error && (
         <button onClick={clearError} className="text-left">

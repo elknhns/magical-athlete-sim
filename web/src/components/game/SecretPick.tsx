@@ -1,17 +1,20 @@
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
-import { Card } from "../ui";
+import type { Timer } from "@/lib/useRoom";
+import { Card, TimerBar } from "../ui";
 import { RacerCard } from "./RacerCard";
 
 export function SecretPick({
   room,
   l,
   secondsLeft,
+  timer,
   send,
 }: {
   room: RoomView;
   l: Lookup;
   secondsLeft: number | null;
+  timer: Timer | null;
   send: (m: ClientMessage) => void;
 }) {
   const match = room.match!;
@@ -28,12 +31,8 @@ export function SecretPick({
           <h2 className="font-display text-2xl">
             Secret pick <span className="text-muted">for race {match.race}</span>
           </h2>
-          {secondsLeft !== null && (
-            <span className={`text-sm ${!locked && secondsLeft <= 10 ? "font-semibold text-danger" : "text-muted"}`}>
-              {secondsLeft}s left
-            </span>
-          )}
         </div>
+        <TimerBar timer={timer} secondsLeft={secondsLeft} label="Time left:" urgent={!locked && secondsLeft !== null && secondsLeft <= 10} />
         <p className="text-muted">
           Everyone secretly chooses one of their racers. Picks are revealed together when the last player locks in.
         </p>
