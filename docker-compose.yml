@@ -13,11 +13,13 @@ services:
   web:
     image: node:24-alpine
     working_dir: /app
-    command: sh -c "npm ci && npm run dev -- --hostname 0.0.0.0"
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm dev --hostname 0.0.0.0"
     ports:
       - "3000:3000"
     environment:
       NEXT_PUBLIC_API_BASE: "http://localhost:8080"
+      # Let Corepack fetch the pinned pnpm without asking.
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     volumes:
       - ./web:/app
       # Keep Linux node_modules separate from the host's macOS ones.
