@@ -62,41 +62,79 @@ Resolution rules for interactions:
 - Movement caused by an ability (pull, knock-back, drag, Baba Yaga's hop) does **not** trigger pass abilities. Landing triggers fire once per ability move. These two rules prevent infinite loops.
 - Every decision has a 20 s timer with a sensible default (decline, or keep the roll).
 
-## 4. AWS: recommendation and why
+## 4. AWS: budget setup
 
-**Recommended: ECS Fargate + ALB + DynamoDB, defined with AWS CDK (TypeScript).**
+**Chosen: one small EC2 instance behind CloudFront, with DynamoDB, defined with AWS CDK (TypeScript).** It costs about **$7–8/month** after free credits, so $200 in new-account credits lasts well over a year.
 
-This is both easier for a beginner and the better fit for these requirements:
+### What runs where
 
-| | Fargate + ALB (recommended) | API Gateway WebSocket + Lambda |
+| Piece | AWS service | Notes |
 |---|---|---|
-| How it works | One Go server process holds live rooms in memory, like on your laptop. | Each message runs a new short-lived function that loads the room from DynamoDB, applies the move and saves it back. |
-| Local development | `docker compose up` runs the same thing that runs on AWS. | Needs emulation (SAM/LocalStack); local and cloud behave differently. |
-| Timers (draft, decisions, disconnects) | Plain Go timers. | Need Step Functions or EventBridge Scheduler, because a Lambda can't wait 45 s. |
-| Debugging | Logs from one process. | Logs scattered across many invocations, plus race conditions on concurrent writes. |
-| Cost when idle | About $30–40/month (ALB + one small task). | Close to $0. |
+| Website | **S3** + **CloudFront** | The static Next.js export. S3 stays private; only CloudFront can read it. |
+| Game server | **EC2 t4g.nano** (ARM, 0.5 GB RAM) | Runs the same Go Docker image as local dev, restarting automatically on crash or reboot. Can move to t4g.micro (1 GB) if memory gets tight. |
+| HTTPS + WebSockets | **CloudFront** | One domain for everything. `/api/*` and `/ws` are forwarded to the EC2 instance; everything else comes from S3. CloudFront supports WebSockets, and the server pings every 20 s so idle connections aren't cut. Replaces the load balancer. |
+| Database | **DynamoDB** (on-demand) | Room snapshots with a TTL so old rooms expire. Free at this scale (always-free 25 GB). |
+| Server image | **ECR** | Docker image registry; costs cents. |
+| Logs | **CloudWatch Logs** | Short retention (7 days) to stay within free limits. |
+| Cost guard | **AWS Budgets** | Monthly budget with an email alert, created by the stack. |
 
-The draft timers, decision prompts and reconnect grace periods are the deciding factor: they are trivial with a long-running server and a major source of complexity with Lambda. The idle cost is the trade-off. To save money, the service can be scaled to 0 tasks when nobody is playing.
+### Rough monthly cost after credits
 
-**IaC: CDK in TypeScript.** It uses the same language as the frontend, and high-level constructs like `ApplicationLoadBalancedFargateService` create the VPC, load balancer, service and logs in about 20 lines. Terraform is just as good, but it is a separate language to learn.
+| Item | Cost |
+|---|---|
+| EC2 t4g.nano | ~$3.10 |
+| Public IPv4 address (Elastic IP) | ~$3.65 |
+| 8 GB disk (gp3) | ~$0.65 |
+| CloudFront, S3, DynamoDB, ECR, logs | ~$0–0.50 at hobby traffic |
+| **Total** | **~$7–8** |
+
+### Cost traps the stack avoids
+
+- **No NAT gateway** (~$32/month each). The instance sits in a public subnet with its own public IP, so it reaches ECR, DynamoDB and Systems Manager directly.
+- **No load balancer** (~$16+/month). CloudFront handles HTTPS.
+- **No interface VPC endpoints** (~$7/month each).
+- Log retention is capped, so logs don't pile up.
+
+### Security
+
+- The instance's firewall (security group) only accepts traffic on the game port from **CloudFront's IP ranges** (the AWS-managed origin-facing prefix list). The game server is unreachable directly from the internet.
+- **No SSH port open.** Admin access and deploys go through AWS Systems Manager (Session Manager and Run Command).
+- The instance has an IAM role allowing only: pull from its ECR repo, read/write its DynamoDB table, write its logs.
+- CloudFront talks to the instance over plain HTTP; viewers always use HTTPS. Good enough for a hobby game. If it ever matters, put a certificate on the instance (e.g. Caddy) and switch the origin to HTTPS.
+
+### Deploys
+
+- **Infrastructure:** `npx cdk deploy` from your machine (CDK is a project dependency, no global install).
+- **App (GitHub Actions on push to `main`):**
+  1. Build the Go image for ARM and push it to ECR.
+  2. Build the website and upload it to S3.
+  3. Invalidate the CloudFront cache.
+  4. Tell the instance to pull the new image and restart, via Systems Manager Run Command.
+- GitHub authenticates to AWS with an OIDC role, so no long-lived AWS keys are stored in GitHub.
+- On restart, rooms are restored from DynamoDB; players see a short "Reconnecting…" and carry on.
+
+### Trade-offs and upgrade path
+
+- **One instance, no failover.** If it crashes or AWS retires the hardware, players are disconnected for a minute or so while it restarts; rooms come back from DynamoDB. Fine for playing with friends.
+- **Capacity.** A t4g.nano easily handles dozens of simultaneous rooms of a turn-based game.
+- **If it outgrows this:** the same Docker image moves to ECS Fargate behind a load balancer (~$30–40/month) with no code changes, only a different CDK stack.
 
 ## 5. Architecture
 
 ```
-Browser (Next.js, TS)
-   │  HTTPS (REST: create/join room)
-   │  WSS   (game events)
+Browser (Next.js static site)
+   │  HTTPS: pages, REST (create/join room)
+   │  WSS:   game events
    ▼
-CloudFront ──► S3 (static Next.js export)
+CloudFront ──(default)──────► S3 (static site, private)
    │
-   └─► ALB ──► ECS Fargate: Go game server  ──► DynamoDB (room snapshots, TTL)
-                                            └─► CloudWatch Logs/metrics
+   └──(/api/*, /ws)──► EC2 t4g.nano: Docker ▸ Go game server ──► DynamoDB (room snapshots, TTL)
+                       (only CloudFront can reach it)         └──► CloudWatch Logs
 ```
 
-- Each room is one goroutine that owns its state. Every change is snapshotted to DynamoDB with a TTL, so rooms survive a deploy or restart.
-- v1 runs a single task. Scaling out later means routing by room code.
-- CloudFront serves the frontend and proxies `/api/*` and `/ws` to the ALB, so everything is on one domain with no CORS.
-- **CI/CD:** GitHub Actions builds the Go image into ECR, runs `next build` and uploads to S3, invalidates CloudFront, and does a rolling ECS deploy. AWS access uses an OIDC role, so there are no long-lived keys.
+- Each room is one goroutine-safe object that owns its state. Every change is snapshotted to DynamoDB, so rooms survive a deploy, crash or reboot.
+- CloudFront serves the site and the API from one domain, so there's no CORS in production.
+- Without your own domain, the game runs on the CloudFront address (`https://dxxxx.cloudfront.net`). With one, add a free ACM certificate and point the domain at CloudFront.
 
 ## 6. Repository layout
 
@@ -164,7 +202,7 @@ Racer art: simple emoji/SVG placeholders in v1, with a slot to drop in illustrat
 3. **Draft:** snake draft, secret pick and reveal.
 4. **Abilities:** hook system, the 12 racers, decision prompts, interaction tests.
 5. **UI polish:** track animation, event log, timers, mobile layout.
-6. **AWS:** CDK stack, CI/CD, domain and TLS, DynamoDB snapshot/restore, alarms.
+6. **AWS (budget setup):** CDK stack (S3, CloudFront, EC2 t4g.nano, DynamoDB, ECR, budget alert), DynamoDB snapshot/restore, GitHub Actions deploys via OIDC + Systems Manager, optional custom domain.
 7. **Stretch:** more racers, bots to fill empty seats, spectators, rematch.
 
 ## 12. Still open
