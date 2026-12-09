@@ -6,7 +6,7 @@ An online racing board game: draft creatures of myth, roll dice, and let their a
 
 ## Run locally
 
-You need Go 1.27+ and Node 24 (`nvm use` picks it up from `.nvmrc`).
+You need Go 1.27+, Node 24 (`nvm use` picks it up from `.nvmrc`) and pnpm. The pnpm version is pinned in `web/package.json`; the easiest way to get it is Corepack, which ships with Node: run `corepack enable` once.
 
 Terminal 1, the game server on :8080:
 
@@ -17,7 +17,7 @@ cd server && go run ./cmd/server
 Terminal 2, the website on :3000:
 
 ```bash
-cd web && npm install && npm run dev
+cd web && pnpm install && pnpm dev
 ```
 
 Open http://localhost:3000, host a race, then open the invite link in another browser or a private window to join as a second player.
@@ -35,7 +35,7 @@ cd server && go test -race ./...
 ```
 
 ```bash
-cd web && npm run lint && npx tsc --noEmit && npm run build
+cd web && pnpm lint && pnpm exec tsc --noEmit && pnpm build
 ```
 
 ## Layout
