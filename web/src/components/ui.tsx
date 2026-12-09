@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode } from "react";
+import type { Timer } from "@/lib/useRoom";
 
 export function Button({
   variant = "primary",
@@ -51,5 +52,44 @@ export function ErrorText({ children }: { children: ReactNode }) {
     <p role="alert" className="text-sm font-medium text-danger">
       {children}
     </p>
+  );
+}
+
+/**
+ * A bar that drains until the server acts on its own, with the seconds left.
+ * The bar is pure CSS: it starts at the share of time left and runs down
+ * over the time left. Without motion it can't drain, so only the seconds show.
+ */
+export function TimerBar({
+  timer,
+  secondsLeft,
+  label,
+  urgent = false,
+}: {
+  timer: Timer | null;
+  secondsLeft: number | null;
+  /** Shown before the seconds, e.g. "Auto-roll in". */
+  label: string;
+  urgent?: boolean;
+}) {
+  if (!timer || secondsLeft === null) return null;
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg-deep motion-reduce:hidden" role="presentation">
+        <div
+          key={timer.deadline}
+          className={`h-full w-full origin-left rounded-full transition-colors ${urgent ? "bg-danger" : "bg-accent"}`}
+          style={
+            {
+              "--from": Math.min(1, timer.leftMs / timer.fullMs),
+              animation: `drain ${timer.leftMs}ms linear forwards`,
+            } as CSSProperties
+          }
+        />
+      </div>
+      <span className={`shrink-0 text-xs tabular-nums ${urgent ? "font-semibold text-danger" : "text-muted"}`}>
+        {label} {secondsLeft}s
+      </span>
+    </div>
   );
 }

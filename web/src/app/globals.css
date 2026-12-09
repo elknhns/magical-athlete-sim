@@ -53,6 +53,17 @@
   100% { transform: scale(1) rotate(0); }
 }
 
+@keyframes slide-in {
+  from { transform: translateY(-4px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* The timer bar drains from --from (a fraction) to empty. */
+@keyframes drain {
+  from { transform: scaleX(var(--from)); }
+  to { transform: scaleX(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

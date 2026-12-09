@@ -124,8 +124,11 @@ func TestStartOpensDraftAndOnlyDrafterPicks(t *testing.T) {
 	if v.Phase != protocol.PhaseDraft || v.Match.Draft == nil || len(v.Match.Draft.Pool) != 12 || len(v.Match.Draft.Order) != 8 {
 		t.Fatalf("expected an 8-pick draft from 12 racers: %+v", v.Match)
 	}
-	if v.Match.TimeLeftMs <= 0 || len(v.Match.Roster) != 12 {
-		t.Fatal("draft needs a visible timer and the full roster")
+	if v.Match.TimeLeftMs <= 0 || v.Match.TimerMs != time.Hour.Milliseconds() || len(v.Match.Roster) != 12 {
+		t.Fatal("draft needs a visible timer (time left and full length) and the full roster")
+	}
+	if v.Match.Runners == nil {
+		t.Fatal("runners must be an empty list, not null, before the first race")
 	}
 
 	drafter := v.Match.Draft.DrafterID

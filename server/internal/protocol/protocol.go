@@ -149,6 +149,7 @@ type MatchView struct {
 	// Milliseconds until the server acts on its own (auto-roll, next race).
 	// Relative so client clock skew doesn't matter. 0 = no timer.
 	TimeLeftMs int64        `json:"timeLeftMs"`
+	TimerMs    int64        `json:"timerMs"` // the timer's full length, for drawing how much is left
 	Results    []RaceResult `json:"results"`
 	Winners    []string     `json:"winners,omitempty"`
 

@@ -70,6 +70,7 @@ type Room struct {
 	timer    *time.Timer
 	timerGen uint64
 	deadline time.Time
+	timerLen time.Duration // full length of the current timer
 	// offlineTimer: the timer is the short one because everyone the game
 	// is waiting on was offline when it was set.
 	offlineTimer bool
@@ -308,6 +309,7 @@ func (r *Room) scheduleLocked() {
 		r.timer = nil
 	}
 	r.deadline = time.Time{}
+	r.timerLen = 0
 	r.offlineTimer = false
 	if r.match == nil || r.closed {
 		return
@@ -330,6 +332,7 @@ func (r *Room) scheduleLocked() {
 	}
 	gen := r.timerGen
 	r.deadline = time.Now().Add(d)
+	r.timerLen = d
 	r.timer = time.AfterFunc(d, func() {
 		r.mu.Lock()
 		defer r.mu.Unlock()
@@ -553,6 +556,7 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 		}
 		v.YourPick, _ = m.PickOf(youID)
 	}
+	v.Runners = []protocol.RunnerView{}
 	for _, run := range m.Race.Runners {
 		v.Runners = append(v.Runners, protocol.RunnerView{RacerID: run.RacerID, PlayerID: run.PlayerID, Pos: run.Pos, Place: run.Place, Tripped: run.Tripped, UsedOnce: run.UsedOnce})
 	}
@@ -562,6 +566,7 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 	}
 	if !r.deadline.IsZero() {
 		v.TimeLeftMs = max(0, time.Until(r.deadline).Milliseconds())
+		v.TimerMs = r.timerLen.Milliseconds()
 	}
 	if v.Results == nil {
 		v.Results = []protocol.RaceResult{}

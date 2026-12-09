@@ -2,7 +2,8 @@ import type { RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import { Card } from "../ui";
 
-export function Scoreboard({ room, l }: { room: RoomView; l: Lookup }) {
+/** held: points from finishes that haven't been shown yet, kept back so the score doesn't give the race away. */
+export function Scoreboard({ room, l, held }: { room: RoomView; l: Lookup; held?: Map<string, number> }) {
   const match = room.match!;
   const online = new Map(room.players.map((p) => [p.id, p.connected]));
   return (
@@ -28,7 +29,7 @@ export function Scoreboard({ room, l }: { room: RoomView; l: Lookup }) {
               />
               <span className="truncate font-semibold">{l.player(p.id)}</span>
             </span>
-            <span className="font-display text-xl text-gold">{p.score}</span>
+            <span className="font-display text-xl text-gold">{p.score - (held?.get(p.id) ?? 0)}</span>
           </li>
         ))}
       </ul>

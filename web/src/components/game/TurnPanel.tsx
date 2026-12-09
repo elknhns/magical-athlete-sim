@@ -1,6 +1,7 @@
 import type { ClientMessage, Decision, GameEvent, RoomView } from "@/lib/protocol";
 import { dieFace, type Lookup } from "@/lib/names";
-import { Button, Card } from "../ui";
+import type { Logged, Timer } from "@/lib/useRoom";
+import { Button, Card, TimerBar } from "../ui";
 
 type Rolled = Extract<GameEvent, { type: "rolled" }>;
 
@@ -8,19 +9,24 @@ export function TurnPanel({
   room,
   l,
   secondsLeft,
+  timer,
   lastRoll,
+  finishing,
   send,
 }: {
   room: RoomView;
   l: Lookup;
   secondsLeft: number | null;
-  lastRoll?: GameEvent;
+  timer: Timer | null;
+  lastRoll?: Logged;
+  /** The race is over but its last moves are still playing. */
+  finishing: boolean;
   send: (m: ClientMessage) => void;
 }) {
   const match = room.match!;
   const yourTurn = match.activePlayerId === room.youId;
   const racer = match.activeRacerId ? l.racer(match.activeRacerId) : null;
-  const roll = lastRoll as Rolled | undefined;
+  const roll = lastRoll?.event as Rolled | undefined;
   const decision = match.decision;
 
   return (
@@ -28,7 +34,7 @@ export function TurnPanel({
       <div className="flex w-16 shrink-0 flex-col items-center" aria-live="polite">
         {roll ? (
           <>
-            <span key={`${roll.racerId}-${match.runners.map((r) => r.pos).join()}`} className="animate-[pop_0.4s_ease-out] text-5xl leading-none">
+            <span key={lastRoll?.seq} className="animate-[pop_0.4s_ease-out] text-5xl leading-none">
               {dieFace(roll.value)}
             </span>
             <span className="mt-1 text-center text-[11px] leading-tight text-muted">
@@ -41,7 +47,9 @@ export function TurnPanel({
       </div>
 
       <div className="flex flex-1 flex-col gap-2">
-        {yourTurn && decision ? (
+        {finishing ? (
+          <p className="font-semibold">🏁 The race is over…</p>
+        ) : yourTurn && decision ? (
           <Prompt decision={decision} l={l} send={send} />
         ) : yourTurn ? (
           <>
@@ -65,11 +73,12 @@ export function TurnPanel({
             …
           </p>
         )}
-        {secondsLeft !== null && (
-          <p className={`text-xs ${yourTurn && secondsLeft <= 5 ? "font-semibold text-danger" : "text-muted"}`}>
-            {decision ? "Declines automatically" : "Auto-roll"} in {secondsLeft}s
-          </p>
-        )}
+        <TimerBar
+          timer={timer}
+          secondsLeft={secondsLeft}
+          label={decision ? "Declines in" : "Auto-roll in"}
+          urgent={yourTurn && secondsLeft !== null && secondsLeft <= 5}
+        />
       </div>
     </Card>
   );

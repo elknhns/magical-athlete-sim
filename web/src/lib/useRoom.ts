@@ -6,6 +6,19 @@ import type { ClientMessage, GameEvent, RoomView, SeatResponse, ServerMessage } 
 
 export type ConnStatus = "connecting" | "open" | "reconnecting" | "ended";
 
+/** A game event with a sequence number that only ever goes up. */
+export interface Logged {
+  seq: number;
+  event: GameEvent;
+}
+
+/** When the server will act on its own (local clock ms), with what was left and the full length when it arrived. */
+export interface Timer {
+  deadline: number;
+  leftMs: number;
+  fullMs: number;
+}
+
 export interface RoomState {
   status: ConnStatus;
   room: RoomView | null;
@@ -13,10 +26,10 @@ export interface RoomState {
   error: string | null;
   /** Why the session ended for good (kicked, left, room closed, bad seat). */
   endedReason: string | null;
-  /** Local clock time (ms) when the server will act on its own, or null. */
-  deadline: number | null;
+  /** The server's current timer, or null. */
+  timer: Timer | null;
   /** Recent game events, oldest first. Cleared when back in the lobby. */
-  log: GameEvent[];
+  log: Logged[];
   send: (msg: ClientMessage) => void;
   clearError: () => void;
 }
@@ -34,8 +47,9 @@ export function useRoom(seat: SeatResponse | null): RoomState {
   const [room, setRoom] = useState<RoomView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [endedReason, setEndedReason] = useState<string | null>(null);
-  const [deadline, setDeadline] = useState<number | null>(null);
-  const [log, setLog] = useState<GameEvent[]>([]);
+  const [timer, setTimer] = useState<Timer | null>(null);
+  const [log, setLog] = useState<Logged[]>([]);
+  const seqRef = useRef(0);
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
@@ -58,8 +72,8 @@ export function useRoom(seat: SeatResponse | null): RoomState {
           case "state": {
             const match = msg.room.match;
             setRoom(msg.room);
-            setDeadline(match && match.timeLeftMs > 0 ? Date.now() + match.timeLeftMs : null);
-            const events = msg.events ?? [];
+            setTimer(match && match.timeLeftMs > 0 ? { deadline: Date.now() + match.timeLeftMs, leftMs: match.timeLeftMs, fullMs: match.timerMs || match.timeLeftMs } : null);
+            const events = (msg.events ?? []).map((event) => ({ seq: ++seqRef.current, event }));
             setLog((prev) => (match ? [...prev, ...events].slice(-LOG_SIZE) : []));
             break;
           }
@@ -132,5 +146,5 @@ export function useRoom(seat: SeatResponse | null): RoomState {
 
   const clearError = useCallback(() => setError(null), []);
 
-  return { status, room, error, endedReason, deadline, log, send, clearError };
+  return { status, room, error, endedReason, timer, log, send, clearError };
 }

@@ -1,17 +1,20 @@
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
-import { Card } from "../ui";
+import type { Timer } from "@/lib/useRoom";
+import { Card, TimerBar } from "../ui";
 import { RacerCard } from "./RacerCard";
 
 export function DraftBoard({
   room,
   l,
   secondsLeft,
+  timer,
   send,
 }: {
   room: RoomView;
   l: Lookup;
   secondsLeft: number | null;
+  timer: Timer | null;
   send: (m: ClientMessage) => void;
 }) {
   const match = room.match!;
@@ -41,12 +44,8 @@ export function DraftBoard({
         </div>
         <p className={yourTurn ? "font-semibold text-accent" : ""} aria-live="polite">
           {yourTurn ? "Your pick! Choose a racer below." : <>Waiting for <b>{l.player(draft.drafterId)}</b> to pick…</>}
-          {secondsLeft !== null && (
-            <span className={`ml-2 text-xs ${yourTurn && secondsLeft <= 10 ? "font-semibold text-danger" : "text-muted"}`}>
-              {yourTurn ? "Auto-pick" : "Time left"}: {secondsLeft}s
-            </span>
-          )}
         </p>
+        <TimerBar timer={timer} secondsLeft={secondsLeft} label={yourTurn ? "Auto-pick in" : "Time left:"} urgent={yourTurn && secondsLeft !== null && secondsLeft <= 10} />
 
         <ol className="flex flex-col gap-1.5" aria-label="Pick order">
           {rounds.map((round, r) => (

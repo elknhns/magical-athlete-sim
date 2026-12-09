@@ -2,7 +2,7 @@
 
 An online racing board game: draft creatures of myth, roll dice, and let their abilities wreck each other's races. See [PLAN.md](PLAN.md) for the full design.
 
-**Status: milestone 4.** Rooms, joining by code, the lobby, reconnecting, the snake draft, secret racer picks, all 12 racer abilities and full multi-race matches work. UI polish (milestone 5) comes next.
+**Status: milestone 5.** Rooms, joining by code, the lobby, reconnecting, the snake draft, secret racer picks, all 12 racer abilities and full multi-race matches work, with step-by-step move animation, timer bars and a phone-friendly layout. The AWS deployment (milestone 6) comes next.
 
 ## Run locally
 
@@ -48,7 +48,7 @@ cd web && pnpm lint && pnpm exec tsc --noEmit && pnpm build
 | `server/internal/httpapi` | REST endpoints, WebSocket handler, CORS |
 | `server/internal/protocol` | JSON message types (mirrored in `web/src/lib/protocol.ts`) |
 | `web/src/app` | Next.js pages: `/` and `/room?code=ABCD` (static export) |
-| `web/src/lib` | API client, WebSocket hook with auto-reconnect, guest seat storage |
+| `web/src/lib` | API client, WebSocket hook with auto-reconnect, event playback for animation, guest seat storage |
 
 ## Server settings
 
