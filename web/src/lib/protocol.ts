@@ -1,7 +1,7 @@
-// Mirrors server/internal/protocol/protocol.go. Keep the two in sync
-// (generation with tygo is planned once the protocol grows).
+// Mirrors server/internal/protocol/protocol.go (and the engine types it
+// re-exports). Keep the two in sync.
 
-export type Phase = "lobby" | "draft";
+export type Phase = "lobby" | "racing" | "raceEnd" | "matchEnd";
 
 export interface SeatResponse {
   code: string;
@@ -24,12 +24,62 @@ export interface ErrorResponse {
 export type ClientMessage =
   | { type: "start" }
   | { type: "kick"; playerId: string }
-  | { type: "leave" };
+  | { type: "leave" }
+  | { type: "roll" }
+  | { type: "nextRace" }
+  | { type: "backToLobby" };
 
 export interface PlayerView {
   id: string;
   name: string;
   connected: boolean;
+}
+
+export interface RacerInfo {
+  id: string;
+  name: string;
+  emoji: string;
+  ability: string;
+}
+
+export interface MatchPlayerView {
+  id: string;
+  score: number;
+  firsts: number;
+  racers: string[];
+}
+
+export interface RunnerView {
+  racerId: string;
+  playerId: string;
+  pos: number;
+  place: number; // 0 while racing
+}
+
+export interface Placing {
+  playerId: string;
+  racerId: string;
+  place: number; // 0 = did not finish
+  points: number;
+}
+
+export interface RaceResult {
+  number: number;
+  placings: Placing[];
+}
+
+export interface MatchView {
+  trackLength: number;
+  race: number;
+  totalRaces: number;
+  roster: RacerInfo[];
+  players: MatchPlayerView[];
+  runners: RunnerView[];
+  activePlayerId?: string;
+  activeRacerId?: string;
+  timeLeftMs: number;
+  results: RaceResult[];
+  winners?: string[];
 }
 
 export interface RoomView {
@@ -40,10 +90,19 @@ export interface RoomView {
   players: PlayerView[];
   minPlayers: number;
   maxPlayers: number;
+  match?: MatchView;
 }
 
+export type GameEvent =
+  | { type: "raceStarted"; race: number }
+  | { type: "rolled"; playerId: string; racerId: string; value: number; auto?: boolean }
+  | { type: "moved"; playerId: string; racerId: string; from?: number; to?: number }
+  | { type: "finished"; playerId: string; racerId: string; place: number; points?: number }
+  | { type: "raceEnded"; race: number }
+  | { type: "matchEnded"; winners: string[] };
+
 export type ServerMessage =
-  | { type: "state"; room: RoomView }
+  | { type: "state"; room: RoomView; events?: GameEvent[] }
   | { type: "error"; message: string }
   | { type: "kicked"; message: string }
   | { type: "closed"; message: string };

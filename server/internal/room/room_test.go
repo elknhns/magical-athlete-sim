@@ -14,8 +14,12 @@ type fakeConn struct {
 	closed string
 }
 
-func (c *fakeConn) Send(m protocol.ServerMessage) { c.mu.Lock(); c.msgs = append(c.msgs, m); c.mu.Unlock() }
-func (c *fakeConn) Close(reason string)           { c.mu.Lock(); c.closed = reason; c.mu.Unlock() }
+func (c *fakeConn) Send(m protocol.ServerMessage) {
+	c.mu.Lock()
+	c.msgs = append(c.msgs, m)
+	c.mu.Unlock()
+}
+func (c *fakeConn) Close(reason string) { c.mu.Lock(); c.closed = reason; c.mu.Unlock() }
 
 func (c *fakeConn) last() protocol.ServerMessage {
 	c.mu.Lock()
@@ -37,7 +41,7 @@ func (c *fakeConn) lastState(t *testing.T) *protocol.RoomView {
 }
 
 func newTestManager() *Manager {
-	return NewManager(Config{LobbyGrace: time.Hour, IdleTTL: time.Hour})
+	return NewManager(testCfg(time.Hour, time.Hour))
 }
 
 func TestCreateJoinAndBroadcast(t *testing.T) {
@@ -128,7 +132,7 @@ func TestStartRules(t *testing.T) {
 	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart}); err != nil {
 		t.Fatal(err)
 	}
-	if r.Summary().Phase != protocol.PhaseDraft {
+	if r.Summary().Phase != protocol.PhaseRacing {
 		t.Fatal("phase should be draft after start")
 	}
 	if _, err := m.Join(host.Code, "Late"); err != ErrStarted {
@@ -198,7 +202,7 @@ func TestReconnectKeepsSeatAndReplacesOldTab(t *testing.T) {
 }
 
 func TestLobbySeatReleasedAfterGrace(t *testing.T) {
-	m := NewManager(Config{LobbyGrace: 30 * time.Millisecond, IdleTTL: time.Hour})
+	m := NewManager(testCfg(30*time.Millisecond, time.Hour))
 	host, _ := m.Create("Host")
 	guest, _ := m.Join(host.Code, "Guest")
 	r, _ := m.Get(host.Code)
@@ -218,7 +222,7 @@ func TestLobbySeatReleasedAfterGrace(t *testing.T) {
 }
 
 func TestReconnectWithinGraceKeepsSeat(t *testing.T) {
-	m := NewManager(Config{LobbyGrace: 50 * time.Millisecond, IdleTTL: time.Hour})
+	m := NewManager(testCfg(50*time.Millisecond, time.Hour))
 	host, _ := m.Create("Host")
 	r, _ := m.Get(host.Code)
 	_, detach, _ := r.Attach(host.Token, &fakeConn{})
@@ -248,7 +252,7 @@ func TestLastPlayerLeavingClosesRoom(t *testing.T) {
 }
 
 func TestJanitorRemovesIdleRooms(t *testing.T) {
-	m := NewManager(Config{LobbyGrace: 0, IdleTTL: time.Minute})
+	m := NewManager(testCfg(0, time.Minute))
 	host, _ := m.Create("Host")
 	m.sweep(time.Now())
 	if m.Count() != 1 {
@@ -258,4 +262,10 @@ func TestJanitorRemovesIdleRooms(t *testing.T) {
 	if _, err := m.Get(host.Code); err != ErrRoomNotFound {
 		t.Fatal("idle room should be swept")
 	}
+}
+
+func testCfg(lobbyGrace, idleTTL time.Duration) Config {
+	c := DefaultConfig()
+	c.LobbyGrace, c.IdleTTL = lobbyGrace, idleTTL
+	return c
 }
