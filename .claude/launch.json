@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "server",
+      "runtimeExecutable": "go",
+      "runtimeArgs": ["-C", "server", "run", "./cmd/server"],
+      "port": 8080
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "/Users/elkana.widersen/.nvm/versions/node/v24.22.2/bin/node",
+      "runtimeArgs": ["web/node_modules/next/dist/bin/next", "dev", "web"],
+      "port": 3000
+    }
+  ]
+}

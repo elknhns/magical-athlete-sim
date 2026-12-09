@@ -1,0 +1,79 @@
+import type { ErrorResponse, RoomSummary, SeatResponse } from "./protocol";
+
+/**
+ * Where the Go server lives. In production CloudFront serves the site and
+ * the API from one origin, so this is "". In local dev the site runs on
+ * :3000 and the server on :8080.
+ */
+export function apiBase(): string {
+  const configured = process.env.NEXT_PUBLIC_API_BASE;
+  if (configured !== undefined) return configured;
+  if (typeof window !== "undefined" && window.location.port === "3000") {
+    return `${window.location.protocol}//${window.location.hostname}:8080`;
+  }
+  return "";
+}
+
+export function wsUrl(code: string, token: string): string {
+  const base = apiBase() || window.location.origin;
+  const url = new URL("/ws", base);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  url.searchParams.set("code", code);
+  url.searchParams.set("token", token);
+  return url.toString();
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public code: ErrorResponse["code"] | "network",
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(apiBase() + path, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...init?.headers },
+    });
+  } catch {
+    throw new ApiError("Can't reach the game server. Is it running?", "network");
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = body as ErrorResponse | null;
+    throw new ApiError(err?.error ?? `Request failed (${res.status})`, err?.code ?? "bad_request");
+  }
+  return body as T;
+}
+
+export const api = {
+  createRoom: (name: string) =>
+    request<SeatResponse>("/api/rooms", { method: "POST", body: JSON.stringify({ name }) }),
+  joinRoom: (code: string, name: string) =>
+    request<SeatResponse>(`/api/rooms/${encodeURIComponent(code)}/join`, {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  getRoom: (code: string) => request<RoomSummary>(`/api/rooms/${encodeURIComponent(code)}`),
+};
+
+/** Error text a player can act on. */
+export function friendlyError(err: unknown): string {
+  if (!(err instanceof ApiError)) return "Something went wrong. Try again.";
+  switch (err.code) {
+    case "room_not_found":
+      return "No room with that code. Check the code and try again.";
+    case "room_full":
+      return "That room is full.";
+    case "game_started":
+      return "That game has already started.";
+    case "bad_name":
+      return "Pick a name of 1–16 characters.";
+    default:
+      return err.message;
+  }
+}

@@ -1,0 +1,27 @@
+# Local stack: Go game server + Next.js dev server.
+#   docker compose up --build
+# then open http://localhost:3000
+services:
+  server:
+    build: ./server
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      ALLOWED_ORIGINS: "http://localhost:3000"
+
+  web:
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --hostname 0.0.0.0"
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_BASE: "http://localhost:8080"
+    volumes:
+      - ./web:/app
+      # Keep Linux node_modules separate from the host's macOS ones.
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - server

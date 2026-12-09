@@ -1,0 +1,53 @@
+// Guest identity lives in localStorage: one seat per room code, so a
+// refresh or a dropped connection rejoins the same seat.
+import type { SeatResponse } from "./protocol";
+
+const SEATS_KEY = "mm.seats";
+const NAME_KEY = "mm.name";
+
+type Seats = Record<string, SeatResponse>;
+
+function read<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function write(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Private mode or storage blocked: the game still works, just no reconnect after refresh.
+  }
+}
+
+export function getSeat(code: string): SeatResponse | null {
+  return read<Seats>(SEATS_KEY, {})[code.toUpperCase()] ?? null;
+}
+
+export function saveSeat(seat: SeatResponse) {
+  const seats = read<Seats>(SEATS_KEY, {});
+  seats[seat.code.toUpperCase()] = seat;
+  write(SEATS_KEY, seats);
+}
+
+export function forgetSeat(code: string) {
+  const seats = read<Seats>(SEATS_KEY, {});
+  delete seats[code.toUpperCase()];
+  write(SEATS_KEY, seats);
+}
+
+export function getSavedName(): string {
+  return read<string>(NAME_KEY, "");
+}
+
+export function saveName(name: string) {
+  write(NAME_KEY, name);
+}
+
+export function normalizeCode(raw: string): string {
+  return raw.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 4);
+}

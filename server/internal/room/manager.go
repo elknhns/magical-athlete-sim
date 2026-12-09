@@ -1,0 +1,150 @@
+package room
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"math/big"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/mythmarathon/server/internal/protocol"
+)
+
+// Room codes avoid letters that are easy to confuse (I, O) and digits.
+const codeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+const codeLength = 4
+
+type Config struct {
+	// LobbyGrace is how long a lobby seat is held for a disconnected player.
+	LobbyGrace time.Duration
+	// IdleTTL is how long a room with nobody connected is kept.
+	IdleTTL time.Duration
+}
+
+func DefaultConfig() Config {
+	return Config{LobbyGrace: 60 * time.Second, IdleTTL: 30 * time.Minute}
+}
+
+type Manager struct {
+	cfg   Config
+	mu    sync.Mutex
+	rooms map[string]*Room
+	stop  chan struct{}
+}
+
+func NewManager(cfg Config) *Manager {
+	return &Manager{cfg: cfg, rooms: map[string]*Room{}, stop: make(chan struct{})}
+}
+
+func randomCode() string {
+	var b strings.Builder
+	for range codeLength {
+		n, _ := rand.Int(rand.Reader, big.NewInt(int64(len(codeAlphabet))))
+		b.WriteByte(codeAlphabet[n.Int64()])
+	}
+	return b.String()
+}
+
+func randomHex(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// NormalizeCode upper-cases and trims user input.
+func NormalizeCode(code string) string { return strings.ToUpper(strings.TrimSpace(code)) }
+
+// Create makes a new room and seats the host in it.
+func (m *Manager) Create(hostName string) (protocol.SeatResponse, error) {
+	if _, err := cleanName(hostName); err != nil {
+		return protocol.SeatResponse{}, err
+	}
+	m.mu.Lock()
+	var code string
+	for {
+		code = randomCode()
+		if _, taken := m.rooms[code]; !taken {
+			break
+		}
+	}
+	r := newRoom(code, m.cfg.LobbyGrace, m.remove)
+	m.rooms[code] = r
+	m.mu.Unlock()
+	return r.join(hostName, randomHex(8), randomHex(24))
+}
+
+func (m *Manager) Get(code string) (*Room, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r, ok := m.rooms[NormalizeCode(code)]
+	if !ok {
+		return nil, ErrRoomNotFound
+	}
+	return r, nil
+}
+
+func (m *Manager) Join(code, name string) (protocol.SeatResponse, error) {
+	r, err := m.Get(code)
+	if err != nil {
+		return protocol.SeatResponse{}, err
+	}
+	return r.join(name, randomHex(8), randomHex(24))
+}
+
+func (m *Manager) remove(code string) {
+	m.mu.Lock()
+	r, ok := m.rooms[code]
+	delete(m.rooms, code)
+	m.mu.Unlock()
+	if ok {
+		r.close()
+	}
+}
+
+func (m *Manager) Count() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.rooms)
+}
+
+// RunJanitor removes rooms nobody has been connected to for IdleTTL.
+func (m *Manager) RunJanitor(every time.Duration) {
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		select {
+		case <-m.stop:
+			return
+		case <-t.C:
+			m.sweep(time.Now())
+		}
+	}
+}
+
+func (m *Manager) sweep(now time.Time) {
+	m.mu.Lock()
+	rooms := make([]*Room, 0, len(m.rooms))
+	for _, r := range m.rooms {
+		rooms = append(rooms, r)
+	}
+	m.mu.Unlock()
+	for _, r := range rooms {
+		if last, empty := r.idle(); empty && now.Sub(last) > m.cfg.IdleTTL {
+			m.remove(r.code)
+		}
+	}
+}
+
+func (m *Manager) Shutdown() {
+	close(m.stop)
+	m.mu.Lock()
+	codes := make([]string, 0, len(m.rooms))
+	for c := range m.rooms {
+		codes = append(codes, c)
+	}
+	m.mu.Unlock()
+	for _, c := range codes {
+		m.remove(c)
+	}
+}
