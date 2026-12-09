@@ -10,10 +10,7 @@ export function YourRacers({ room, l }: { room: RoomView; l: Lookup }) {
   const racingNow = match.runners.find((r) => r.playerId === room.youId)?.racerId;
   return (
     <Card className="flex flex-col gap-2 p-4">
-      <div className="flex items-baseline justify-between">
-        <h3 className="font-display text-xl">Your racers</h3>
-        <span className="text-xs text-muted">Abilities switch on in a later update</span>
-      </div>
+      <h3 className="font-display text-xl">Your racers</h3>
       <ul className="flex flex-col gap-2">
         {me.racers.map((id) => {
           const r = l.racer(id);

@@ -21,8 +21,13 @@ export function Track({ match, l, youId }: { match: MatchView; l: Lookup; youId:
         const mine = run.playerId === youId;
         return (
           <div key={run.racerId} className="flex items-center gap-2">
-            <div className="w-26 shrink-0 truncate text-sm sm:w-34" title={r.name}>
+            <div className="w-26 shrink-0 truncate text-sm sm:w-34" title={`${r.name}: ${r.ability}${run.usedOnce ? " (used)" : ""}`}>
               <span className={`font-semibold ${mine ? "text-accent" : ""}`}>{r.name}</span>
+              {run.tripped && (
+                <span className="ml-1" title="Tripped: skips the next turn">
+                  💫
+                </span>
+              )}
               <span className="block truncate text-xs text-muted">{l.player(run.playerId)}</span>
             </div>
             <div

@@ -47,7 +47,17 @@ export function describe(e: GameEvent, l: Lookup): string | null {
       return `${r.emoji} ${r.name} (${l.player(e.playerId)}) rolled ${e.value}${e.auto ? " (auto)" : ""}`;
     }
     case "moved":
-      return null; // the roll line already says it
+      return null; // the roll or ability line already says it
+    case "ability":
+      return describeAbility(e, l);
+    case "tripped":
+      return `🎃 ${l.racer(e.racerId).name} trips on the Headless Horseman and will skip a turn`;
+    case "skipped":
+      return e.ability === "hare"
+        ? "🐇 The Hare is alone in front and takes a nap (turn skipped)"
+        : `💫 ${l.racer(e.racerId).name} is still dazed (turn skipped)`;
+    case "declined":
+      return `⏱ ${l.player(e.playerId)} didn't decide in time`;
     case "finished": {
       const r = l.racer(e.racerId);
       return `🏆 ${r.name} finished ${ordinal(e.place)}${e.points ? ` (+${e.points})` : ""}`;
@@ -56,5 +66,35 @@ export function describe(e: GameEvent, l: Lookup): string | null {
       return `Race ${e.race} is over.`;
     case "matchEnded":
       return `👑 ${e.winners.map(l.player).join(" & ")} ${e.winners.length > 1 ? "share the win" : "wins"}!`;
+  }
+}
+
+function describeAbility(e: Extract<GameEvent, { type: "ability" }>, l: Lookup): string {
+  const r = l.racer(e.racerId);
+  const t = e.target ? l.racer(e.target) : null;
+  const target = t ? `${t.emoji} ${t.name}` : "";
+  switch (e.racerId) {
+    case "medusa":
+      return `🐍 Medusa's gaze stops ${target} just past her`;
+    case "wukong":
+      return `🐒 Sun Wukong somersaults ${e.value} spaces!`;
+    case "dracula":
+      return `🧛 Count Dracula feeds: ${e.value} more`;
+    case "tortoise":
+      return `🐢 The Tortoise plods ${e.value}`;
+    case "cyclops":
+      return `👁️ Cyclops stomps! ${e.value === 1 ? "1 racer is" : `${e.value} racers are`} knocked back 2`;
+    case "robin":
+      return `🏹 Robin Hood robs ${target}: back 1 for them, 1 more for him`;
+    case "piper":
+      return `🐀 The Pied Piper lures ${target}`;
+    case "kraken":
+      return `🐙 The Kraken drags ${target} back`;
+    case "leprechaun":
+      return `🍀 The Leprechaun rerolls the ${e.value}`;
+    case "babayaga":
+      return `🧙 ${target} rolled a 6: Baba Yaga's hut hops 2`;
+    default:
+      return `${r.emoji} ${r.name} uses an ability`;
   }
 }

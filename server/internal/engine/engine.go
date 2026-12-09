@@ -57,6 +57,9 @@ var (
 	ErrRacerTaken    = errors.New("that racer isn't available")
 	ErrNotYourRacer  = errors.New("pick one of your own racers that hasn't raced yet")
 	ErrAlreadyPicked = errors.New("you've already locked in a racer for this race")
+	ErrDecide        = errors.New("answer the ability prompt first")
+	ErrNoDecision    = errors.New("there's nothing to decide right now")
+	ErrBadTarget     = errors.New("that racer can't be chosen")
 )
 
 type Player struct {
@@ -104,14 +107,18 @@ type Runner struct {
 	RacerID  string `json:"racerId"`
 	PlayerID string `json:"playerId"`
 	Pos      int    `json:"pos"`
-	Place    int    `json:"place"` // 0 while still racing
+	Place    int    `json:"place"`              // 0 while still racing
+	Tripped  bool   `json:"tripped,omitempty"`  // skips its next turn
+	UsedOnce bool   `json:"usedOnce,omitempty"` // once-per-race ability spent
 }
 
 type Race struct {
-	Number   int      `json:"number"`  // 1-based; during SecretPick, the upcoming race
-	Runners  []Runner `json:"runners"` // in turn order
-	Active   int      `json:"active"`  // index into Runners
-	Finished int      `json:"finished"`
+	Number   int       `json:"number"`  // 1-based; during SecretPick, the upcoming race
+	Runners  []Runner  `json:"runners"` // in turn order
+	Active   int       `json:"active"`  // index into Runners
+	Finished int       `json:"finished"`
+	Roll     int       `json:"roll,omitempty"`     // the active racer's roll while a roll prompt is open
+	Decision *Decision `json:"decision,omitempty"` // open ability prompt; the game waits for it
 }
 
 type Placing struct {
@@ -143,6 +150,8 @@ type State struct {
 	Results    []RaceResult `json:"results"`
 	Winners    []string     `json:"winners,omitempty"` // set when the match ends
 	RNG        []byte       `json:"rng"`               // serialized PCG state
+
+	dice []int // tests only: rolls to use before the RNG
 }
 
 type EventType string
@@ -158,6 +167,10 @@ const (
 	EvRolled       EventType = "rolled"
 	EvMoved        EventType = "moved"
 	EvFinished     EventType = "finished"
+	EvAbility      EventType = "ability"  // RacerID's ability fired, on Target if set
+	EvTripped      EventType = "tripped"  // RacerID will skip its next turn
+	EvSkipped      EventType = "skipped"  // RacerID's turn was skipped; Ability says why
+	EvDeclined     EventType = "declined" // an ability prompt ran out of time
 	EvRaceEnded    EventType = "raceEnded"
 	EvMatchEnded   EventType = "matchEnded"
 )
@@ -176,7 +189,9 @@ type Event struct {
 	Points   int       `json:"points,omitempty"`
 	Auto     bool      `json:"auto,omitempty"` // done by the server on a timeout
 	Winners  []string  `json:"winners,omitempty"`
-	Picks    []Pick    `json:"picks,omitempty"` // revealed picks
+	Picks    []Pick    `json:"picks,omitempty"`   // revealed picks
+	Target   string    `json:"target,omitempty"`  // racer affected by an ability
+	Ability  string    `json:"ability,omitempty"` // racer id whose ability caused this
 }
 
 // NewMatch seats the players (seat order is kept for display) and starts
@@ -230,6 +245,10 @@ func (s *State) withRand(f func(*rand.Rand)) {
 }
 
 func (s *State) rollDie() (v int) {
+	if len(s.dice) > 0 {
+		v, s.dice = s.dice[0], s.dice[1:]
+		return v
+	}
 	s.withRand(func(r *rand.Rand) { v = r.IntN(6) + 1 })
 	return v
 }
@@ -282,7 +301,7 @@ func (s *State) startRace(number int) []Event {
 	s.Race = race
 	s.Picks = []Pick{}
 	s.Phase = PhaseRacing
-	return []Event{{Type: EvRaceStarted, Race: number}}
+	return append([]Event{{Type: EvRaceStarted, Race: number}}, s.beginTurn()...)
 }
 
 // Active returns the runner whose turn it is, or nil outside a race.
@@ -291,56 +310,6 @@ func (s *State) Active() *Runner {
 		return nil
 	}
 	return &s.Race.Runners[s.Race.Active]
-}
-
-// Roll takes the active player's turn: roll a die and move.
-func (s *State) Roll(playerID string) ([]Event, error) {
-	a := s.Active()
-	if a == nil {
-		return nil, ErrWrongPhase
-	}
-	if a.PlayerID != playerID {
-		return nil, ErrNotYourTurn
-	}
-	v := s.rollDie()
-	events := []Event{{Type: EvRolled, PlayerID: a.PlayerID, RacerID: a.RacerID, Value: v}}
-	events = append(events, s.move(a, v)...)
-
-	if s.Race.Finished >= s.Config.FinishersPerRace || s.Race.Finished == len(s.Race.Runners) {
-		return append(events, s.endRace()...), nil
-	}
-	s.advanceTurn()
-	return events, nil
-}
-
-func (s *State) move(r *Runner, steps int) []Event {
-	from := r.Pos
-	r.Pos = min(r.Pos+steps, s.Config.TrackLength)
-	events := []Event{{Type: EvMoved, PlayerID: r.PlayerID, RacerID: r.RacerID, From: from, To: r.Pos}}
-	if r.Pos >= s.Config.TrackLength && r.Place == 0 {
-		s.Race.Finished++
-		r.Place = s.Race.Finished
-		events = append(events, Event{Type: EvFinished, PlayerID: r.PlayerID, RacerID: r.RacerID, Place: r.Place, Points: s.pointsFor(r.Place)})
-	}
-	return events
-}
-
-func (s *State) pointsFor(place int) int {
-	if place >= 1 && place <= len(s.Config.Points) {
-		return s.Config.Points[place-1]
-	}
-	return 0
-}
-
-func (s *State) advanceTurn() {
-	n := len(s.Race.Runners)
-	for k := 1; k <= n; k++ {
-		i := (s.Race.Active + k) % n
-		if s.Race.Runners[i].Place == 0 {
-			s.Race.Active = i
-			return
-		}
-	}
 }
 
 func (s *State) endRace() []Event {

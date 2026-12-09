@@ -349,10 +349,7 @@ func (r *Room) autoActLocked() {
 	case engine.PhaseSecretPick:
 		events, err = r.match.AutoPick()
 	case engine.PhaseRacing:
-		events, err = r.match.Roll(r.match.Active().PlayerID)
-		if err == nil && len(events) > 0 {
-			events[0].Auto = true
-		}
+		events, err = r.match.AutoAct()
 	case engine.PhaseRaceEnd:
 		events, err = r.match.NextRace()
 	}
@@ -411,7 +408,7 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		r.broadcastLocked(events)
 		return nil
 
-	case protocol.MsgDraftPick, protocol.MsgSecretPick, protocol.MsgRoll:
+	case protocol.MsgDraftPick, protocol.MsgSecretPick, protocol.MsgRoll, protocol.MsgDecide:
 		if r.match == nil {
 			return ErrNoMatch
 		}
@@ -422,6 +419,8 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 			events, err = r.match.DraftPick(playerID, msg.RacerID)
 		case protocol.MsgSecretPick:
 			events, err = r.match.SecretPick(playerID, msg.RacerID)
+		case protocol.MsgDecide:
+			events, err = r.match.Decide(playerID, msg.Use, msg.RacerID)
 		default:
 			events, err = r.match.Roll(playerID)
 		}
@@ -555,10 +554,11 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 		v.YourPick, _ = m.PickOf(youID)
 	}
 	for _, run := range m.Race.Runners {
-		v.Runners = append(v.Runners, protocol.RunnerView{RacerID: run.RacerID, PlayerID: run.PlayerID, Pos: run.Pos, Place: run.Place})
+		v.Runners = append(v.Runners, protocol.RunnerView{RacerID: run.RacerID, PlayerID: run.PlayerID, Pos: run.Pos, Place: run.Place, Tripped: run.Tripped, UsedOnce: run.UsedOnce})
 	}
 	if a := m.Active(); a != nil {
 		v.ActivePlayerID, v.ActiveRacerID = a.PlayerID, a.RacerID
+		v.Decision = m.Race.Decision
 	}
 	if !r.deadline.IsZero() {
 		v.TimeLeftMs = max(0, time.Until(r.deadline).Milliseconds())
