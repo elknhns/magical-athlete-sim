@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/mythmarathon/server/internal/engine"
 	"github.com/mythmarathon/server/internal/protocol"
 )
 
@@ -20,10 +21,26 @@ type Config struct {
 	LobbyGrace time.Duration
 	// IdleTTL is how long a room with nobody connected is kept.
 	IdleTTL time.Duration
+	// TurnTimeout is how long a player has to roll before the server rolls for them.
+	TurnTimeout time.Duration
+	// OfflineTurnTimeout is used instead when the active player is disconnected.
+	OfflineTurnTimeout time.Duration
+	// RaceEndDelay is how long the results screen shows before the next race.
+	RaceEndDelay time.Duration
+	Engine       engine.Config
+	// Seed fixes the dice for tests; 0 means random.
+	Seed uint64
 }
 
 func DefaultConfig() Config {
-	return Config{LobbyGrace: 60 * time.Second, IdleTTL: 30 * time.Minute}
+	return Config{
+		LobbyGrace:         60 * time.Second,
+		IdleTTL:            30 * time.Minute,
+		TurnTimeout:        20 * time.Second,
+		OfflineTurnTimeout: 2 * time.Second,
+		RaceEndDelay:       15 * time.Second,
+		Engine:             engine.DefaultConfig(),
+	}
 }
 
 type Manager struct {
@@ -68,7 +85,7 @@ func (m *Manager) Create(hostName string) (protocol.SeatResponse, error) {
 			break
 		}
 	}
-	r := newRoom(code, m.cfg.LobbyGrace, m.remove)
+	r := newRoom(code, m.cfg, m.remove)
 	m.rooms[code] = r
 	m.mu.Unlock()
 	return r.join(hostName, randomHex(8), randomHex(24))

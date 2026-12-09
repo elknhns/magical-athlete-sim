@@ -21,7 +21,9 @@ import (
 
 func newTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
-	m := room.NewManager(room.Config{LobbyGrace: time.Hour, IdleTTL: time.Hour})
+	cfg := room.DefaultConfig()
+	cfg.LobbyGrace = time.Hour
+	m := room.NewManager(cfg)
 	s := New(m, []string{"http://localhost:3000"}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	ts := httptest.NewServer(s.Handler())
 	t.Cleanup(ts.Close)
@@ -108,7 +110,7 @@ func TestLobbyOverWebSocket(t *testing.T) {
 	wsjson.Write(context.Background(), hc, protocol.ClientMessage{Type: protocol.MsgStart})
 	for _, c := range []*websocket.Conn{hc, gc} {
 		readUntil(t, c, func(m protocol.ServerMessage) bool {
-			return m.Type == protocol.MsgState && m.Room.Phase == protocol.PhaseDraft
+			return m.Type == protocol.MsgState && m.Room.Phase == protocol.PhaseRacing
 		})
 	}
 }

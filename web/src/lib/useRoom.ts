@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, wsUrl } from "./api";
-import type { ClientMessage, RoomView, SeatResponse, ServerMessage } from "./protocol";
+import type { ClientMessage, GameEvent, RoomView, SeatResponse, ServerMessage } from "./protocol";
 
 export type ConnStatus = "connecting" | "open" | "reconnecting" | "ended";
 
@@ -13,11 +13,16 @@ export interface RoomState {
   error: string | null;
   /** Why the session ended for good (kicked, left, room closed, bad seat). */
   endedReason: string | null;
+  /** Local clock time (ms) when the server will act on its own, or null. */
+  deadline: number | null;
+  /** Recent game events, oldest first. Cleared when back in the lobby. */
+  log: GameEvent[];
   send: (msg: ClientMessage) => void;
   clearError: () => void;
 }
 
 const MAX_BACKOFF_MS = 8000;
+const LOG_SIZE = 40;
 
 /**
  * Keeps a WebSocket open to the room, reconnecting with backoff when it
@@ -29,6 +34,8 @@ export function useRoom(seat: SeatResponse | null): RoomState {
   const [room, setRoom] = useState<RoomView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [endedReason, setEndedReason] = useState<string | null>(null);
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const [log, setLog] = useState<GameEvent[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
@@ -48,9 +55,14 @@ export function useRoom(seat: SeatResponse | null): RoomState {
       ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data as string) as ServerMessage;
         switch (msg.type) {
-          case "state":
+          case "state": {
+            const match = msg.room.match;
             setRoom(msg.room);
+            setDeadline(match && match.timeLeftMs > 0 ? Date.now() + match.timeLeftMs : null);
+            const events = msg.events ?? [];
+            setLog((prev) => (match ? [...prev, ...events].slice(-LOG_SIZE) : []));
             break;
+          }
           case "error":
             setError(msg.message);
             break;
@@ -120,5 +132,5 @@ export function useRoom(seat: SeatResponse | null): RoomState {
 
   const clearError = useCallback(() => setError(null), []);
 
-  return { status, room, error, endedReason, send, clearError };
+  return { status, room, error, endedReason, deadline, log, send, clearError };
 }

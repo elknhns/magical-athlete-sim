@@ -2,7 +2,7 @@
 
 An online racing board game: draft creatures of myth, roll dice, and let their abilities wreck each other's races. See [PLAN.md](PLAN.md) for the full design.
 
-**Status: milestone 1.** Rooms, joining by code, the live lobby and reconnecting work. The draft and the race come next.
+**Status: milestone 2.** Rooms, joining by code, the lobby, reconnecting and full multi-race matches work. Racers are dealt at random for now; the snake draft (milestone 3) and racer abilities (milestone 4) come next.
 
 ## Run locally
 
@@ -43,7 +43,8 @@ cd web && npm run lint && npx tsc --noEmit && npm run build
 | Path | What |
 |---|---|
 | `server/cmd/server` | Entry point: HTTP + WebSocket on `$PORT` (default 8080) |
-| `server/internal/room` | Rooms, seats, host, kick/leave, reconnect grace, idle cleanup |
+| `server/internal/engine` | Rules engine: racer roster, dice, turns, scoring, match flow. Pure and seeded, no I/O |
+| `server/internal/room` | Rooms, seats, host, kick/leave, reconnect grace, idle cleanup, turn timers |
 | `server/internal/httpapi` | REST endpoints, WebSocket handler, CORS |
 | `server/internal/protocol` | JSON message types (mirrored in `web/src/lib/protocol.ts`) |
 | `web/src/app` | Next.js pages: `/` and `/room?code=ABCD` (static export) |
@@ -61,6 +62,9 @@ The web app finds the server via `NEXT_PUBLIC_API_BASE`. If it's unset, a page o
 ## How rooms behave
 
 - Rooms hold 2–5 players. Codes are 4 letters and case-insensitive, and skip I and O.
+- A match is 4 races for 2–3 players, 3 for 4 players and 2 for 5 players. Each race is on a 30-space track and ends when two racers finish; 1st gets 3 points, 2nd gets 1.
+- Each turn has a 20 s timer, after which the server rolls for the player. A disconnected player is rolled for after 2 s, so the game never stalls. The results screen moves on to the next race after 15 s, or when the host clicks.
+- After the match the host can take everyone back to the lobby for a rematch.
 - Each guest's seat token lives in `localStorage`, so a refresh rejoins the same seat. Opening the room in a second tab takes over the seat from the first tab.
 - In the lobby, a seat is released if its player stays disconnected for 60 s. After the game starts, seats are kept.
 - If the host leaves, a connected player becomes host. A room with nobody connected for 30 minutes is deleted.

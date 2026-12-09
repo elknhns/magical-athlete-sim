@@ -3,14 +3,24 @@
 // types in web/src/lib/protocol.ts.
 package protocol
 
+import "github.com/mythmarathon/server/internal/engine"
+
 // Phase is the stage a room is in.
 type Phase string
 
 const (
-	PhaseLobby Phase = "lobby"
-	// PhaseDraft is entered when the host starts the game. The draft itself
-	// arrives in milestone 3.
-	PhaseDraft Phase = "draft"
+	PhaseLobby    Phase = "lobby"
+	PhaseRacing   Phase = Phase(engine.PhaseRacing)
+	PhaseRaceEnd  Phase = Phase(engine.PhaseRaceEnd)
+	PhaseMatchEnd Phase = Phase(engine.PhaseMatchEnd)
+)
+
+// Engine types that go over the wire as-is.
+type (
+	Event      = engine.Event
+	RacerInfo  = engine.RacerInfo
+	RaceResult = engine.RaceResult
+	Placing    = engine.Placing
 )
 
 // ---- REST ----
@@ -49,9 +59,12 @@ type ErrorResponse struct {
 type ClientMessageType string
 
 const (
-	MsgStart ClientMessageType = "start"
-	MsgKick  ClientMessageType = "kick"
-	MsgLeave ClientMessageType = "leave"
+	MsgStart       ClientMessageType = "start"
+	MsgKick        ClientMessageType = "kick"
+	MsgLeave       ClientMessageType = "leave"
+	MsgRoll        ClientMessageType = "roll"
+	MsgNextRace    ClientMessageType = "nextRace"    // host, on the results screen
+	MsgBackToLobby ClientMessageType = "backToLobby" // host, after the match
 )
 
 type ClientMessage struct {
@@ -74,6 +87,9 @@ type ServerMessage struct {
 	Type    ServerMessageType `json:"type"`
 	Room    *RoomView         `json:"room,omitempty"`
 	Message string            `json:"message,omitempty"`
+	// Events that led to this state, in order. Empty on a plain refresh
+	// (e.g. someone connected).
+	Events []Event `json:"events,omitempty"`
 }
 
 type PlayerView struct {
@@ -91,4 +107,36 @@ type RoomView struct {
 	Players    []PlayerView `json:"players"`
 	MinPlayers int          `json:"minPlayers"`
 	MaxPlayers int          `json:"maxPlayers"`
+	Match      *MatchView   `json:"match,omitempty"` // nil in the lobby
+}
+
+type MatchPlayerView struct {
+	ID     string   `json:"id"`
+	Score  int      `json:"score"`
+	Firsts int      `json:"firsts"`
+	Racers []string `json:"racers"`
+}
+
+type RunnerView struct {
+	RacerID  string `json:"racerId"`
+	PlayerID string `json:"playerId"`
+	Pos      int    `json:"pos"`
+	Place    int    `json:"place"`
+}
+
+type MatchView struct {
+	TrackLength int               `json:"trackLength"`
+	Race        int               `json:"race"` // current race number, 1-based
+	TotalRaces  int               `json:"totalRaces"`
+	Roster      []RacerInfo       `json:"roster"` // racers in this match
+	Players     []MatchPlayerView `json:"players"`
+	Runners     []RunnerView      `json:"runners"` // current race, in turn order
+	// Whose turn it is, while racing.
+	ActivePlayerID string `json:"activePlayerId,omitempty"`
+	ActiveRacerID  string `json:"activeRacerId,omitempty"`
+	// Milliseconds until the server acts on its own (auto-roll, next race).
+	// Relative so client clock skew doesn't matter. 0 = no timer.
+	TimeLeftMs int64        `json:"timeLeftMs"`
+	Results    []RaceResult `json:"results"`
+	Winners    []string     `json:"winners,omitempty"`
 }

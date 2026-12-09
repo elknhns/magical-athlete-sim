@@ -47,6 +47,16 @@
   --font-display: var(--font-display);
 }
 
+@keyframes pop {
+  0% { transform: scale(0.4) rotate(-90deg); opacity: 0; }
+  70% { transform: scale(1.15) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
 body {
   background:
     radial-gradient(ellipse at top, var(--bg-deep), transparent 60%),

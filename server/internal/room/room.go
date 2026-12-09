@@ -1,20 +1,23 @@
-// Package room manages rooms, seats and live connections.
+// Package room manages rooms, seats, live connections and game timers.
 package room
 
 import (
-	"encoding/json"
+	"crypto/rand"
+	"encoding/binary"
 	"errors"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
 
+	"github.com/mythmarathon/server/internal/engine"
 	"github.com/mythmarathon/server/internal/protocol"
 )
 
 const (
-	MinPlayers  = 2
-	MaxPlayers  = 5
+	MinPlayers  = engine.MinPlayers
+	MaxPlayers  = engine.MaxPlayers
 	MaxNameRune = 16
 )
 
@@ -29,6 +32,7 @@ var (
 	ErrNoSuchPlayer = errors.New("no such player")
 	ErrNotInLobby   = errors.New("only possible in the lobby")
 	ErrRoomClosed   = errors.New("room is closed")
+	ErrNoMatch      = errors.New("no game in progress")
 )
 
 // Conn is one live client connection. Send must not block; if the client
@@ -44,37 +48,44 @@ type player struct {
 	name      string
 	conn      Conn
 	connID    uint64
-	leftAt    time.Time // when the last connection dropped; zero while connected
 	dropTimer *time.Timer
 }
 
 // Room is safe for concurrent use. All state changes happen under mu, and
 // every change is followed by a broadcast of the new view.
 type Room struct {
-	code       string
-	lobbyGrace time.Duration
-	onEmpty    func(code string)
+	code    string
+	cfg     Config
+	onEmpty func(code string)
 
 	mu       sync.Mutex
-	phase    protocol.Phase
 	hostID   string
 	players  []*player // seat order
+	match    *engine.State
 	closed   bool
 	nextConn uint64
 	lastSeen time.Time
+
+	// The one pending game timer (auto-roll or next race).
+	timer    *time.Timer
+	timerGen uint64
+	deadline time.Time
 }
 
-func newRoom(code string, lobbyGrace time.Duration, onEmpty func(string)) *Room {
-	return &Room{
-		code:       code,
-		lobbyGrace: lobbyGrace,
-		onEmpty:    onEmpty,
-		phase:      protocol.PhaseLobby,
-		lastSeen:   time.Now(),
-	}
+func newRoom(code string, cfg Config, onEmpty func(string)) *Room {
+	return &Room{code: code, cfg: cfg, onEmpty: onEmpty, lastSeen: time.Now()}
 }
 
 func (r *Room) Code() string { return r.code }
+
+func (r *Room) phaseLocked() protocol.Phase {
+	if r.match == nil {
+		return protocol.PhaseLobby
+	}
+	return protocol.Phase(r.match.Phase)
+}
+
+func (r *Room) inLobbyLocked() bool { return r.match == nil }
 
 func cleanName(name string) (string, error) {
 	name = strings.Join(strings.Fields(name), " ")
@@ -98,14 +109,11 @@ func (r *Room) uniqueName(name string) string {
 		return name
 	}
 	for i := 2; ; i++ {
-		candidate := name + " " + itoa(i)
-		if !taken(candidate) {
+		if candidate := name + " " + strconv.Itoa(i); !taken(candidate) {
 			return candidate
 		}
 	}
 }
-
-func itoa(i int) string { b, _ := json.Marshal(i); return string(b) }
 
 // join adds a new seat. The caller provides fresh ids.
 func (r *Room) join(name, playerID, token string) (protocol.SeatResponse, error) {
@@ -118,13 +126,13 @@ func (r *Room) join(name, playerID, token string) (protocol.SeatResponse, error)
 	if r.closed {
 		return protocol.SeatResponse{}, ErrRoomClosed
 	}
-	if r.phase != protocol.PhaseLobby {
+	if !r.inLobbyLocked() {
 		return protocol.SeatResponse{}, ErrStarted
 	}
 	if len(r.players) >= MaxPlayers {
 		return protocol.SeatResponse{}, ErrRoomFull
 	}
-	p := &player{id: playerID, token: token, name: r.uniqueName(name), leftAt: time.Now()}
+	p := &player{id: playerID, token: token, name: r.uniqueName(name)}
 	r.players = append(r.players, p)
 	if r.hostID == "" {
 		r.hostID = p.id
@@ -133,7 +141,7 @@ func (r *Room) join(name, playerID, token string) (protocol.SeatResponse, error)
 	// release it after the grace period like any other disconnect.
 	r.scheduleDropLocked(p)
 	r.lastSeen = time.Now()
-	r.broadcastLocked()
+	r.broadcastLocked(nil)
 	return protocol.SeatResponse{Code: r.code, PlayerID: p.id, Token: p.token}, nil
 }
 
@@ -153,6 +161,13 @@ func (r *Room) indexOf(id string) int {
 		}
 	}
 	return -1
+}
+
+func (r *Room) playerLocked(id string) *player {
+	if i := r.indexOf(id); i >= 0 {
+		return r.players[i]
+	}
+	return nil
 }
 
 // Attach binds a connection to the seat owning token. An older connection
@@ -178,9 +193,12 @@ func (r *Room) Attach(token string, c Conn) (string, func(), error) {
 	}
 	r.nextConn++
 	id := r.nextConn
-	p.conn, p.connID, p.leftAt = c, id, time.Time{}
+	p.conn, p.connID = c, id
 	r.lastSeen = time.Now()
-	r.broadcastLocked()
+	if r.isActiveLocked(p.id) {
+		r.scheduleLocked() // back in time for their turn: full timer again
+	}
+	r.broadcastLocked(nil)
 	playerID := p.id
 	return playerID, func() { r.detach(playerID, id) }, nil
 }
@@ -188,36 +206,43 @@ func (r *Room) Attach(token string, c Conn) (string, func(), error) {
 func (r *Room) detach(playerID string, connID uint64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	i := r.indexOf(playerID)
-	if i < 0 {
+	p := r.playerLocked(playerID)
+	if p == nil || p.connID != connID { // gone, or replaced by a newer conn
 		return
 	}
-	p := r.players[i]
-	if p.connID != connID { // a newer connection already replaced this one
-		return
-	}
-	p.conn, p.leftAt = nil, time.Now()
+	p.conn = nil
 	r.lastSeen = time.Now()
 	r.scheduleDropLocked(p)
-	r.broadcastLocked()
+	if r.isActiveLocked(p.id) {
+		r.scheduleLocked() // don't make everyone wait out a full turn
+	}
+	r.broadcastLocked(nil)
+}
+
+func (r *Room) isActiveLocked(playerID string) bool {
+	if r.match == nil {
+		return false
+	}
+	a := r.match.Active()
+	return a != nil && a.PlayerID == playerID
 }
 
 // scheduleDropLocked frees a lobby seat whose owner stays away longer than
 // the grace period. Once the game has started seats are kept, so the
-// player can come back mid-match.
+// player can come back mid-match (the server plays for them meanwhile).
 func (r *Room) scheduleDropLocked(p *player) {
-	if r.phase != protocol.PhaseLobby || r.lobbyGrace <= 0 {
+	if !r.inLobbyLocked() || r.cfg.LobbyGrace <= 0 || p.conn != nil {
 		return
 	}
 	if p.dropTimer != nil {
 		p.dropTimer.Stop()
 	}
 	id, token := p.id, p.token
-	p.dropTimer = time.AfterFunc(r.lobbyGrace, func() {
+	p.dropTimer = time.AfterFunc(r.cfg.LobbyGrace, func() {
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		i := r.indexOf(id)
-		if i < 0 || r.players[i].token != token || r.players[i].conn != nil || r.phase != protocol.PhaseLobby {
+		if i < 0 || r.players[i].token != token || r.players[i].conn != nil || !r.inLobbyLocked() {
 			return
 		}
 		r.removeLocked(i)
@@ -246,13 +271,75 @@ func (r *Room) removeLocked(i int) {
 		}
 	}
 	if len(r.players) == 0 {
-		r.closed = true
+		r.closeLocked()
 		if r.onEmpty != nil {
 			go r.onEmpty(r.code)
 		}
 		return
 	}
-	r.broadcastLocked()
+	r.broadcastLocked(nil)
+}
+
+// scheduleLocked (re)arms the game timer for the current state: an
+// auto-roll if the active player takes too long (sooner if they're
+// offline), or the move to the next race after the results screen.
+func (r *Room) scheduleLocked() {
+	r.timerGen++
+	if r.timer != nil {
+		r.timer.Stop()
+		r.timer = nil
+	}
+	r.deadline = time.Time{}
+	if r.match == nil || r.closed {
+		return
+	}
+	var d time.Duration
+	switch r.match.Phase {
+	case engine.PhaseRacing:
+		d = r.cfg.TurnTimeout
+		if p := r.playerLocked(r.match.Active().PlayerID); p == nil || p.conn == nil {
+			d = r.cfg.OfflineTurnTimeout
+		}
+	case engine.PhaseRaceEnd:
+		d = r.cfg.RaceEndDelay
+	default:
+		return
+	}
+	gen := r.timerGen
+	r.deadline = time.Now().Add(d)
+	r.timer = time.AfterFunc(d, func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if gen != r.timerGen || r.closed || r.match == nil {
+			return
+		}
+		r.autoActLocked()
+	})
+}
+
+func (r *Room) autoActLocked() {
+	var events []engine.Event
+	var err error
+	switch r.match.Phase {
+	case engine.PhaseRacing:
+		events, err = r.match.Roll(r.match.Active().PlayerID)
+		if err == nil && len(events) > 0 {
+			events[0].Auto = true
+		}
+	case engine.PhaseRaceEnd:
+		events, err = r.match.NextRace()
+	}
+	if err != nil {
+		return
+	}
+	r.scheduleLocked()
+	r.broadcastLocked(events)
+}
+
+func randomSeed() uint64 {
+	var b [8]byte
+	_, _ = rand.Read(b[:])
+	return binary.LittleEndian.Uint64(b[:])
 }
 
 // Handle applies one client message from playerID.
@@ -267,31 +354,83 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		return ErrNoSuchPlayer
 	}
 	r.lastSeen = time.Now()
+	isHost := playerID == r.hostID
+
 	switch msg.Type {
 	case protocol.MsgStart:
-		if playerID != r.hostID {
+		if !isHost {
 			return ErrNotHost
 		}
-		if r.phase != protocol.PhaseLobby {
+		if !r.inLobbyLocked() {
 			return ErrStarted
 		}
 		if len(r.players) < MinPlayers {
 			return ErrNotEnough
 		}
-		r.phase = protocol.PhaseDraft
-		for _, p := range r.players {
+		ids := make([]string, len(r.players))
+		for k, p := range r.players {
+			ids[k] = p.id
 			if p.dropTimer != nil {
 				p.dropTimer.Stop()
 				p.dropTimer = nil
 			}
 		}
-		r.broadcastLocked()
+		m, events, err := engine.NewMatch(ids, r.seed(), r.cfg.Engine)
+		if err != nil {
+			return err
+		}
+		r.match = m
+		r.scheduleLocked()
+		r.broadcastLocked(events)
 		return nil
-	case protocol.MsgKick:
-		if playerID != r.hostID {
+
+	case protocol.MsgRoll:
+		if r.match == nil {
+			return ErrNoMatch
+		}
+		events, err := r.match.Roll(playerID)
+		if err != nil {
+			return err
+		}
+		r.scheduleLocked()
+		r.broadcastLocked(events)
+		return nil
+
+	case protocol.MsgNextRace:
+		if !isHost {
 			return ErrNotHost
 		}
-		if r.phase != protocol.PhaseLobby {
+		if r.match == nil {
+			return ErrNoMatch
+		}
+		events, err := r.match.NextRace()
+		if err != nil {
+			return err
+		}
+		r.scheduleLocked()
+		r.broadcastLocked(events)
+		return nil
+
+	case protocol.MsgBackToLobby:
+		if !isHost {
+			return ErrNotHost
+		}
+		if r.match == nil || r.match.Phase != engine.PhaseMatchEnd {
+			return engine.ErrWrongPhase
+		}
+		r.match = nil
+		r.scheduleLocked()
+		for _, p := range r.players {
+			r.scheduleDropLocked(p) // offline players get the usual lobby grace
+		}
+		r.broadcastLocked(nil)
+		return nil
+
+	case protocol.MsgKick:
+		if !isHost {
+			return ErrNotHost
+		}
+		if !r.inLobbyLocked() {
 			return ErrNotInLobby
 		}
 		j := r.indexOf(msg.PlayerID)
@@ -304,8 +443,9 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		}
 		r.removeLocked(j)
 		return nil
+
 	case protocol.MsgLeave:
-		if r.phase != protocol.PhaseLobby {
+		if !r.inLobbyLocked() {
 			return ErrNotInLobby
 		}
 		if c := r.players[i].conn; c != nil {
@@ -314,20 +454,29 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		}
 		r.removeLocked(i)
 		return nil
+
 	default:
 		return errors.New("unknown message type")
 	}
 }
 
+func (r *Room) seed() uint64 {
+	if r.cfg.Seed != 0 {
+		return r.cfg.Seed
+	}
+	return randomSeed()
+}
+
 func (r *Room) viewLocked(youID string) *protocol.RoomView {
 	v := &protocol.RoomView{
 		Code:       r.code,
-		Phase:      r.phase,
+		Phase:      r.phaseLocked(),
 		HostID:     r.hostID,
 		YouID:      youID,
 		Players:    make([]protocol.PlayerView, 0, len(r.players)),
 		MinPlayers: MinPlayers,
 		MaxPlayers: MaxPlayers,
+		Match:      r.matchViewLocked(),
 	}
 	for _, p := range r.players {
 		v.Players = append(v.Players, protocol.PlayerView{ID: p.id, Name: p.name, Connected: p.conn != nil})
@@ -335,10 +484,47 @@ func (r *Room) viewLocked(youID string) *protocol.RoomView {
 	return v
 }
 
-func (r *Room) broadcastLocked() {
+// matchViewLocked is the same for every player for now; hidden
+// information (secret racer picks) arrives with the draft.
+func (r *Room) matchViewLocked() *protocol.MatchView {
+	m := r.match
+	if m == nil {
+		return nil
+	}
+	v := &protocol.MatchView{
+		TrackLength: m.Config.TrackLength,
+		Race:        m.Race.Number,
+		TotalRaces:  m.TotalRaces,
+		Results:     m.Results,
+		Winners:     m.Winners,
+	}
+	for _, p := range m.Players {
+		v.Players = append(v.Players, protocol.MatchPlayerView{ID: p.ID, Score: p.Score, Firsts: p.Firsts, Racers: p.Racers})
+		for _, id := range p.Racers {
+			if info, ok := engine.Racer(id); ok {
+				v.Roster = append(v.Roster, info)
+			}
+		}
+	}
+	for _, run := range m.Race.Runners {
+		v.Runners = append(v.Runners, protocol.RunnerView{RacerID: run.RacerID, PlayerID: run.PlayerID, Pos: run.Pos, Place: run.Place})
+	}
+	if a := m.Active(); a != nil {
+		v.ActivePlayerID, v.ActiveRacerID = a.PlayerID, a.RacerID
+	}
+	if !r.deadline.IsZero() {
+		v.TimeLeftMs = max(0, time.Until(r.deadline).Milliseconds())
+	}
+	if v.Results == nil {
+		v.Results = []protocol.RaceResult{}
+	}
+	return v
+}
+
+func (r *Room) broadcastLocked(events []engine.Event) {
 	for _, p := range r.players {
 		if p.conn != nil {
-			p.conn.Send(protocol.ServerMessage{Type: protocol.MsgState, Room: r.viewLocked(p.id)})
+			p.conn.Send(protocol.ServerMessage{Type: protocol.MsgState, Room: r.viewLocked(p.id), Events: events})
 		}
 	}
 }
@@ -347,11 +533,11 @@ func (r *Room) broadcastLocked() {
 func (r *Room) Summary() protocol.RoomSummary {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return protocol.RoomSummary{Code: r.code, Phase: r.phase, PlayerCount: len(r.players), MaxPlayers: MaxPlayers}
+	return protocol.RoomSummary{Code: r.code, Phase: r.phaseLocked(), PlayerCount: len(r.players), MaxPlayers: MaxPlayers}
 }
 
-// idleSince reports when the room last had any connected player or activity,
-// and whether anyone is connected right now.
+// idle reports when the room last saw activity and whether nobody is
+// connected right now.
 func (r *Room) idle() (time.Time, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -363,10 +549,12 @@ func (r *Room) idle() (time.Time, bool) {
 	return r.lastSeen, true
 }
 
-func (r *Room) close() {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func (r *Room) closeLocked() {
 	r.closed = true
+	r.timerGen++
+	if r.timer != nil {
+		r.timer.Stop()
+	}
 	for _, p := range r.players {
 		if p.dropTimer != nil {
 			p.dropTimer.Stop()
@@ -376,4 +564,10 @@ func (r *Room) close() {
 			p.conn.Close("room closed")
 		}
 	}
+}
+
+func (r *Room) close() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.closeLocked()
 }
