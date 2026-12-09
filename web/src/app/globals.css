@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* Myth Marathon palette: night-sky purple, laurel gold, ember red. */
+:root {
+  --bg: #f6f1ff;
+  --bg-deep: #ece2ff;
+  --card: #ffffff;
+  --ink: #23163d;
+  --muted: #6b5c8a;
+  --line: #d9ccf2;
+  --accent: #7c3aed;
+  --accent-ink: #ffffff;
+  --gold: #d99a0b;
+  --danger: #c2410c;
+  --ok: #15803d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #130d24;
+    --bg-deep: #1c1334;
+    --card: #221842;
+    --ink: #f3edff;
+    --muted: #a99bc9;
+    --line: #3a2d63;
+    --accent: #a78bfa;
+    --accent-ink: #1a1030;
+    --gold: #fbbf24;
+    --danger: #fb923c;
+    --ok: #4ade80;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+body {
+  background:
+    radial-gradient(ellipse at top, var(--bg-deep), transparent 60%),
+    var(--bg);
+  color: var(--ink);
+}

@@ -1,0 +1,78 @@
+"use client";
+
+import { use, useState, type FormEvent } from "react";
+import { browser } from "react-dom";
+import { useRouter } from "next/navigation";
+import { api, friendlyError } from "@/lib/api";
+import { getSavedName, normalizeCode, saveName, saveSeat } from "@/lib/session";
+import { NameField } from "./NameField";
+import { Button, Card, ErrorText, Input } from "./ui";
+
+export function Home() {
+  use(browser("Reads the saved player name from localStorage."));
+  const router = useRouter();
+  const [name, setName] = useState(getSavedName);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState<"create" | "join" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const nameOk = name.trim().length > 0;
+
+  async function enter(kind: "create" | "join") {
+    setBusy(kind);
+    setError(null);
+    try {
+      const seat = kind === "create" ? await api.createRoom(name) : await api.joinRoom(code, name);
+      saveName(name.trim());
+      saveSeat(seat);
+      router.push(`/room?code=${seat.code}`);
+    } catch (err) {
+      setError(friendlyError(err));
+      setBusy(null);
+    }
+  }
+
+  const onJoin = (e: FormEvent) => {
+    e.preventDefault();
+    if (nameOk && code.length === 4) enter("join");
+  };
+
+  return (
+    <Card className="flex flex-col gap-6">
+      <NameField value={name} onChange={setName} autoFocus={!name} />
+
+      <div className="flex flex-col gap-2">
+        <Button onClick={() => enter("create")} disabled={!nameOk || busy !== null}>
+          {busy === "create" ? "Creating…" : "Host a new race"}
+        </Button>
+        <p className="text-center text-xs text-muted">You’ll get a 4-letter code to share with friends.</p>
+      </div>
+
+      <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-widest text-muted">
+        <span className="h-px flex-1 bg-line" /> or join one <span className="h-px flex-1 bg-line" />
+      </div>
+
+      <form onSubmit={onJoin} className="flex gap-2">
+        <Input
+          aria-label="Room code"
+          value={code}
+          onChange={(e) => setCode(normalizeCode(e.target.value))}
+          placeholder="ABCD"
+          className="text-center font-mono text-xl tracking-[0.4em] uppercase"
+          inputMode="text"
+          autoCapitalize="characters"
+          autoComplete="off"
+        />
+        <Button type="submit" variant="secondary" disabled={!nameOk || code.length !== 4 || busy !== null}>
+          {busy === "join" ? "Joining…" : "Join"}
+        </Button>
+      </form>
+
+      <ErrorText>{error}</ErrorText>
+    </Card>
+  );
+}
+
+export function HomeFallback() {
+  return <Card className="h-80 animate-pulse" />;
+}

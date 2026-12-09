@@ -1,0 +1,243 @@
+// Package httpapi exposes the REST endpoints and the WebSocket endpoint.
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
+
+	"github.com/mythmarathon/server/internal/protocol"
+	"github.com/mythmarathon/server/internal/room"
+)
+
+type Server struct {
+	rooms          *room.Manager
+	allowedOrigins []string // full origins, e.g. http://localhost:3000
+	log            *slog.Logger
+	pingEvery      time.Duration
+}
+
+func New(rooms *room.Manager, allowedOrigins []string, log *slog.Logger) *Server {
+	return &Server{rooms: rooms, allowedOrigins: allowedOrigins, log: log, pingEvery: 20 * time.Second}
+}
+
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "rooms": s.rooms.Count()})
+	})
+	mux.HandleFunc("POST /api/rooms", s.createRoom)
+	mux.HandleFunc("GET /api/rooms/{code}", s.getRoom)
+	mux.HandleFunc("POST /api/rooms/{code}/join", s.joinRoom)
+	mux.HandleFunc("GET /ws", s.websocket)
+	return s.cors(mux)
+}
+
+// cors allows the Next.js dev server (a different origin) to call the API.
+// In production CloudFront serves both from one origin, so no headers are needed.
+func (s *Server) cors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if origin := r.Header.Get("Origin"); origin != "" && slices.Contains(s.allowedOrigins, origin) {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Vary", "Origin")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		}
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, err error) {
+	status, code := http.StatusBadRequest, "bad_request"
+	switch {
+	case errors.Is(err, room.ErrRoomNotFound), errors.Is(err, room.ErrRoomClosed):
+		status, code = http.StatusNotFound, "room_not_found"
+	case errors.Is(err, room.ErrRoomFull):
+		status, code = http.StatusConflict, "room_full"
+	case errors.Is(err, room.ErrStarted):
+		status, code = http.StatusConflict, "game_started"
+	case errors.Is(err, room.ErrBadName):
+		code = "bad_name"
+	}
+	writeJSON(w, status, protocol.ErrorResponse{Error: err.Error(), Code: code})
+}
+
+func decode(r *http.Request, v any) error {
+	r.Body = http.MaxBytesReader(nil, r.Body, 4<<10)
+	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
+		return errors.New("invalid JSON body")
+	}
+	return nil
+}
+
+func (s *Server) createRoom(w http.ResponseWriter, r *http.Request) {
+	var req protocol.CreateRoomRequest
+	if err := decode(r, &req); err != nil {
+		writeError(w, err)
+		return
+	}
+	seat, err := s.rooms.Create(req.Name)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	s.log.Info("room created", "code", seat.Code)
+	writeJSON(w, http.StatusCreated, seat)
+}
+
+func (s *Server) getRoom(w http.ResponseWriter, r *http.Request) {
+	rm, err := s.rooms.Get(r.PathValue("code"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rm.Summary())
+}
+
+func (s *Server) joinRoom(w http.ResponseWriter, r *http.Request) {
+	var req protocol.JoinRoomRequest
+	if err := decode(r, &req); err != nil {
+		writeError(w, err)
+		return
+	}
+	seat, err := s.rooms.Join(r.PathValue("code"), req.Name)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, seat)
+}
+
+// wsConn adapts a websocket to room.Conn. Writes go through a buffered
+// channel so a slow client never blocks the room.
+type wsConn struct {
+	out       chan protocol.ServerMessage
+	closeOnce sync.Once
+	done      chan struct{}
+	reason    string
+}
+
+func (c *wsConn) Send(msg protocol.ServerMessage) {
+	select {
+	case <-c.done:
+	case c.out <- msg:
+	default:
+		c.Close("client too slow")
+	}
+}
+
+func (c *wsConn) Close(reason string) {
+	c.closeOnce.Do(func() {
+		c.reason = reason
+		close(c.done)
+	})
+}
+
+func originHosts(origins []string) []string {
+	hosts := make([]string, 0, len(origins))
+	for _, o := range origins {
+		if u, err := url.Parse(o); err == nil && u.Host != "" {
+			hosts = append(hosts, u.Host)
+		}
+	}
+	return hosts
+}
+
+func (s *Server) websocket(w http.ResponseWriter, r *http.Request) {
+	rm, err := s.rooms.Get(r.URL.Query().Get("code"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: originHosts(s.allowedOrigins)})
+	if err != nil {
+		return // Accept already wrote the response
+	}
+	ws.SetReadLimit(4 << 10)
+
+	conn := &wsConn{out: make(chan protocol.ServerMessage, 32), done: make(chan struct{})}
+	playerID, detach, err := rm.Attach(r.URL.Query().Get("token"), conn)
+	if err != nil {
+		_ = wsjson.Write(r.Context(), ws, protocol.ServerMessage{Type: protocol.MsgClosed, Message: err.Error()})
+		ws.Close(websocket.StatusPolicyViolation, err.Error())
+		return
+	}
+	defer detach()
+
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+
+	// Writer: drains the outbox, pings, and closes the socket when asked.
+	go func() {
+		defer cancel()
+		ping := time.NewTicker(s.pingEvery)
+		defer ping.Stop()
+		for {
+			select {
+			case msg := <-conn.out:
+				if err := writeWithTimeout(ctx, ws, msg); err != nil {
+					return
+				}
+			case <-ping.C:
+				pctx, pcancel := context.WithTimeout(ctx, 10*time.Second)
+				err := ws.Ping(pctx)
+				pcancel()
+				if err != nil {
+					return
+				}
+			case <-conn.done:
+				// Flush anything queued before the close (e.g. "kicked").
+				for {
+					select {
+					case msg := <-conn.out:
+						_ = writeWithTimeout(ctx, ws, msg)
+						continue
+					default:
+					}
+					break
+				}
+				ws.Close(websocket.StatusNormalClosure, conn.reason)
+				return
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+
+	// Reader: one message at a time, errors go back to the sender only.
+	for {
+		var msg protocol.ClientMessage
+		if err := wsjson.Read(ctx, ws, &msg); err != nil {
+			conn.Close("read ended")
+			return
+		}
+		if err := rm.Handle(playerID, msg); err != nil {
+			conn.Send(protocol.ServerMessage{Type: protocol.MsgError, Message: err.Error()})
+		}
+	}
+}
+
+func writeWithTimeout(ctx context.Context, ws *websocket.Conn, msg protocol.ServerMessage) error {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	return wsjson.Write(ctx, ws, msg)
+}
