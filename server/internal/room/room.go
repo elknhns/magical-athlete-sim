@@ -70,6 +70,9 @@ type Room struct {
 	timer    *time.Timer
 	timerGen uint64
 	deadline time.Time
+	// offlineTimer: the timer is the short one because everyone the game
+	// is waiting on was offline when it was set.
+	offlineTimer bool
 }
 
 func newRoom(code string, cfg Config, onEmpty func(string)) *Room {
@@ -195,8 +198,8 @@ func (r *Room) Attach(token string, c Conn) (string, func(), error) {
 	id := r.nextConn
 	p.conn, p.connID = c, id
 	r.lastSeen = time.Now()
-	if r.isActiveLocked(p.id) {
-		r.scheduleLocked() // back in time for their turn: full timer again
+	if r.offlineTimer && r.waitingOnLocked(p.id) {
+		r.scheduleLocked() // back while we were rushing them: full timer again
 	}
 	r.broadcastLocked(nil)
 	playerID := p.id
@@ -213,18 +216,33 @@ func (r *Room) detach(playerID string, connID uint64) {
 	p.conn = nil
 	r.lastSeen = time.Now()
 	r.scheduleDropLocked(p)
-	if r.isActiveLocked(p.id) {
-		r.scheduleLocked() // don't make everyone wait out a full turn
+	if !r.offlineTimer && r.waitingOnLocked(p.id) && r.allWaitingOfflineLocked() {
+		r.scheduleLocked() // nobody left to wait for: don't sit out a full timer
 	}
 	r.broadcastLocked(nil)
 }
 
-func (r *Room) isActiveLocked(playerID string) bool {
+// waitingOnLocked reports whether the game is waiting for playerID.
+func (r *Room) waitingOnLocked(playerID string) bool {
 	if r.match == nil {
 		return false
 	}
-	a := r.match.Active()
-	return a != nil && a.PlayerID == playerID
+	for _, id := range r.match.WaitingOn() {
+		if id == playerID {
+			return true
+		}
+	}
+	return false
+}
+
+// allWaitingOfflineLocked: everyone the game waits on is disconnected.
+func (r *Room) allWaitingOfflineLocked() bool {
+	for _, id := range r.match.WaitingOn() {
+		if p := r.playerLocked(id); p != nil && p.conn != nil {
+			return false
+		}
+	}
+	return true
 }
 
 // scheduleDropLocked frees a lobby seat whose owner stays away longer than
@@ -280,9 +298,9 @@ func (r *Room) removeLocked(i int) {
 	r.broadcastLocked(nil)
 }
 
-// scheduleLocked (re)arms the game timer for the current state: an
-// auto-roll if the active player takes too long (sooner if they're
-// offline), or the move to the next race after the results screen.
+// scheduleLocked (re)arms the game timer for the current state: the
+// server drafts, picks or rolls for whoever is taking too long (much
+// sooner if they're all offline), and moves on from the results screen.
 func (r *Room) scheduleLocked() {
 	r.timerGen++
 	if r.timer != nil {
@@ -290,20 +308,25 @@ func (r *Room) scheduleLocked() {
 		r.timer = nil
 	}
 	r.deadline = time.Time{}
+	r.offlineTimer = false
 	if r.match == nil || r.closed {
 		return
 	}
 	var d time.Duration
 	switch r.match.Phase {
+	case engine.PhaseDraft:
+		d = r.cfg.DraftTimeout
+	case engine.PhaseSecretPick:
+		d = r.cfg.PickTimeout
 	case engine.PhaseRacing:
 		d = r.cfg.TurnTimeout
-		if p := r.playerLocked(r.match.Active().PlayerID); p == nil || p.conn == nil {
-			d = r.cfg.OfflineTurnTimeout
-		}
 	case engine.PhaseRaceEnd:
 		d = r.cfg.RaceEndDelay
 	default:
 		return
+	}
+	if r.match.Phase != engine.PhaseRaceEnd && r.allWaitingOfflineLocked() {
+		d, r.offlineTimer = r.cfg.OfflineTurnTimeout, true
 	}
 	gen := r.timerGen
 	r.deadline = time.Now().Add(d)
@@ -321,6 +344,10 @@ func (r *Room) autoActLocked() {
 	var events []engine.Event
 	var err error
 	switch r.match.Phase {
+	case engine.PhaseDraft:
+		events, err = r.match.AutoDraft()
+	case engine.PhaseSecretPick:
+		events, err = r.match.AutoPick()
 	case engine.PhaseRacing:
 		events, err = r.match.Roll(r.match.Active().PlayerID)
 		if err == nil && len(events) > 0 {
@@ -384,15 +411,30 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		r.broadcastLocked(events)
 		return nil
 
-	case protocol.MsgRoll:
+	case protocol.MsgDraftPick, protocol.MsgSecretPick, protocol.MsgRoll:
 		if r.match == nil {
 			return ErrNoMatch
 		}
-		events, err := r.match.Roll(playerID)
+		var events []engine.Event
+		var err error
+		switch msg.Type {
+		case protocol.MsgDraftPick:
+			events, err = r.match.DraftPick(playerID, msg.RacerID)
+		case protocol.MsgSecretPick:
+			events, err = r.match.SecretPick(playerID, msg.RacerID)
+		default:
+			events, err = r.match.Roll(playerID)
+		}
 		if err != nil {
 			return err
 		}
-		r.scheduleLocked()
+		// A secret pick that isn't the last one keeps the same deadline
+		// for everyone else; every other move starts a fresh timer.
+		if msg.Type != protocol.MsgSecretPick || r.match.Phase != engine.PhaseSecretPick {
+			r.scheduleLocked()
+		} else if !r.offlineTimer && r.allWaitingOfflineLocked() {
+			r.scheduleLocked()
+		}
 		r.broadcastLocked(events)
 		return nil
 
@@ -476,7 +518,7 @@ func (r *Room) viewLocked(youID string) *protocol.RoomView {
 		Players:    make([]protocol.PlayerView, 0, len(r.players)),
 		MinPlayers: MinPlayers,
 		MaxPlayers: MaxPlayers,
-		Match:      r.matchViewLocked(),
+		Match:      r.matchViewLocked(youID),
 	}
 	for _, p := range r.players {
 		v.Players = append(v.Players, protocol.PlayerView{ID: p.id, Name: p.name, Connected: p.conn != nil})
@@ -484,9 +526,9 @@ func (r *Room) viewLocked(youID string) *protocol.RoomView {
 	return v
 }
 
-// matchViewLocked is the same for every player for now; hidden
-// information (secret racer picks) arrives with the draft.
-func (r *Room) matchViewLocked() *protocol.MatchView {
+// matchViewLocked is what youID may see. The only hidden information is
+// the secret picks: others see that you've locked in, not which racer.
+func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 	m := r.match
 	if m == nil {
 		return nil
@@ -495,16 +537,22 @@ func (r *Room) matchViewLocked() *protocol.MatchView {
 		TrackLength: m.Config.TrackLength,
 		Race:        m.Race.Number,
 		TotalRaces:  m.TotalRaces,
+		Roster:      engine.Roster,
 		Results:     m.Results,
 		Winners:     m.Winners,
 	}
 	for _, p := range m.Players {
-		v.Players = append(v.Players, protocol.MatchPlayerView{ID: p.ID, Score: p.Score, Firsts: p.Firsts, Racers: p.Racers})
-		for _, id := range p.Racers {
-			if info, ok := engine.Racer(id); ok {
-				v.Roster = append(v.Roster, info)
-			}
+		v.Players = append(v.Players, protocol.MatchPlayerView{ID: p.ID, Score: p.Score, Firsts: p.Firsts, Racers: p.Racers, Used: p.Used})
+	}
+	switch m.Phase {
+	case engine.PhaseDraft:
+		v.Draft = &protocol.DraftView{Pool: m.Draft.Pool, Order: m.Draft.Order, Pick: m.Draft.Pick, DrafterID: m.Drafter()}
+	case engine.PhaseSecretPick:
+		v.Picked = []string{}
+		for _, p := range m.Picks {
+			v.Picked = append(v.Picked, p.PlayerID)
 		}
+		v.YourPick, _ = m.PickOf(youID)
 	}
 	for _, run := range m.Race.Runners {
 		v.Runners = append(v.Runners, protocol.RunnerView{RacerID: run.RacerID, PlayerID: run.PlayerID, Pos: run.Pos, Place: run.Place})

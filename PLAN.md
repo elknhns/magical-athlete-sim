@@ -199,7 +199,7 @@ Racer art: simple emoji/SVG placeholders in v1, with a slot to drop in illustrat
 
 1. **Skeleton ✅** — monorepo, docker-compose, create/join room, lobby over WebSocket, reconnect. Rooms are in memory for now (DynamoDB moved to milestone 6). The room page is `/room?code=ABCD` so the site stays a static export.
 2. **Race core ✅** — a race with plain racers, scoring, a multi-race match, turn timers with auto-roll, results and final standings, rematch. Racers are dealt at random until the draft lands.
-3. **Draft:** snake draft, secret pick and reveal.
+3. **Draft ✅** — snake draft with timers and auto-draft, secret pick per race with simultaneous reveal (picks never leave the server early), forced last pick.
 4. **Abilities:** hook system, the 12 racers, decision prompts, interaction tests.
 5. **UI polish:** track animation, event log, timers, mobile layout.
 6. **AWS (budget setup):** CDK stack (S3, CloudFront, EC2 t4g.nano, DynamoDB, ECR, budget alert), DynamoDB snapshot/restore, GitHub Actions deploys via OIDC + Systems Manager, optional custom domain.

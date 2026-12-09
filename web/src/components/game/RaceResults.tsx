@@ -41,12 +41,12 @@ export function RaceResults({
       <div className="flex flex-col items-center gap-1">
         {isHost ? (
           <Button onClick={() => send({ type: "nextRace" })} className="w-full">
-            Start race {match.race + 1}
+            Continue to race {match.race + 1}
           </Button>
         ) : (
           <p className="text-muted">Waiting for the host…</p>
         )}
-        {secondsLeft !== null && <p className="text-xs text-muted">Next race starts in {secondsLeft}s</p>}
+        {secondsLeft !== null && <p className="text-xs text-muted">Racer picks for the next race open in {secondsLeft}s</p>}
       </div>
     </Card>
   );

@@ -21,9 +21,14 @@ type Config struct {
 	LobbyGrace time.Duration
 	// IdleTTL is how long a room with nobody connected is kept.
 	IdleTTL time.Duration
+	// DraftTimeout is how long a player has for each draft pick.
+	DraftTimeout time.Duration
+	// PickTimeout is how long everyone has to lock in a racer before a race.
+	PickTimeout time.Duration
 	// TurnTimeout is how long a player has to roll before the server rolls for them.
 	TurnTimeout time.Duration
-	// OfflineTurnTimeout is used instead when the active player is disconnected.
+	// OfflineTurnTimeout replaces the timers above when everyone the game
+	// is waiting on is disconnected.
 	OfflineTurnTimeout time.Duration
 	// RaceEndDelay is how long the results screen shows before the next race.
 	RaceEndDelay time.Duration
@@ -36,6 +41,8 @@ func DefaultConfig() Config {
 	return Config{
 		LobbyGrace:         60 * time.Second,
 		IdleTTL:            30 * time.Minute,
+		DraftTimeout:       45 * time.Second,
+		PickTimeout:        30 * time.Second,
 		TurnTimeout:        20 * time.Second,
 		OfflineTurnTimeout: 2 * time.Second,
 		RaceEndDelay:       15 * time.Second,
