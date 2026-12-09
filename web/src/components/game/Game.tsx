@@ -4,10 +4,12 @@ import { useMemo } from "react";
 import type { ClientMessage, GameEvent, RoomView } from "@/lib/protocol";
 import { lookup } from "@/lib/names";
 import { useCountdown } from "@/lib/useCountdown";
+import { DraftBoard } from "./DraftBoard";
 import { EventLog } from "./EventLog";
 import { FinalStandings } from "./FinalStandings";
 import { RaceResults } from "./RaceResults";
 import { Scoreboard } from "./Scoreboard";
+import { SecretPick } from "./SecretPick";
 import { Track } from "./Track";
 import { TurnPanel } from "./TurnPanel";
 import { YourRacers } from "./YourRacers";
@@ -26,8 +28,24 @@ export function Game({ room, log, deadline, send }: GameProps) {
   const isHost = room.youId === room.hostId;
   const lastRoll = [...log].reverse().find((e) => e.type === "rolled");
 
-  if (room.phase === "matchEnd") {
-    return <FinalStandings room={room} l={l} isHost={isHost} send={send} />;
+  switch (room.phase) {
+    case "matchEnd":
+      return <FinalStandings room={room} l={l} isHost={isHost} send={send} />;
+    case "draft":
+      return (
+        <div className="flex flex-col gap-4">
+          <DraftBoard room={room} l={l} secondsLeft={secondsLeft} send={send} />
+          <EventLog log={log} l={l} />
+        </div>
+      );
+    case "secretPick":
+      return (
+        <div className="flex flex-col gap-4">
+          <Scoreboard room={room} l={l} />
+          <SecretPick room={room} l={l} secondsLeft={secondsLeft} send={send} />
+          <EventLog log={log} l={l} />
+        </div>
+      );
   }
 
   return (

@@ -110,7 +110,7 @@ func TestLobbyOverWebSocket(t *testing.T) {
 	wsjson.Write(context.Background(), hc, protocol.ClientMessage{Type: protocol.MsgStart})
 	for _, c := range []*websocket.Conn{hc, gc} {
 		readUntil(t, c, func(m protocol.ServerMessage) bool {
-			return m.Type == protocol.MsgState && m.Room.Phase == protocol.PhaseRacing
+			return m.Type == protocol.MsgState && m.Room.Phase == protocol.PhaseDraft
 		})
 	}
 }

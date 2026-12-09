@@ -59,7 +59,7 @@ export function Lobby({ room, send }: { room: RoomView; send: (m: ClientMessage)
         {isHost ? (
           <>
             <Button onClick={() => send({ type: "start" })} disabled={!enough} className="py-3 text-lg">
-              Start the race
+              Start the draft
             </Button>
             {!enough && (
               <p className="text-center text-sm text-muted">

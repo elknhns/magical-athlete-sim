@@ -1,6 +1,8 @@
 // Package engine is the rules engine. It has no I/O and no clock: all
 // randomness comes from a seeded generator stored in the State, so a match
 // can be replayed exactly and saved as plain data.
+//
+// Match flow: Draft → (SecretPick → Racing → RaceEnd)… → MatchEnd.
 package engine
 
 import (
@@ -12,9 +14,11 @@ import (
 type Phase string
 
 const (
-	PhaseRacing   Phase = "racing"
-	PhaseRaceEnd  Phase = "raceEnd"
-	PhaseMatchEnd Phase = "matchEnd"
+	PhaseDraft      Phase = "draft"
+	PhaseSecretPick Phase = "secretPick"
+	PhaseRacing     Phase = "racing"
+	PhaseRaceEnd    Phase = "raceEnd"
+	PhaseMatchEnd   Phase = "matchEnd"
 )
 
 type Config struct {
@@ -27,7 +31,7 @@ func DefaultConfig() Config {
 	return Config{TrackLength: 30, FinishersPerRace: 2, Points: []int{3, 1}}
 }
 
-// RacersPerPlayer is how many racers each player gets, which is also the
+// RacersPerPlayer is how many racers each player drafts, which is also the
 // number of races. It shrinks with more players so the 12-racer roster
 // stretches to 5 players.
 func RacersPerPlayer(players int) int {
@@ -47,16 +51,52 @@ const (
 )
 
 var (
-	ErrPlayerCount = errors.New("need 2-5 players")
-	ErrWrongPhase  = errors.New("not possible right now")
-	ErrNotYourTurn = errors.New("it's not your turn")
+	ErrPlayerCount   = errors.New("need 2-5 players")
+	ErrWrongPhase    = errors.New("not possible right now")
+	ErrNotYourTurn   = errors.New("it's not your turn")
+	ErrRacerTaken    = errors.New("that racer isn't available")
+	ErrNotYourRacer  = errors.New("pick one of your own racers that hasn't raced yet")
+	ErrAlreadyPicked = errors.New("you've already locked in a racer for this race")
 )
 
 type Player struct {
 	ID     string   `json:"id"`
-	Racers []string `json:"racers"` // racer ids, raced in this order
+	Racers []string `json:"racers"` // drafted racer ids, in draft order
+	Used   []string `json:"used"`   // racers that have already raced
 	Score  int      `json:"score"`
 	Firsts int      `json:"firsts"` // races won; first tiebreaker
+}
+
+func (p *Player) hasUnused(racerID string) bool {
+	for _, r := range p.Racers {
+		if r == racerID {
+			for _, u := range p.Used {
+				if u == racerID {
+					return false
+				}
+			}
+			return true
+		}
+	}
+	return false
+}
+
+func (p *Player) unused() []string {
+	var out []string
+	for _, r := range p.Racers {
+		if p.hasUnused(r) {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// Draft is the snake draft. Order lists who picks at each step: the seat
+// order is shuffled once, then rounds alternate forwards and backwards.
+type Draft struct {
+	Pool  []string `json:"pool"`  // racers still available, in display order
+	Order []string `json:"order"` // player id for every pick
+	Pick  int      `json:"pick"`  // index into Order
 }
 
 // Runner is one racer in the current race.
@@ -68,7 +108,7 @@ type Runner struct {
 }
 
 type Race struct {
-	Number   int      `json:"number"`  // 1-based
+	Number   int      `json:"number"`  // 1-based; during SecretPick, the upcoming race
 	Runners  []Runner `json:"runners"` // in turn order
 	Active   int      `json:"active"`  // index into Runners
 	Finished int      `json:"finished"`
@@ -86,11 +126,19 @@ type RaceResult struct {
 	Placings []Placing `json:"placings"`
 }
 
+// Pick is one player's racer for a race.
+type Pick struct {
+	PlayerID string `json:"playerId"`
+	RacerID  string `json:"racerId"`
+}
+
 type State struct {
 	Config     Config       `json:"config"`
 	Phase      Phase        `json:"phase"`
 	Players    []Player     `json:"players"` // seat order
 	TotalRaces int          `json:"totalRaces"`
+	Draft      Draft        `json:"draft"`
+	Picks      []Pick       `json:"picks"` // secret picks for the upcoming race, in lock-in order
 	Race       Race         `json:"race"`
 	Results    []RaceResult `json:"results"`
 	Winners    []string     `json:"winners,omitempty"` // set when the match ends
@@ -100,16 +148,22 @@ type State struct {
 type EventType string
 
 const (
-	EvRaceStarted EventType = "raceStarted"
-	EvRolled      EventType = "rolled"
-	EvMoved       EventType = "moved"
-	EvFinished    EventType = "finished"
-	EvRaceEnded   EventType = "raceEnded"
-	EvMatchEnded  EventType = "matchEnded"
+	EvDraftStarted EventType = "draftStarted"
+	EvDrafted      EventType = "drafted"
+	EvDraftEnded   EventType = "draftEnded"
+	EvPickStarted  EventType = "pickStarted"
+	EvPicked       EventType = "picked" // no racer id: picks stay secret until the reveal
+	EvRevealed     EventType = "revealed"
+	EvRaceStarted  EventType = "raceStarted"
+	EvRolled       EventType = "rolled"
+	EvMoved        EventType = "moved"
+	EvFinished     EventType = "finished"
+	EvRaceEnded    EventType = "raceEnded"
+	EvMatchEnded   EventType = "matchEnded"
 )
 
 // Event is one thing that happened, in order, so clients can animate and
-// log the game step by step.
+// log the game step by step. Every event is safe to show every player.
 type Event struct {
 	Type     EventType `json:"type"`
 	Race     int       `json:"race,omitempty"`
@@ -122,30 +176,48 @@ type Event struct {
 	Points   int       `json:"points,omitempty"`
 	Auto     bool      `json:"auto,omitempty"` // done by the server on a timeout
 	Winners  []string  `json:"winners,omitempty"`
+	Picks    []Pick    `json:"picks,omitempty"` // revealed picks
 }
 
-// NewMatch deals racers to players (seat order) and starts race 1.
-// The draft replaces the random deal in milestone 3.
+// NewMatch seats the players (seat order is kept for display) and starts
+// the snake draft over the whole roster.
 func NewMatch(playerIDs []string, seed uint64, cfg Config) (*State, []Event, error) {
 	n := len(playerIDs)
 	if n < MinPlayers || n > MaxPlayers {
 		return nil, nil, ErrPlayerCount
 	}
 	quota := RacersPerPlayer(n)
-	s := &State{Config: cfg, TotalRaces: quota}
+	if n*quota > len(Roster) {
+		return nil, nil, ErrPlayerCount
+	}
+	s := &State{Config: cfg, TotalRaces: quota, Picks: []Pick{}, Results: []RaceResult{}}
 	s.RNG, _ = rand.NewPCG(seed, seed^0x9e3779b97f4a7c15).MarshalBinary()
+	for _, id := range playerIDs {
+		s.Players = append(s.Players, Player{ID: id, Racers: []string{}, Used: []string{}})
+	}
 
 	pool := make([]string, len(Roster))
 	for i, r := range Roster {
 		pool[i] = r.ID
 	}
+	seats := append([]string(nil), playerIDs...)
 	s.withRand(func(r *rand.Rand) {
 		r.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
+		r.Shuffle(len(seats), func(i, j int) { seats[i], seats[j] = seats[j], seats[i] })
 	})
-	for i, id := range playerIDs {
-		s.Players = append(s.Players, Player{ID: id, Racers: append([]string(nil), pool[i*quota:(i+1)*quota]...)})
+	order := make([]string, 0, n*quota)
+	for round := range quota {
+		for k := range n {
+			if round%2 == 0 {
+				order = append(order, seats[k])
+			} else {
+				order = append(order, seats[n-1-k])
+			}
+		}
 	}
-	return s, s.startRace(1), nil
+	s.Draft = Draft{Pool: pool, Order: order}
+	s.Phase = PhaseDraft
+	return s, []Event{{Type: EvDraftStarted}}, nil
 }
 
 func (s *State) withRand(f func(*rand.Rand)) {
@@ -162,16 +234,53 @@ func (s *State) rollDie() (v int) {
 	return v
 }
 
-// startRace lines up each player's next racer. The first player to move
-// rotates every race so nobody always goes first.
+func (s *State) randomOf(ids []string) (id string) {
+	s.withRand(func(r *rand.Rand) { id = ids[r.IntN(len(ids))] })
+	return id
+}
+
+func (s *State) player(id string) *Player {
+	for i := range s.Players {
+		if s.Players[i].ID == id {
+			return &s.Players[i]
+		}
+	}
+	return nil
+}
+
+// WaitingOn lists the players the game is waiting for right now.
+func (s *State) WaitingOn() []string {
+	switch s.Phase {
+	case PhaseDraft:
+		return []string{s.Draft.Order[s.Draft.Pick]}
+	case PhaseSecretPick:
+		var ids []string
+		for _, p := range s.Players {
+			if _, ok := s.PickOf(p.ID); !ok {
+				ids = append(ids, p.ID)
+			}
+		}
+		return ids
+	case PhaseRacing:
+		return []string{s.Active().PlayerID}
+	}
+	return nil
+}
+
+// ---- Racing ----
+
+// startRace lines up the revealed picks. The first player to move rotates
+// every race so nobody always goes first.
 func (s *State) startRace(number int) []Event {
 	n := len(s.Players)
 	race := Race{Number: number}
 	for k := range n {
 		p := s.Players[(number-1+k)%n]
-		race.Runners = append(race.Runners, Runner{RacerID: p.Racers[number-1], PlayerID: p.ID})
+		pick, _ := s.PickOf(p.ID)
+		race.Runners = append(race.Runners, Runner{RacerID: pick, PlayerID: p.ID})
 	}
 	s.Race = race
+	s.Picks = []Pick{}
 	s.Phase = PhaseRacing
 	return []Event{{Type: EvRaceStarted, Race: number}}
 }
@@ -234,15 +343,6 @@ func (s *State) advanceTurn() {
 	}
 }
 
-func (s *State) player(id string) *Player {
-	for i := range s.Players {
-		if s.Players[i].ID == id {
-			return &s.Players[i]
-		}
-	}
-	return nil
-}
-
 func (s *State) endRace() []Event {
 	runners := append([]Runner(nil), s.Race.Runners...)
 	// Finishers by place, then everyone else by how far they got.
@@ -295,10 +395,10 @@ func (s *State) winners() []string {
 	return ids
 }
 
-// NextRace moves from the results screen to the next race.
+// NextRace moves from the results screen to the secret pick for the next race.
 func (s *State) NextRace() ([]Event, error) {
 	if s.Phase != PhaseRaceEnd {
 		return nil, ErrWrongPhase
 	}
-	return s.startRace(s.Race.Number + 1), nil
+	return s.startPicking(s.Race.Number + 1), nil
 }

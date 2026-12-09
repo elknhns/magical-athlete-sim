@@ -132,7 +132,7 @@ func TestStartRules(t *testing.T) {
 	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart}); err != nil {
 		t.Fatal(err)
 	}
-	if r.Summary().Phase != protocol.PhaseRacing {
+	if r.Summary().Phase != protocol.PhaseDraft {
 		t.Fatal("phase should be draft after start")
 	}
 	if _, err := m.Join(host.Code, "Late"); err != ErrStarted {

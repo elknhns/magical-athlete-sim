@@ -2,7 +2,7 @@
 
 An online racing board game: draft creatures of myth, roll dice, and let their abilities wreck each other's races. See [PLAN.md](PLAN.md) for the full design.
 
-**Status: milestone 2.** Rooms, joining by code, the lobby, reconnecting and full multi-race matches work. Racers are dealt at random for now; the snake draft (milestone 3) and racer abilities (milestone 4) come next.
+**Status: milestone 3.** Rooms, joining by code, the lobby, reconnecting, the snake draft, secret racer picks and full multi-race matches work. Racer abilities (milestone 4) come next.
 
 ## Run locally
 
@@ -63,7 +63,9 @@ The web app finds the server via `NEXT_PUBLIC_API_BASE`. If it's unset, a page o
 
 - Rooms hold 2–5 players. Codes are 4 letters and case-insensitive, and skip I and O.
 - A match is 4 races for 2–3 players, 3 for 4 players and 2 for 5 players. Each race is on a 30-space track and ends when two racers finish; 1st gets 3 points, 2nd gets 1.
-- Each turn has a 20 s timer, after which the server rolls for the player. A disconnected player is rolled for after 2 s, so the game never stalls. The results screen moves on to the next race after 15 s, or when the host clicks.
+- The match opens with a snake draft from the 12-racer pool: seat order is shuffled, and each round reverses direction. Everyone drafts as many racers as there are races. Each draft pick has a 45 s timer, after which the server picks for the player.
+- Before each race everyone secretly picks one racer they haven't raced yet (30 s, shared timer). Picks stay hidden from other players until all are in, then they're revealed together. A player with only one racer left is locked in automatically.
+- Each turn has a 20 s timer, after which the server rolls for the player. When everyone the game is waiting on is disconnected, it acts for them after 2 s, so the game never stalls. The results screen moves on to the next race after 15 s, or when the host clicks.
 - After the match the host can take everyone back to the lobby for a rematch.
 - Each guest's seat token lives in `localStorage`, so a refresh rejoins the same seat. Opening the room in a second tab takes over the seat from the first tab.
 - In the lobby, a seat is released if its player stays disconnected for 60 s. After the game starts, seats are kept.

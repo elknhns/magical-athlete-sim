@@ -26,6 +26,20 @@ export function ordinal(n: number): string {
 /** One readable line per event; null for events not worth logging. */
 export function describe(e: GameEvent, l: Lookup): string | null {
   switch (e.type) {
+    case "draftStarted":
+      return "🐍 The snake draft begins!";
+    case "drafted": {
+      const r = l.racer(e.racerId);
+      return `${l.player(e.playerId)} drafted ${r.emoji} ${r.name}${e.auto ? " (auto)" : ""}`;
+    }
+    case "draftEnded":
+      return "The draft is done.";
+    case "pickStarted":
+      return `🤫 Choose your racer for race ${e.race}`;
+    case "picked":
+      return e.auto ? null : `${l.player(e.playerId)} locked in a racer`;
+    case "revealed":
+      return `🎭 Reveal: ${e.picks.map((p) => `${l.racer(p.racerId).emoji} ${l.racer(p.racerId).name} (${l.player(p.playerId)})`).join(", ")}`;
     case "raceStarted":
       return `🏁 Race ${e.race} begins!`;
     case "rolled": {

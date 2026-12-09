@@ -1,7 +1,7 @@
 // Mirrors server/internal/protocol/protocol.go (and the engine types it
 // re-exports). Keep the two in sync.
 
-export type Phase = "lobby" | "racing" | "raceEnd" | "matchEnd";
+export type Phase = "lobby" | "draft" | "secretPick" | "racing" | "raceEnd" | "matchEnd";
 
 export interface SeatResponse {
   code: string;
@@ -25,6 +25,8 @@ export type ClientMessage =
   | { type: "start" }
   | { type: "kick"; playerId: string }
   | { type: "leave" }
+  | { type: "draftPick"; racerId: string }
+  | { type: "secretPick"; racerId: string }
   | { type: "roll" }
   | { type: "nextRace" }
   | { type: "backToLobby" };
@@ -46,7 +48,8 @@ export interface MatchPlayerView {
   id: string;
   score: number;
   firsts: number;
-  racers: string[];
+  racers: string[]; // drafted, in draft order
+  used: string[]; // already raced
 }
 
 export interface RunnerView {
@@ -80,6 +83,23 @@ export interface MatchView {
   timeLeftMs: number;
   results: RaceResult[];
   winners?: string[];
+  /** While drafting. */
+  draft?: DraftView;
+  /** While picking: who has locked in (not what), and your own pick. */
+  picked?: string[];
+  yourPick?: string;
+}
+
+export interface DraftView {
+  pool: string[];
+  order: string[]; // player id for every pick
+  pick: number; // index into order of the pick on the clock
+  drafterId: string;
+}
+
+export interface Pick {
+  playerId: string;
+  racerId: string;
 }
 
 export interface RoomView {
@@ -94,6 +114,12 @@ export interface RoomView {
 }
 
 export type GameEvent =
+  | { type: "draftStarted" }
+  | { type: "drafted"; playerId: string; racerId: string; auto?: boolean }
+  | { type: "draftEnded" }
+  | { type: "pickStarted"; race: number }
+  | { type: "picked"; playerId: string; auto?: boolean }
+  | { type: "revealed"; race: number; picks: Pick[] }
   | { type: "raceStarted"; race: number }
   | { type: "rolled"; playerId: string; racerId: string; value: number; auto?: boolean }
   | { type: "moved"; playerId: string; racerId: string; from?: number; to?: number }

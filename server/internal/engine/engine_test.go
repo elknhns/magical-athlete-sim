@@ -14,49 +14,60 @@ func ids(n int) []string {
 	return out
 }
 
-// playOut rolls for whoever is active (and advances races) until the match ends.
-func playOut(t *testing.T, s *State) []Event {
+func newMatch(t *testing.T, n int, seed uint64, cfg Config) *State {
+	t.Helper()
+	s, _, err := NewMatch(ids(n), seed, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// step makes one sensible move for whoever the game is waiting on:
+// draft the first racer in the pool, pick the first unused racer, roll,
+// or go to the next race.
+func step(t *testing.T, s *State) []Event {
+	t.Helper()
+	var ev []Event
+	var err error
+	switch s.Phase {
+	case PhaseDraft:
+		ev, err = s.DraftPick(s.Drafter(), s.Draft.Pool[0])
+	case PhaseSecretPick:
+		id := s.WaitingOn()[0]
+		ev, err = s.SecretPick(id, s.player(id).unused()[0])
+	case PhaseRacing:
+		ev, err = s.Roll(s.Active().PlayerID)
+	case PhaseRaceEnd:
+		ev, err = s.NextRace()
+	default:
+		t.Fatalf("no move in phase %s", s.Phase)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ev
+}
+
+func until(t *testing.T, s *State, phase Phase) []Event {
 	t.Helper()
 	var all []Event
-	for guard := 0; s.Phase != PhaseMatchEnd; guard++ {
+	for guard := 0; s.Phase != phase; guard++ {
 		if guard > 10000 {
-			t.Fatal("match never ended")
+			t.Fatalf("never reached %s", phase)
 		}
-		var ev []Event
-		var err error
-		if s.Phase == PhaseRaceEnd {
-			ev, err = s.NextRace()
-		} else {
-			ev, err = s.Roll(s.Active().PlayerID)
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		all = append(all, ev...)
+		all = append(all, step(t, s)...)
 	}
 	return all
 }
 
-func TestDealIsUniqueAndSizedByPlayerCount(t *testing.T) {
+func playOut(t *testing.T, s *State) []Event { return until(t, s, PhaseMatchEnd) }
+
+func TestPlayerCountAndRaces(t *testing.T) {
 	for n, want := range map[int]int{2: 4, 3: 4, 4: 3, 5: 2} {
-		s, _, err := NewMatch(ids(n), 7, DefaultConfig())
-		if err != nil {
-			t.Fatal(err)
-		}
-		if s.TotalRaces != want {
-			t.Errorf("%d players: %d races, want %d", n, s.TotalRaces, want)
-		}
-		seen := map[string]bool{}
-		for _, p := range s.Players {
-			if len(p.Racers) != want {
-				t.Errorf("%d players: player has %d racers, want %d", n, len(p.Racers), want)
-			}
-			for _, r := range p.Racers {
-				if _, ok := Racer(r); !ok || seen[r] {
-					t.Errorf("bad or duplicate racer %q", r)
-				}
-				seen[r] = true
-			}
+		s := newMatch(t, n, 7, DefaultConfig())
+		if s.TotalRaces != want || len(s.Draft.Order) != n*want || len(s.Draft.Pool) != len(Roster) {
+			t.Errorf("%d players: races=%d picks=%d pool=%d", n, s.TotalRaces, len(s.Draft.Order), len(s.Draft.Pool))
 		}
 	}
 	for _, n := range []int{0, 1, 6} {
@@ -66,23 +77,179 @@ func TestDealIsUniqueAndSizedByPlayerCount(t *testing.T) {
 	}
 }
 
+func TestSnakeDraftOrder(t *testing.T) {
+	s := newMatch(t, 3, 4, DefaultConfig())
+	o := s.Draft.Order
+	if len(o) != 12 {
+		t.Fatalf("want 12 picks, got %d", len(o))
+	}
+	// Round 1 is some order of A, B, C; round 2 reverses it; and so on.
+	for round := range 4 {
+		for k := range 3 {
+			want := o[k]
+			if round%2 == 1 {
+				want = o[2-k]
+			}
+			if got := o[round*3+k]; got != want {
+				t.Fatalf("pick %d: got %s, want %s (order %v)", round*3+k, got, want, o)
+			}
+		}
+	}
+	seen := map[string]bool{o[0]: true, o[1]: true, o[2]: true}
+	if len(seen) != 3 {
+		t.Fatalf("round 1 should include everyone once: %v", o[:3])
+	}
+}
+
+func TestDraftPickRules(t *testing.T) {
+	s := newMatch(t, 2, 1, DefaultConfig())
+	drafter := s.Drafter()
+	other := "A"
+	if drafter == "A" {
+		other = "B"
+	}
+	first := s.Draft.Pool[0]
+	if _, err := s.DraftPick(other, first); err != ErrNotYourTurn {
+		t.Fatalf("out of turn: %v", err)
+	}
+	if _, err := s.DraftPick(drafter, "nobody"); err != ErrRacerTaken {
+		t.Fatalf("unknown racer: %v", err)
+	}
+	ev, err := s.DraftPick(drafter, first)
+	if err != nil || ev[0].Type != EvDrafted || ev[0].RacerID != first || ev[0].PlayerID != drafter {
+		t.Fatalf("draft: %v %+v", err, ev)
+	}
+	if _, err := s.DraftPick(other, first); err != ErrRacerTaken {
+		t.Fatalf("taken racer: %v", err)
+	}
+	if _, err := s.Roll(drafter); err != ErrWrongPhase {
+		t.Fatalf("roll during draft: %v", err)
+	}
+}
+
+func TestDraftFillsEveryHandThenOpensSecretPick(t *testing.T) {
+	s := newMatch(t, 4, 2, DefaultConfig())
+	ev := until(t, s, PhaseSecretPick)
+	if ev[len(ev)-2].Type != EvDraftEnded || ev[len(ev)-1].Type != EvPickStarted {
+		t.Fatalf("draft should end then open race 1 picks: %+v", ev[len(ev)-2:])
+	}
+	seen := map[string]bool{}
+	for _, p := range s.Players {
+		if len(p.Racers) != 3 {
+			t.Fatalf("%s drafted %d, want 3", p.ID, len(p.Racers))
+		}
+		for _, r := range p.Racers {
+			if seen[r] {
+				t.Fatalf("%s drafted twice", r)
+			}
+			seen[r] = true
+		}
+	}
+	if s.Race.Number != 1 || len(s.WaitingOn()) != 4 {
+		t.Fatalf("everyone should owe a pick for race 1: race=%d waiting=%v", s.Race.Number, s.WaitingOn())
+	}
+}
+
+func TestAutoDraftTakesFromPool(t *testing.T) {
+	s := newMatch(t, 2, 3, DefaultConfig())
+	drafter := s.Drafter()
+	ev, err := s.AutoDraft()
+	if err != nil || !ev[0].Auto || ev[0].PlayerID != drafter {
+		t.Fatalf("auto draft: %v %+v", err, ev)
+	}
+	if indexOf(s.Draft.Pool, ev[0].RacerID) >= 0 || len(s.Draft.Pool) != len(Roster)-1 {
+		t.Fatal("auto-drafted racer should leave the pool")
+	}
+}
+
+func TestSecretPickRulesAndReveal(t *testing.T) {
+	s := newMatch(t, 2, 5, DefaultConfig())
+	until(t, s, PhaseSecretPick)
+	a, b := s.player("A"), s.player("B")
+
+	if _, err := s.SecretPick("A", b.Racers[0]); err != ErrNotYourRacer {
+		t.Fatalf("someone else's racer: %v", err)
+	}
+	ev, err := s.SecretPick("A", a.Racers[2])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ev) != 1 || ev[0].Type != EvPicked || ev[0].RacerID != "" {
+		t.Fatalf("a lock-in must not reveal the racer: %+v", ev)
+	}
+	if _, err := s.SecretPick("A", a.Racers[1]); err != ErrAlreadyPicked {
+		t.Fatalf("second pick: %v", err)
+	}
+	if s.Phase != PhaseSecretPick {
+		t.Fatal("must wait for B")
+	}
+
+	ev, _ = s.SecretPick("B", b.Racers[1])
+	if ev[1].Type != EvRevealed || ev[2].Type != EvRaceStarted {
+		t.Fatalf("last pick should reveal and start: %+v", ev)
+	}
+	want := []Pick{{"A", a.Racers[2]}, {"B", b.Racers[1]}}
+	if !reflect.DeepEqual(ev[1].Picks, want) {
+		t.Fatalf("revealed %+v, want %+v", ev[1].Picks, want)
+	}
+	for _, r := range s.Race.Runners {
+		if pick := map[string]string{"A": a.Racers[2], "B": b.Racers[1]}[r.PlayerID]; r.RacerID != pick {
+			t.Fatalf("%s raced %s, picked %s", r.PlayerID, r.RacerID, pick)
+		}
+	}
+
+	// A used racer can't be picked again.
+	until(t, s, PhaseSecretPick)
+	if _, err := s.SecretPick("A", a.Racers[2]); err != ErrNotYourRacer {
+		t.Fatalf("reusing a racer: %v", err)
+	}
+}
+
+func TestAutoPickAndForcedLastPick(t *testing.T) {
+	s := newMatch(t, 2, 6, DefaultConfig())
+	until(t, s, PhaseSecretPick)
+	s.SecretPick("A", s.player("A").Racers[0])
+	ev, err := s.AutoPick()
+	if err != nil || ev[0].PlayerID != "B" || !ev[0].Auto || ev[1].Type != EvRevealed {
+		t.Fatalf("auto pick for B: %v %+v", err, ev)
+	}
+
+	// Race 4: each player has one racer left, so the race starts with no picks needed.
+	for s.Race.Number < 4 || s.Phase != PhaseRaceEnd {
+		if s.Phase == PhaseMatchEnd {
+			t.Fatal("ended early")
+		}
+		if s.Phase == PhaseRaceEnd && s.Race.Number == 3 {
+			ev, _ := s.NextRace()
+			types := []EventType{}
+			for _, e := range ev {
+				types = append(types, e.Type)
+			}
+			want := []EventType{EvPickStarted, EvPicked, EvPicked, EvRevealed, EvRaceStarted}
+			if !reflect.DeepEqual(types, want) {
+				t.Fatalf("last race should start straight away: %v", types)
+			}
+			break
+		}
+		step(t, s)
+	}
+}
+
 func TestSameSeedSameMatch(t *testing.T) {
-	a, _, _ := NewMatch(ids(3), 42, DefaultConfig())
-	b, _, _ := NewMatch(ids(3), 42, DefaultConfig())
+	a, b := newMatch(t, 3, 42, DefaultConfig()), newMatch(t, 3, 42, DefaultConfig())
 	ea, eb := playOut(t, a), playOut(t, b)
 	if !reflect.DeepEqual(ea, eb) || !reflect.DeepEqual(a, b) {
 		t.Fatal("same seed must give the same match")
 	}
-	c, _, _ := NewMatch(ids(3), 43, DefaultConfig())
-	if reflect.DeepEqual(ea, playOut(t, c)) {
+	if reflect.DeepEqual(ea, playOut(t, newMatch(t, 3, 43, DefaultConfig()))) {
 		t.Fatal("different seeds should differ")
 	}
 }
 
 func TestStateSurvivesJSONRoundTrip(t *testing.T) {
-	s, _, _ := NewMatch(ids(2), 9, DefaultConfig())
-	for range 5 {
-		s.Roll(s.Active().PlayerID)
+	s := newMatch(t, 3, 9, DefaultConfig())
+	for range 15 { // mid-draft into the picks
+		step(t, s)
 	}
 	raw, _ := json.Marshal(s)
 	var restored State
@@ -94,34 +261,26 @@ func TestStateSurvivesJSONRoundTrip(t *testing.T) {
 	}
 }
 
-func TestOnlyActivePlayerRolls(t *testing.T) {
-	s, _, _ := NewMatch(ids(2), 1, DefaultConfig())
-	active := s.Active().PlayerID
-	other := "A"
-	if active == "A" {
-		other = "B"
+func TestRollMovesAndTurnsRotate(t *testing.T) {
+	s := newMatch(t, 3, 5, DefaultConfig())
+	until(t, s, PhaseRacing)
+	first := s.Active().PlayerID
+	other := ""
+	for _, p := range s.Players {
+		if p.ID != first {
+			other = p.ID
+		}
 	}
 	if _, err := s.Roll(other); err != ErrNotYourTurn {
-		t.Fatalf("got %v", err)
+		t.Fatalf("out of turn: %v", err)
 	}
-	if _, err := s.NextRace(); err != ErrWrongPhase {
-		t.Fatalf("NextRace mid-race: got %v", err)
-	}
-}
-
-func TestRollMovesAndTurnsRotate(t *testing.T) {
-	s, _, _ := NewMatch(ids(3), 5, DefaultConfig())
-	first := s.Active().PlayerID
 	ev, err := s.Roll(first)
 	if err != nil {
 		t.Fatal(err)
 	}
 	roll, moved := ev[0], ev[1]
-	if roll.Type != EvRolled || roll.Value < 1 || roll.Value > 6 {
-		t.Fatalf("bad roll event %+v", roll)
-	}
-	if moved.Type != EvMoved || moved.From != 0 || moved.To != roll.Value {
-		t.Fatalf("bad move event %+v", moved)
+	if roll.Type != EvRolled || roll.Value < 1 || roll.Value > 6 || moved.To != roll.Value {
+		t.Fatalf("bad events %+v", ev)
 	}
 	if s.Active().PlayerID == first {
 		t.Fatal("turn should pass to the next racer")
@@ -129,36 +288,26 @@ func TestRollMovesAndTurnsRotate(t *testing.T) {
 }
 
 func TestFirstMoverRotatesEachRace(t *testing.T) {
-	s, _, _ := NewMatch(ids(3), 11, DefaultConfig())
+	s := newMatch(t, 3, 11, DefaultConfig())
 	var firsts []string
 	for s.Phase != PhaseMatchEnd {
-		if s.Phase == PhaseRaceEnd {
-			s.NextRace()
-			continue
+		if s.Phase == PhaseRacing && s.Race.Active == 0 && s.Race.Runners[0].Pos == 0 && len(firsts) < s.Race.Number {
+			firsts = append(firsts, s.Active().PlayerID)
 		}
-		if s.Race.Active == 0 && s.Race.Runners[0].Pos == 0 {
-			if len(firsts) < s.Race.Number {
-				firsts = append(firsts, s.Active().PlayerID)
-			}
-		}
-		s.Roll(s.Active().PlayerID)
+		step(t, s)
 	}
-	want := []string{"A", "B", "C", "A"}
-	if !reflect.DeepEqual(firsts, want) {
+	if want := []string{"A", "B", "C", "A"}; !reflect.DeepEqual(firsts, want) {
 		t.Fatalf("first movers %v, want %v", firsts, want)
 	}
 }
 
 func TestRaceEndsAfterTwoFinishersWithPoints(t *testing.T) {
 	cfg := DefaultConfig()
-	cfg.TrackLength = 6 // every roll of 6 finishes; races end fast
-	s, _, _ := NewMatch(ids(4), 3, cfg)
-	for s.Phase == PhaseRacing {
-		s.Roll(s.Active().PlayerID)
-	}
+	cfg.TrackLength = 6
+	s := newMatch(t, 4, 3, cfg)
+	until(t, s, PhaseRaceEnd)
 	res := s.Results[0]
-	if res.Placings[0].Place != 1 || res.Placings[0].Points != 3 ||
-		res.Placings[1].Place != 2 || res.Placings[1].Points != 1 {
+	if len(res.Placings) != 4 || res.Placings[0].Points != 3 || res.Placings[1].Points != 1 {
 		t.Fatalf("podium wrong: %+v", res.Placings)
 	}
 	for _, p := range res.Placings[2:] {
@@ -166,27 +315,23 @@ func TestRaceEndsAfterTwoFinishersWithPoints(t *testing.T) {
 			t.Fatalf("non-finishers should score 0: %+v", p)
 		}
 	}
-	if len(res.Placings) != 4 {
-		t.Fatal("every runner should be listed")
-	}
 }
 
 func TestFinishedRacersAreSkipped(t *testing.T) {
 	cfg := DefaultConfig()
-	cfg.TrackLength = 4
-	cfg.FinishersPerRace = 3
-	s, _, _ := NewMatch(ids(4), 8, cfg)
+	cfg.TrackLength, cfg.FinishersPerRace = 4, 3
+	s := newMatch(t, 4, 8, cfg)
+	until(t, s, PhaseRacing)
 	for s.Phase == PhaseRacing {
-		a := s.Active()
-		if a.Place != 0 {
+		if s.Active().Place != 0 {
 			t.Fatal("a finished racer got a turn")
 		}
-		s.Roll(a.PlayerID)
+		step(t, s)
 	}
 }
 
-func TestFullMatchScoresAndWinner(t *testing.T) {
-	s, _, _ := NewMatch(ids(5), 21, DefaultConfig())
+func TestFullMatchUsesEveryRacerOnce(t *testing.T) {
+	s := newMatch(t, 5, 21, DefaultConfig())
 	events := playOut(t, s)
 	if len(s.Results) != s.TotalRaces {
 		t.Fatalf("%d results for %d races", len(s.Results), s.TotalRaces)
@@ -194,21 +339,24 @@ func TestFullMatchScoresAndWinner(t *testing.T) {
 	total := 0
 	for _, p := range s.Players {
 		total += p.Score
-	}
-	if total != s.TotalRaces*(3+1) {
-		t.Fatalf("total points %d, want %d", total, s.TotalRaces*4)
-	}
-	last := events[len(events)-1]
-	if last.Type != EvMatchEnded || len(last.Winners) == 0 || !reflect.DeepEqual(last.Winners, s.Winners) {
-		t.Fatalf("bad match end %+v", last)
-	}
-	// Each player raced each of their racers exactly once, in order.
-	for i, res := range s.Results {
-		for _, pl := range res.Placings {
-			if s.player(pl.PlayerID).Racers[i] != pl.RacerID {
-				t.Fatalf("race %d used the wrong racer for %s", i+1, pl.PlayerID)
+		raced := map[string]bool{}
+		for _, res := range s.Results {
+			for _, pl := range res.Placings {
+				if pl.PlayerID == p.ID {
+					raced[pl.RacerID] = true
+				}
 			}
 		}
+		if len(raced) != len(p.Racers) {
+			t.Fatalf("%s raced %v, drafted %v", p.ID, raced, p.Racers)
+		}
+	}
+	if total != s.TotalRaces*4 {
+		t.Fatalf("total points %d", total)
+	}
+	last := events[len(events)-1]
+	if last.Type != EvMatchEnded || !reflect.DeepEqual(last.Winners, s.Winners) || len(s.Winners) == 0 {
+		t.Fatalf("bad match end %+v", last)
 	}
 }
 

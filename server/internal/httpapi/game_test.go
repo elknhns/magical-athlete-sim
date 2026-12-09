@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/coder/websocket"
@@ -11,25 +12,57 @@ import (
 	"github.com/mythmarathon/server/internal/protocol"
 )
 
-func TestRollOverWebSocket(t *testing.T) {
+// nextChange reads until a state message caused by a game action.
+func nextChange(t *testing.T, c *websocket.Conn) protocol.ServerMessage {
+	return readUntil(t, c, func(m protocol.ServerMessage) bool { return m.Type == protocol.MsgState && len(m.Events) > 0 })
+}
+
+func TestDraftPickAndRollOverWebSocket(t *testing.T) {
 	ts := newTestServer(t)
 	_, b := post(t, ts.URL+"/api/rooms", `{"name":"Medusa"}`)
 	host := seat(t, b)
 	_, b = post(t, ts.URL+"/api/rooms/"+host.Code+"/join", `{"name":"Kraken"}`)
 	guest := seat(t, b)
 	conns := map[string]*websocket.Conn{host.PlayerID: dial(t, ts, host), guest.PlayerID: dial(t, ts, guest)}
+	ctx := context.Background()
 
-	wsjson.Write(context.Background(), conns[host.PlayerID], protocol.ClientMessage{Type: protocol.MsgStart})
-	start := readUntil(t, conns[guest.PlayerID], func(m protocol.ServerMessage) bool {
-		return m.Type == protocol.MsgState && m.Room.Match != nil
-	})
-	active := start.Room.Match.ActivePlayerID
+	send := func(who string, msg protocol.ClientMessage) map[string]protocol.ServerMessage {
+		t.Helper()
+		wsjson.Write(ctx, conns[who], msg)
+		return map[string]protocol.ServerMessage{
+			host.PlayerID:  nextChange(t, conns[host.PlayerID]),
+			guest.PlayerID: nextChange(t, conns[guest.PlayerID]),
+		}
+	}
 
-	wsjson.Write(context.Background(), conns[active], protocol.ClientMessage{Type: protocol.MsgRoll})
-	for _, c := range conns {
-		m := readUntil(t, c, func(m protocol.ServerMessage) bool { return len(m.Events) > 0 && m.Events[0].Type == engine.EvRolled })
-		moved := m.Events[1]
-		if moved.Type != engine.EvMoved || moved.To != m.Events[0].Value {
+	views := send(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
+	for views[host.PlayerID].Room.Phase != protocol.PhaseRacing {
+		m := views[host.PlayerID].Room.Match
+		switch views[host.PlayerID].Room.Phase {
+		case protocol.PhaseDraft:
+			views = send(m.Draft.DrafterID, protocol.ClientMessage{Type: protocol.MsgDraftPick, RacerID: m.Draft.Pool[0]})
+		case protocol.PhaseSecretPick:
+			for _, p := range m.Players {
+				if slices.Contains(m.Picked, p.ID) {
+					continue
+				}
+				// The other player's view must never show this player's pick.
+				views = send(p.ID, protocol.ClientMessage{Type: protocol.MsgSecretPick, RacerID: p.Racers[0]})
+				for id, v := range views {
+					if id != p.ID && v.Room.Match.YourPick != "" && v.Room.Phase == protocol.PhaseSecretPick {
+						t.Fatal("pick leaked to another player")
+					}
+				}
+				break
+			}
+		default:
+			t.Fatalf("unexpected phase %s", views[host.PlayerID].Room.Phase)
+		}
+	}
+
+	active := views[host.PlayerID].Room.Match.ActivePlayerID
+	for _, m := range send(active, protocol.ClientMessage{Type: protocol.MsgRoll}) {
+		if m.Events[0].Type != engine.EvRolled || m.Events[1].Type != engine.EvMoved || m.Events[1].To != m.Events[0].Value {
 			t.Fatalf("bad events %+v", m.Events)
 		}
 		if m.Room.Match.ActivePlayerID == active {

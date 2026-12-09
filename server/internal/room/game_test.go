@@ -21,16 +21,72 @@ func twoPlayerRoom(t *testing.T, cfg Config) (*Room, protocol.SeatResponse, prot
 	return r, host, guest, hc, gc
 }
 
-func activeID(r *Room) string {
+// slowCfg: no timer fires during a test unless the test shortens it.
+func slowCfg() Config {
+	cfg := testCfg(time.Hour, time.Hour)
+	cfg.DraftTimeout, cfg.PickTimeout, cfg.TurnTimeout, cfg.RaceEndDelay = time.Hour, time.Hour, time.Hour, time.Hour
+	return cfg
+}
+
+func waitingOn(r *Room) []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if a := r.match.Active(); a != nil {
-		return a.PlayerID
-	}
-	return ""
+	return r.match.WaitingOn()
 }
 
 func phase(r *Room) protocol.Phase { return r.Summary().Phase }
+
+// move makes one sensible move through Handle, as a client would.
+func move(t *testing.T, r *Room, host string) {
+	t.Helper()
+	r.mu.Lock()
+	m := r.match
+	var who string
+	var msg protocol.ClientMessage
+	switch m.Phase {
+	case engine.PhaseDraft:
+		who, msg = m.Drafter(), protocol.ClientMessage{Type: protocol.MsgDraftPick, RacerID: m.Draft.Pool[0]}
+	case engine.PhaseSecretPick:
+		who = m.WaitingOn()[0]
+		for _, p := range m.Players {
+			if p.ID == who {
+				for _, id := range p.Racers {
+					if !contains(p.Used, id) {
+						msg = protocol.ClientMessage{Type: protocol.MsgSecretPick, RacerID: id}
+						break
+					}
+				}
+			}
+		}
+	case engine.PhaseRacing:
+		who, msg = m.Active().PlayerID, protocol.ClientMessage{Type: protocol.MsgRoll}
+	case engine.PhaseRaceEnd:
+		who, msg = host, protocol.ClientMessage{Type: protocol.MsgNextRace}
+	}
+	r.mu.Unlock()
+	if err := r.Handle(who, msg); err != nil {
+		t.Fatalf("%s %+v: %v", who, msg, err)
+	}
+}
+
+func contains(ids []string, id string) bool {
+	for _, x := range ids {
+		if x == id {
+			return true
+		}
+	}
+	return false
+}
+
+func playUntil(t *testing.T, r *Room, host string, p protocol.Phase) {
+	t.Helper()
+	for guard := 0; phase(r) != p; guard++ {
+		if guard > 5000 {
+			t.Fatalf("never reached %s", p)
+		}
+		move(t, r, host)
+	}
+}
 
 func waitFor(t *testing.T, what string, cond func() bool) {
 	t.Helper()
@@ -56,57 +112,111 @@ func (c *fakeConn) sawEvent(pred func(engine.Event) bool) bool {
 	return false
 }
 
-func TestStartCreatesMatchAndOnlyActivePlayerRolls(t *testing.T) {
-	cfg := testCfg(time.Hour, time.Hour)
-	cfg.TurnTimeout = time.Hour
-	r, host, guest, hc, _ := twoPlayerRoom(t, cfg)
-
+func TestStartOpensDraftAndOnlyDrafterPicks(t *testing.T) {
+	r, host, guest, hc, _ := twoPlayerRoom(t, slowCfg())
 	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart}); err != nil {
 		t.Fatal(err)
 	}
 	v := hc.lastState(t)
-	if v.Phase != protocol.PhaseRacing || v.Match == nil {
-		t.Fatalf("expected a race, got %+v", v)
+	if v.Phase != protocol.PhaseDraft || v.Match.Draft == nil || len(v.Match.Draft.Pool) != 12 || len(v.Match.Draft.Order) != 8 {
+		t.Fatalf("expected an 8-pick draft from 12 racers: %+v", v.Match)
 	}
-	if v.Match.Race != 1 || v.Match.TotalRaces != 4 || len(v.Match.Runners) != 2 || len(v.Match.Roster) != 8 {
-		t.Fatalf("bad match view: %+v", v.Match)
-	}
-	if v.Match.TimeLeftMs <= 0 {
-		t.Fatal("the turn timer should be visible to clients")
+	if v.Match.TimeLeftMs <= 0 || len(v.Match.Roster) != 12 {
+		t.Fatal("draft needs a visible timer and the full roster")
 	}
 
-	active := activeID(r)
-	waiting := guest.PlayerID
-	if active == guest.PlayerID {
-		waiting = host.PlayerID
+	drafter := v.Match.Draft.DrafterID
+	other := guest.PlayerID
+	if drafter == guest.PlayerID {
+		other = host.PlayerID
 	}
-	if err := r.Handle(waiting, protocol.ClientMessage{Type: protocol.MsgRoll}); err != engine.ErrNotYourTurn {
-		t.Fatalf("out-of-turn roll: got %v", err)
+	racer := v.Match.Draft.Pool[3]
+	if err := r.Handle(other, protocol.ClientMessage{Type: protocol.MsgDraftPick, RacerID: racer}); err != engine.ErrNotYourTurn {
+		t.Fatalf("out-of-turn draft: %v", err)
 	}
-	if err := r.Handle(active, protocol.ClientMessage{Type: protocol.MsgRoll}); err != nil {
+	if err := r.Handle(drafter, protocol.ClientMessage{Type: protocol.MsgDraftPick, RacerID: racer}); err != nil {
 		t.Fatal(err)
 	}
-	if !hc.sawEvent(func(e engine.Event) bool { return e.Type == engine.EvRolled && e.PlayerID == active && !e.Auto }) {
-		t.Fatal("everyone should see the roll event")
-	}
-	if activeID(r) != waiting {
-		t.Fatal("turn should pass on")
+	v = hc.lastState(t)
+	if contains(v.Match.Draft.Pool, racer) || v.Match.Draft.DrafterID != other {
+		t.Fatalf("racer should leave the pool and the turn pass (snake: B then B): %+v", v.Match.Draft)
 	}
 }
 
-func TestSlowPlayerIsAutoRolled(t *testing.T) {
-	cfg := testCfg(time.Hour, time.Hour)
-	cfg.TurnTimeout = 20 * time.Millisecond
+func TestSecretPicksAreHiddenUntilReveal(t *testing.T) {
+	r, host, guest, hc, gc := twoPlayerRoom(t, slowCfg())
+	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
+	playUntil(t, r, host.PlayerID, protocol.PhaseSecretPick)
+
+	mine := hc.lastState(t).Match.Players
+	var hostRacer string
+	for _, p := range mine {
+		if p.ID == host.PlayerID {
+			hostRacer = p.Racers[1]
+		}
+	}
+	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgSecretPick, RacerID: hostRacer}); err != nil {
+		t.Fatal(err)
+	}
+
+	hv, gv := hc.lastState(t).Match, gc.lastState(t).Match
+	if hv.YourPick != hostRacer {
+		t.Fatalf("host should see their own pick, got %q", hv.YourPick)
+	}
+	if gv.YourPick != "" || !contains(gv.Picked, host.PlayerID) {
+		t.Fatalf("guest should see that the host locked in, but not what: %+v", gv)
+	}
+	if gc.sawEvent(func(e engine.Event) bool { return e.Type == engine.EvPicked && e.RacerID != "" }) {
+		t.Fatal("a picked event leaked the racer")
+	}
+
+	move(t, r, host.PlayerID) // guest picks → reveal
+	if !gc.sawEvent(func(e engine.Event) bool {
+		return e.Type == engine.EvRevealed && len(e.Picks) == 2 && contains([]string{e.Picks[0].RacerID, e.Picks[1].RacerID}, hostRacer)
+	}) {
+		t.Fatal("the reveal should show everyone's pick")
+	}
+	if phase(r) != protocol.PhaseRacing || waitingOn(r) == nil {
+		t.Fatal("race should start after the reveal")
+	}
+	_ = guest
+}
+
+func TestTimersDraftPickAndRollForSlowPlayers(t *testing.T) {
+	cfg := slowCfg()
+	cfg.DraftTimeout, cfg.PickTimeout, cfg.TurnTimeout = 5*time.Millisecond, 5*time.Millisecond, 5*time.Millisecond
 	r, host, _, hc, _ := twoPlayerRoom(t, cfg)
 	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
-	waitFor(t, "an auto-roll", func() bool {
-		return hc.sawEvent(func(e engine.Event) bool { return e.Type == engine.EvRolled && e.Auto })
+	for _, want := range []engine.EventType{engine.EvDrafted, engine.EvPicked, engine.EvRolled} {
+		waitFor(t, "an auto "+string(want), func() bool {
+			return hc.sawEvent(func(e engine.Event) bool { return e.Type == want && e.Auto })
+		})
+	}
+}
+
+func TestOneSlowPickerKeepsTheSharedDeadline(t *testing.T) {
+	cfg := slowCfg()
+	cfg.PickTimeout = 300 * time.Millisecond
+	r, host, guest, hc, _ := twoPlayerRoom(t, cfg)
+	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
+	playUntil(t, r, host.PlayerID, protocol.PhaseSecretPick)
+	time.Sleep(150 * time.Millisecond)
+	// Host locks in; the guest must not get a fresh 300ms.
+	for _, p := range hc.lastState(t).Match.Players {
+		if p.ID == host.PlayerID {
+			r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgSecretPick, RacerID: p.Racers[0]})
+		}
+	}
+	if left := hc.lastState(t).Match.TimeLeftMs; left > 200 {
+		t.Fatalf("deadline was reset: %dms left", left)
+	}
+	waitFor(t, "the guest to be auto-picked", func() bool {
+		return hc.sawEvent(func(e engine.Event) bool { return e.Type == engine.EvPicked && e.PlayerID == guest.PlayerID && e.Auto })
 	})
 }
 
 func TestMatchPlaysOutWhenEveryoneIsOffline(t *testing.T) {
-	cfg := testCfg(time.Hour, time.Hour)
-	cfg.TurnTimeout = time.Hour // only the offline timer should fire
+	cfg := slowCfg()
 	cfg.OfflineTurnTimeout = time.Millisecond
 	cfg.RaceEndDelay = time.Millisecond
 	m := NewManager(cfg)
@@ -115,11 +225,10 @@ func TestMatchPlaysOutWhenEveryoneIsOffline(t *testing.T) {
 	r, _ := m.Get(host.Code)
 	_, detach, _ := r.Attach(host.Token, &fakeConn{})
 	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
-	detach() // host's wifi drops mid-game
+	detach() // host's wifi drops during the draft
 
 	waitFor(t, "the match to finish on its own", func() bool { return phase(r) == protocol.PhaseMatchEnd })
 
-	// Seats survive the whole match even though nobody was connected.
 	c := &fakeConn{}
 	if _, _, err := r.Attach(host.Token, c); err != nil {
 		t.Fatalf("host should be able to come back: %v", err)
@@ -130,24 +239,12 @@ func TestMatchPlaysOutWhenEveryoneIsOffline(t *testing.T) {
 }
 
 func TestRaceEndNextRaceAndBackToLobby(t *testing.T) {
-	cfg := testCfg(time.Hour, time.Hour)
-	cfg.TurnTimeout, cfg.RaceEndDelay = time.Hour, time.Hour
+	cfg := slowCfg()
 	cfg.Seed = 99
 	r, host, guest, hc, _ := twoPlayerRoom(t, cfg)
 	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
 
-	rollUntil := func(p protocol.Phase) {
-		for phase(r) == protocol.PhaseRacing {
-			if err := r.Handle(activeID(r), protocol.ClientMessage{Type: protocol.MsgRoll}); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if phase(r) != p {
-			t.Fatalf("phase %s, want %s", phase(r), p)
-		}
-	}
-
-	rollUntil(protocol.PhaseRaceEnd)
+	playUntil(t, r, host.PlayerID, protocol.PhaseRaceEnd)
 	if v := hc.lastState(t); len(v.Match.Results) != 1 || v.Match.TimeLeftMs <= 0 {
 		t.Fatalf("results screen should show race 1 and a countdown: %+v", v.Match)
 	}
@@ -157,24 +254,19 @@ func TestRaceEndNextRaceAndBackToLobby(t *testing.T) {
 	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgBackToLobby}); err == nil {
 		t.Fatal("can't go back to the lobby mid-match")
 	}
-
-	for race := 2; race <= 4; race++ {
-		if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgNextRace}); err != nil {
-			t.Fatal(err)
-		}
-		if hc.lastState(t).Match.Race != race {
-			t.Fatalf("expected race %d", race)
-		}
-		if race < 4 {
-			rollUntil(protocol.PhaseRaceEnd)
-		}
+	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgNextRace}); err != nil {
+		t.Fatal(err)
 	}
-	rollUntil(protocol.PhaseMatchEnd)
+	if v := hc.lastState(t); v.Phase != protocol.PhaseSecretPick || v.Match.Race != 2 {
+		t.Fatalf("next race should open picks for race 2: %s race %d", v.Phase, v.Match.Race)
+	}
+
+	playUntil(t, r, host.PlayerID, protocol.PhaseMatchEnd)
 	if !hc.sawEvent(func(e engine.Event) bool { return e.Type == engine.EvMatchEnded && len(e.Winners) > 0 }) {
 		t.Fatal("match end should announce the winners")
 	}
-	if v := hc.lastState(t); v.Match.TimeLeftMs != 0 {
-		t.Fatal("no timer after the match")
+	if v := hc.lastState(t); v.Match.TimeLeftMs != 0 || len(v.Match.Results) != 4 {
+		t.Fatalf("4 results and no timer after the match: %+v", v.Match)
 	}
 
 	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgBackToLobby}); err != nil {
@@ -188,9 +280,8 @@ func TestRaceEndNextRaceAndBackToLobby(t *testing.T) {
 	}
 }
 
-func TestReconnectingActivePlayerGetsFullTurn(t *testing.T) {
-	cfg := testCfg(time.Hour, time.Hour)
-	cfg.TurnTimeout = time.Hour
+func TestReconnectingPlayerGetsFullTimer(t *testing.T) {
+	cfg := slowCfg()
 	cfg.OfflineTurnTimeout = 150 * time.Millisecond
 	m := NewManager(cfg)
 	host, _ := m.Create("Host")
@@ -200,16 +291,16 @@ func TestReconnectingActivePlayerGetsFullTurn(t *testing.T) {
 	_, detachGuest, _ := r.Attach(guest.Token, &fakeConn{})
 	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
 
-	active := activeID(r)
+	drafter := waitingOn(r)[0]
 	token, detach := host.Token, detachHost
-	if active == guest.PlayerID {
+	if drafter == guest.PlayerID {
 		token, detach = guest.Token, detachGuest
 	}
 	detach() // timer shortens to 150ms...
 	c := &fakeConn{}
 	r.Attach(token, c) // ...but they're back right away
 	time.Sleep(300 * time.Millisecond)
-	if c.sawEvent(func(e engine.Event) bool { return e.Type == engine.EvRolled }) {
-		t.Fatal("a reconnected player must not be auto-rolled on the short offline timer")
+	if c.sawEvent(func(e engine.Event) bool { return e.Type == engine.EvDrafted }) {
+		t.Fatal("a reconnected player must not be auto-drafted on the short offline timer")
 	}
 }
