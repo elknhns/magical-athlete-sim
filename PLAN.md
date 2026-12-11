@@ -139,7 +139,7 @@ TypeScript types are generated from the Go protocol structs with `tygo` and chec
 - `POST /api/rooms {name}` returns `{code, playerId, token}`. The creator becomes host.
 - `POST /api/rooms/{code}/join {name}` returns `{playerId, token}`.
 - `GET /ws?code=…&token=…` opens the WebSocket.
-  - **Client → server:** `start`, `kick`, `draftPick`, `secretPick`, `roll`, `decide`, `rematch`
+  - **Client → server:** `start`, `kick`, `addBot`, `draftPick`, `secretPick`, `roll`, `decide`, `rematch`
   - **Server → client:** a `snapshot` on connect, then `events` (event list + new view) per change, and `error` on rejected actions
 - The server validates every action; the client only renders.
 - **Reconnect:** the token is stored in `localStorage`. A disconnected player has a 60 s grace period, after which the server plays for them with timeout defaults.
@@ -175,7 +175,8 @@ Racer art: simple emoji/SVG placeholders in v1, with a slot to drop in illustrat
 4. **Abilities ✅** — all 12 racers, ability prompts with timeouts, per-racer and pairwise interaction tests, and a test that 300 random matches always finish. Abilities are plain functions in the turn sequence rather than a hook interface; that's simpler at 12 racers and can become hooks when the roster grows.
 5. **UI polish ✅** — each turn's events play back one at a time on the track (results and scores wait for the last move), timer bars on every countdown, a highlighted event log, tap-a-racer ability info, phone layout checked at 375 px.
 6. **Hosting (Fly.io):** one Docker image (Go server serving the site), `fly.toml` with a volume, room snapshots that survive restarts and deploys, GitHub Actions test + deploy. Written and tested locally in Docker; the first deploy needs a Fly account.
-7. **Stretch:** more racers, bots to fill empty seats, spectators, rematch.
+7. **Bots ✅** — the host adds bots to open seats in the lobby (removed with kick). Bots move on their own 1.5 s timer using simple rules in the engine (`BotAct`): draft by a strength ranking, random secret picks, reroll 1–3, double on 4+ or to finish, lure only into a trap (checked on a copy of the game). They use the match's seeded RNG and are saved with room snapshots.
+8. **Stretch:** more racers, spectators.
 
 ## 12. Still open
 
