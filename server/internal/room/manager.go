@@ -55,6 +55,11 @@ type Manager struct {
 	mu    sync.Mutex
 	rooms map[string]*Room
 	stop  chan struct{}
+	once  sync.Once
+	// suspended: rooms were handed off for a restart; don't overwrite the
+	// saved snapshot with the now-empty room list.
+	suspended bool
+	saveMu    sync.Mutex // one SaveTo at a time
 }
 
 func NewManager(cfg Config) *Manager {
@@ -160,8 +165,11 @@ func (m *Manager) sweep(now time.Time) {
 	}
 }
 
+func (m *Manager) stopJanitor() { m.once.Do(func() { close(m.stop) }) }
+
+// Shutdown closes every room and tells its players so.
 func (m *Manager) Shutdown() {
-	close(m.stop)
+	m.stopJanitor()
 	m.mu.Lock()
 	codes := make([]string, 0, len(m.rooms))
 	for c := range m.rooms {

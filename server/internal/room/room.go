@@ -74,6 +74,9 @@ type Room struct {
 	// offlineTimer: the timer is the short one because everyone the game
 	// is waiting on was offline when it was set.
 	offlineTimer bool
+	// graceUntil: after a restart, give players until then to reconnect
+	// before the server plays for them.
+	graceUntil time.Time
 }
 
 func newRoom(code string, cfg Config, onEmpty func(string)) *Room {
@@ -327,7 +330,9 @@ func (r *Room) scheduleLocked() {
 	default:
 		return
 	}
-	if r.match.Phase != engine.PhaseRaceEnd && r.allWaitingOfflineLocked() {
+	if left := time.Until(r.graceUntil); left > 0 {
+		d = max(d, left)
+	} else if r.match.Phase != engine.PhaseRaceEnd && r.allWaitingOfflineLocked() {
 		d, r.offlineTimer = r.cfg.OfflineTurnTimeout, true
 	}
 	gen := r.timerGen
