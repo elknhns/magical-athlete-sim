@@ -41,7 +41,7 @@ cd server && go test -race ./...
 ```
 
 ```bash
-cd web && pnpm lint && pnpm exec tsc --noEmit && pnpm build
+cd web && pnpm lint && pnpm typecheck && pnpm build
 ```
 
 ## Layout
