@@ -2,7 +2,7 @@
 
 An online racing board game: draft creatures of myth, roll dice, and let their abilities wreck each other's races. See [PLAN.md](PLAN.md) for the full design.
 
-**Status: milestone 5.** Rooms, joining by code, the lobby, reconnecting, the snake draft, secret racer picks, all 12 racer abilities and full multi-race matches work, with step-by-step move animation, timer bars and a phone-friendly layout. The AWS deployment (milestone 6) comes next.
+**Status: milestone 6.** Rooms, joining by code, the lobby, reconnecting, the snake draft, secret racer picks, all 12 racer abilities and full multi-race matches work, with step-by-step move animation, timer bars and a phone-friendly layout. It ships as one Docker image for Fly.io, and games survive server restarts and deploys.
 
 ## Run locally
 
@@ -28,6 +28,12 @@ Or run both in Docker:
 docker compose up --build
 ```
 
+Or run the production image (site and server together) on http://localhost:8080:
+
+```bash
+docker build -t myth-marathon . && docker run --rm -p 8080:8080 myth-marathon
+```
+
 ## Tests
 
 ```bash
@@ -44,8 +50,8 @@ cd web && pnpm lint && pnpm exec tsc --noEmit && pnpm build
 |---|---|
 | `server/cmd/server` | Entry point: HTTP + WebSocket on `$PORT` (default 8080) |
 | `server/internal/engine` | Rules engine: racer roster and abilities, draft, dice, turns, scoring, match flow. Pure and seeded, no I/O |
-| `server/internal/room` | Rooms, seats, host, kick/leave, reconnect grace, idle cleanup, turn timers |
-| `server/internal/httpapi` | REST endpoints, WebSocket handler, CORS |
+| `server/internal/room` | Rooms, seats, host, kick/leave, reconnect grace, idle cleanup, turn timers, snapshots across restarts |
+| `server/internal/httpapi` | REST endpoints, WebSocket handler, CORS, serving the exported site |
 | `server/internal/protocol` | JSON message types (mirrored in `web/src/lib/protocol.ts`) |
 | `web/src/app` | Next.js pages: `/` and `/room?code=ABCD` (static export) |
 | `web/src/lib` | API client, WebSocket hook with auto-reconnect, event playback for animation, guest seat storage |
@@ -55,9 +61,34 @@ cd web && pnpm lint && pnpm exec tsc --noEmit && pnpm build
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `8080` | Listen port |
-| `ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated browser origins allowed to call the API and open WebSockets |
+| `ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated extra browser origins allowed to call the API and open WebSockets (the server's own origin is always allowed) |
+| `STATIC_DIR` | unset | Serve the exported web app from this directory at `/` (`/site` in the Docker image) |
+| `DATA_DIR` | unset | Save rooms to `rooms.json` here every 30 s and on shutdown, and restore them on start (`/data` in the Docker image) |
 
-The web app finds the server via `NEXT_PUBLIC_API_BASE`. If it's unset, a page on port 3000 uses port 8080 on the same host, and any other page uses its own origin (the production setup, where CloudFront serves both).
+The web app finds the server via `NEXT_PUBLIC_API_BASE`. If it's unset, a page on port 3000 uses port 8080 on the same host, and any other page uses its own origin (the production setup, where the Go server serves both).
+
+## Deploy to Fly.io
+
+One-time setup (needs a [Fly.io](https://fly.io) account with a card on file; the Free plan's $5/month covers this app):
+
+1. Install and log in: `brew install flyctl`, then `fly auth login`.
+2. Create the app without deploying. Keep the existing `fly.toml` when asked; if the name `myth-marathon` is taken, pick another and update `app` in `fly.toml`:
+   ```bash
+   fly launch --no-deploy --copy-config
+   ```
+3. Set `primary_region` in `fly.toml` to the region nearest your players (`fly platform regions` lists them).
+4. First deploy, on a single machine (the volume is created automatically):
+   ```bash
+   fly deploy --ha=false
+   ```
+5. For automatic deploys on push to `main`, create a deploy token and save it as the `FLY_API_TOKEN` repository secret:
+   ```bash
+   fly tokens create deploy | gh secret set FLY_API_TOKEN
+   ```
+
+The game is then at `https://<app>.fly.dev`. Useful commands: `fly logs`, `fly status`, `fly ssh console`.
+
+Keep it to **one machine**: rooms live in that machine's memory. `fly.toml` turns off auto-stop, and deploys use `--ha=false`.
 
 ## How rooms behave
 
@@ -71,4 +102,4 @@ The web app finds the server via `NEXT_PUBLIC_API_BASE`. If it's unset, a page o
 - Each guest's seat token lives in `localStorage`, so a refresh rejoins the same seat. Opening the room in a second tab takes over the seat from the first tab.
 - In the lobby, a seat is released if its player stays disconnected for 60 s. After the game starts, seats are kept.
 - If the host leaves, a connected player becomes host. A room with nobody connected for 30 minutes is deleted.
-- Rooms live in memory for now; saving them to DynamoDB comes with the AWS milestone.
+- Rooms live in memory. With `DATA_DIR` set they're saved to disk every 30 s and on shutdown, and restored on start: players' tabs reconnect on their own, and restored games wait 30 s for players before the server plays for them.

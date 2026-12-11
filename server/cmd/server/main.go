@@ -27,12 +27,29 @@ func main() {
 	addr := ":" + env("PORT", "8080")
 	origins := strings.Split(env("ALLOWED_ORIGINS", "http://localhost:3000"), ",")
 
+	// STATIC_DIR: the exported web app, served at / (production).
+	// DATA_DIR: where rooms are saved so they survive a restart.
+	staticDir, dataDir := os.Getenv("STATIC_DIR"), os.Getenv("DATA_DIR")
+
 	rooms := room.NewManager(room.DefaultConfig())
+	snapshot := ""
+	if dataDir != "" {
+		if err := os.MkdirAll(dataDir, 0o700); err != nil {
+			log.Error("creating data dir failed", "err", err)
+		}
+		snapshot = room.SnapshotPath(dataDir)
+		n, err := rooms.LoadFrom(snapshot)
+		if err != nil {
+			log.Error("restoring rooms failed", "err", err)
+		}
+		log.Info("rooms restored", "count", n, "file", snapshot)
+		go saveEvery(rooms, snapshot, 30*time.Second, log)
+	}
 	go rooms.RunJanitor(time.Minute)
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           httpapi.New(rooms, origins, log).Handler(),
+		Handler:           httpapi.New(rooms, origins, log).ServeSite(staticDir).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -50,6 +67,28 @@ func main() {
 	log.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	rooms.Shutdown()
+	if snapshot != "" {
+		// Save first, then drop connections without "room closed", so
+		// players' tabs reconnect to the restarted server.
+		n, err := rooms.SaveTo(snapshot)
+		if err != nil {
+			log.Error("saving rooms failed", "err", err)
+		}
+		log.Info("rooms saved", "count", n)
+		rooms.Suspend()
+	} else {
+		rooms.Shutdown()
+	}
 	_ = srv.Shutdown(shutdownCtx)
+}
+
+// saveEvery snapshots rooms periodically, so a crash loses little.
+func saveEvery(rooms *room.Manager, path string, every time.Duration, log *slog.Logger) {
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for range t.C {
+		if _, err := rooms.SaveTo(path); err != nil {
+			log.Error("saving rooms failed", "err", err)
+		}
+	}
 }

@@ -24,10 +24,17 @@ type Server struct {
 	allowedOrigins []string // full origins, e.g. http://localhost:3000
 	log            *slog.Logger
 	pingEvery      time.Duration
+	staticDir      string // exported web site to serve at /, if set
 }
 
 func New(rooms *room.Manager, allowedOrigins []string, log *slog.Logger) *Server {
 	return &Server{rooms: rooms, allowedOrigins: allowedOrigins, log: log, pingEvery: 20 * time.Second}
+}
+
+// ServeSite makes the server also host the exported web app from dir.
+func (s *Server) ServeSite(dir string) *Server {
+	s.staticDir = dir
+	return s
 }
 
 func (s *Server) Handler() http.Handler {
@@ -39,11 +46,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/rooms/{code}", s.getRoom)
 	mux.HandleFunc("POST /api/rooms/{code}/join", s.joinRoom)
 	mux.HandleFunc("GET /ws", s.websocket)
+	if s.staticDir != "" {
+		mux.Handle("GET /", staticSite(s.staticDir))
+	}
 	return s.cors(mux)
 }
 
 // cors allows the Next.js dev server (a different origin) to call the API.
-// In production CloudFront serves both from one origin, so no headers are needed.
+// In production the Go server hosts the site too (one origin), so no headers are needed.
 func (s *Server) cors(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if origin := r.Header.Get("Origin"); origin != "" && slices.Contains(s.allowedOrigins, origin) {

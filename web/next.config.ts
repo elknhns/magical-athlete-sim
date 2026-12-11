@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Plain static files: served from S3 + CloudFront in production.
+  // Plain static files: the Go server serves them in production (see /Dockerfile).
   output: "export",
   turbopack: {
     rules: {

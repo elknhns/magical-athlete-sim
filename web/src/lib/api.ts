@@ -1,8 +1,8 @@
 import type { ErrorResponse, RoomSummary, SeatResponse } from "./protocol";
 
 /**
- * Where the Go server lives. In production CloudFront serves the site and
- * the API from one origin, so this is "". In local dev the site runs on
+ * Where the Go server lives. In production the Go server serves the site
+ * and the API from one origin, so this is "". In local dev the site runs on
  * :3000 and the server on :8080.
  */
 export function apiBase(): string {
