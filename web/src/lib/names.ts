@@ -1,4 +1,4 @@
-import type { GameEvent, RacerInfo, RoomView } from "./protocol";
+import type { GameEvent, PlayerView, RacerInfo, RoomView } from "./protocol";
 
 export interface Lookup {
   player: (id: string) => string;
@@ -6,12 +6,17 @@ export interface Lookup {
 }
 
 export function lookup(room: RoomView): Lookup {
-  const players = new Map(room.players.map((p) => [p.id, p.id === room.youId ? "You" : p.name]));
+  const players = new Map(room.players.map((p) => [p.id, p.id === room.youId ? "You" : displayName(p)]));
   const racers = new Map((room.match?.roster ?? []).map((r) => [r.id, r]));
   return {
     player: (id) => players.get(id) ?? "Someone",
     racer: (id) => racers.get(id) ?? { id, name: id, emoji: "❔", ability: "" },
   };
+}
+
+/** A player's name as shown in the game: bots get a robot. */
+export function displayName(p: PlayerView): string {
+  return p.bot ? `🤖 ${p.name}` : p.name;
 }
 
 const DIE = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];

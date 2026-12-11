@@ -66,6 +66,7 @@ const (
 	MsgStart       ClientMessageType = "start"
 	MsgKick        ClientMessageType = "kick"
 	MsgLeave       ClientMessageType = "leave"
+	MsgAddBot      ClientMessageType = "addBot"     // host, in the lobby; remove a bot with kick
 	MsgDraftPick   ClientMessageType = "draftPick"  // racerId from the pool
 	MsgSecretPick  ClientMessageType = "secretPick" // racerId from your unused racers
 	MsgRoll        ClientMessageType = "roll"
@@ -105,6 +106,7 @@ type PlayerView struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Connected bool   `json:"connected"`
+	Bot       bool   `json:"bot,omitempty"` // a computer player
 }
 
 // RoomView is what one player is allowed to see of a room.

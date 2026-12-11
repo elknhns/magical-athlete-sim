@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
+import { displayName } from "@/lib/names";
 import { Button, Card } from "./ui";
 
 export function Lobby({ room, send }: { room: RoomView; send: (m: ClientMessage) => void }) {
@@ -25,15 +26,16 @@ export function Lobby({ room, send }: { room: RoomView; send: (m: ClientMessage)
             <li key={p.id} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
               <span
                 className={`h-2.5 w-2.5 shrink-0 rounded-full ${p.connected ? "bg-ok" : "bg-muted/50"}`}
-                title={p.connected ? "Online" : "Offline"}
+                title={p.bot ? "Computer player" : p.connected ? "Online" : "Offline"}
               />
               <span className="flex-1 truncate font-semibold">
-                {p.name}
+                {displayName(p)}
                 {p.id === room.youId && <span className="ml-1.5 font-normal text-muted">(you)</span>}
               </span>
               {p.id === room.hostId && (
                 <span className="rounded-full bg-gold/15 px-2 py-0.5 text-xs font-bold uppercase text-gold">Host</span>
               )}
+              {p.bot && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold uppercase text-accent">Bot</span>}
               {!p.connected && <span className="text-xs text-muted">offline</span>}
               {isHost && p.id !== room.youId && (
                 <Button
@@ -47,11 +49,24 @@ export function Lobby({ room, send }: { room: RoomView; send: (m: ClientMessage)
               )}
             </li>
           ))}
-          {Array.from({ length: emptySeats }, (_, i) => (
-            <li key={`empty-${i}`} className="rounded-xl border border-dashed border-line px-3 py-2 text-muted">
-              Open seat
-            </li>
-          ))}
+          {Array.from({ length: emptySeats }, (_, i) =>
+            isHost && i === 0 ? (
+              <li key="add-bot">
+                <button
+                  type="button"
+                  onClick={() => send({ type: "addBot" })}
+                  className="flex w-full items-center justify-between rounded-xl border border-dashed border-accent/60 px-3 py-2 text-left text-muted transition hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <span>Open seat</span>
+                  <span className="font-semibold text-accent">+ Add a bot 🤖</span>
+                </button>
+              </li>
+            ) : (
+              <li key={`empty-${i}`} className="rounded-xl border border-dashed border-line px-3 py-2 text-muted">
+                Open seat
+              </li>
+            ),
+          )}
         </ul>
       </Card>
 
@@ -63,7 +78,7 @@ export function Lobby({ room, send }: { room: RoomView; send: (m: ClientMessage)
             </Button>
             {!enough && (
               <p className="text-center text-sm text-muted">
-                Waiting for at least {room.minPlayers} players to join.
+                Waiting for at least {room.minPlayers} players. Share the link, or add a bot to play now.
               </p>
             )}
           </>

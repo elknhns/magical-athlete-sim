@@ -32,7 +32,9 @@ type Config struct {
 	OfflineTurnTimeout time.Duration
 	// RaceEndDelay is how long the results screen shows before the next race.
 	RaceEndDelay time.Duration
-	Engine       engine.Config
+	// BotDelay is how long a bot "thinks" before each move.
+	BotDelay time.Duration
+	Engine   engine.Config
 	// Seed fixes the dice for tests; 0 means random.
 	Seed uint64
 }
@@ -46,6 +48,7 @@ func DefaultConfig() Config {
 		TurnTimeout:        20 * time.Second,
 		OfflineTurnTimeout: 2 * time.Second,
 		RaceEndDelay:       15 * time.Second,
+		BotDelay:           1500 * time.Millisecond,
 		Engine:             engine.DefaultConfig(),
 	}
 }

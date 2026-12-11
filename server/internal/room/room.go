@@ -33,6 +33,7 @@ var (
 	ErrNotInLobby   = errors.New("only possible in the lobby")
 	ErrRoomClosed   = errors.New("room is closed")
 	ErrNoMatch      = errors.New("no game in progress")
+	ErrNoHumans     = errors.New("a room needs at least one person")
 )
 
 // Conn is one live client connection. Send must not block; if the client
@@ -49,6 +50,7 @@ type player struct {
 	conn      Conn
 	connID    uint64
 	dropTimer *time.Timer
+	bot       bool // a computer player: never connects, the server moves for it
 }
 
 // Room is safe for concurrent use. All state changes happen under mu, and
@@ -77,6 +79,10 @@ type Room struct {
 	// graceUntil: after a restart, give players until then to reconnect
 	// before the server plays for them.
 	graceUntil time.Time
+
+	// botTimer makes the next bot move; botGen invalidates stale ones.
+	botTimer *time.Timer
+	botGen   uint64
 }
 
 func newRoom(code string, cfg Config, onEmpty func(string)) *Room {
@@ -242,7 +248,7 @@ func (r *Room) waitingOnLocked(playerID string) bool {
 // allWaitingOfflineLocked: everyone the game waits on is disconnected.
 func (r *Room) allWaitingOfflineLocked() bool {
 	for _, id := range r.match.WaitingOn() {
-		if p := r.playerLocked(id); p != nil && p.conn != nil {
+		if p := r.playerLocked(id); p != nil && (p.conn != nil || p.bot) {
 			return false
 		}
 	}
@@ -253,7 +259,7 @@ func (r *Room) allWaitingOfflineLocked() bool {
 // the grace period. Once the game has started seats are kept, so the
 // player can come back mid-match (the server plays for them meanwhile).
 func (r *Room) scheduleDropLocked(p *player) {
-	if !r.inLobbyLocked() || r.cfg.LobbyGrace <= 0 || p.conn != nil {
+	if !r.inLobbyLocked() || r.cfg.LobbyGrace <= 0 || p.conn != nil || p.bot {
 		return
 	}
 	if p.dropTimer != nil {
@@ -288,11 +294,16 @@ func (r *Room) removeLocked(i int) {
 				break
 			}
 		}
-		if r.hostID == "" && len(r.players) > 0 {
-			r.hostID = r.players[0].id
+		if r.hostID == "" {
+			for _, q := range r.players {
+				if !q.bot {
+					r.hostID = q.id
+					break
+				}
+			}
 		}
 	}
-	if len(r.players) == 0 {
+	if !r.hasHumansLocked() {
 		r.closeLocked()
 		if r.onEmpty != nil {
 			go r.onEmpty(r.code)
@@ -306,6 +317,7 @@ func (r *Room) removeLocked(i int) {
 // server drafts, picks or rolls for whoever is taking too long (much
 // sooner if they're all offline), and moves on from the results screen.
 func (r *Room) scheduleLocked() {
+	r.stopBotLocked()
 	r.timerGen++
 	if r.timer != nil {
 		r.timer.Stop()
@@ -346,6 +358,7 @@ func (r *Room) scheduleLocked() {
 		}
 		r.autoActLocked()
 	})
+	r.scheduleBotLocked()
 }
 
 func (r *Room) autoActLocked() {
@@ -493,6 +506,20 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		r.removeLocked(j)
 		return nil
 
+	case protocol.MsgAddBot:
+		if !isHost {
+			return ErrNotHost
+		}
+		if !r.inLobbyLocked() {
+			return ErrNotInLobby
+		}
+		if len(r.players) >= MaxPlayers {
+			return ErrRoomFull
+		}
+		r.players = append(r.players, &player{id: randomHex(8), token: randomHex(24), name: r.botNameLocked(), bot: true})
+		r.broadcastLocked(nil)
+		return nil
+
 	case protocol.MsgLeave:
 		if !r.inLobbyLocked() {
 			return ErrNotInLobby
@@ -528,7 +555,7 @@ func (r *Room) viewLocked(youID string) *protocol.RoomView {
 		Match:      r.matchViewLocked(youID),
 	}
 	for _, p := range r.players {
-		v.Players = append(v.Players, protocol.PlayerView{ID: p.id, Name: p.name, Connected: p.conn != nil})
+		v.Players = append(v.Players, protocol.PlayerView{ID: p.id, Name: p.name, Connected: p.conn != nil || p.bot, Bot: p.bot})
 	}
 	return v
 }
@@ -609,6 +636,7 @@ func (r *Room) idle() (time.Time, bool) {
 
 func (r *Room) closeLocked() {
 	r.closed = true
+	r.stopBotLocked()
 	r.timerGen++
 	if r.timer != nil {
 		r.timer.Stop()

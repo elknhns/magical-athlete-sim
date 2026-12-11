@@ -25,6 +25,7 @@ export type ClientMessage =
   | { type: "start" }
   | { type: "kick"; playerId: string }
   | { type: "leave" }
+  | { type: "addBot" } // host, in the lobby; remove a bot with kick
   | { type: "draftPick"; racerId: string }
   | { type: "secretPick"; racerId: string }
   | { type: "roll" }
@@ -36,6 +37,7 @@ export interface PlayerView {
   id: string;
   name: string;
   connected: boolean;
+  bot?: boolean; // a computer player
 }
 
 export interface RacerInfo {

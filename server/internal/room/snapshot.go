@@ -40,17 +40,18 @@ type playerSnapshot struct {
 	ID    string `json:"id"`
 	Token string `json:"token"`
 	Name  string `json:"name"`
+	Bot   bool   `json:"bot,omitempty"`
 }
 
 func (r *Room) snapshot() (roomSnapshot, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.closed || len(r.players) == 0 {
+	if r.closed || !r.hasHumansLocked() {
 		return roomSnapshot{}, false
 	}
 	s := roomSnapshot{Code: r.code, HostID: r.hostID, Match: r.match, LastSeen: r.lastSeen}
 	for _, p := range r.players {
-		s.Players = append(s.Players, playerSnapshot{ID: p.id, Token: p.token, Name: p.name})
+		s.Players = append(s.Players, playerSnapshot{ID: p.id, Token: p.token, Name: p.name, Bot: p.bot})
 	}
 	return s, true
 }
@@ -135,7 +136,7 @@ func (r *Room) restore(s roomSnapshot, now time.Time) {
 	r.lastSeen = now
 	r.graceUntil = now.Add(RestoreGrace)
 	for _, p := range s.Players {
-		r.players = append(r.players, &player{id: p.ID, token: p.Token, name: p.Name})
+		r.players = append(r.players, &player{id: p.ID, token: p.Token, name: p.Name, bot: p.Bot})
 	}
 	for _, p := range r.players {
 		r.scheduleDropLocked(p)
@@ -149,6 +150,7 @@ func (r *Room) suspend() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.closed = true
+	r.stopBotLocked()
 	r.timerGen++
 	if r.timer != nil {
 		r.timer.Stop()
