@@ -54,7 +54,8 @@ cd web && pnpm lint && pnpm typecheck && pnpm build
 | `server/internal/httpapi` | REST endpoints, WebSocket handler, CORS, serving the exported site |
 | `server/internal/protocol` | JSON message types (mirrored in `web/src/lib/protocol.ts`) |
 | `web/src/app` | Next.js pages: `/` and `/room?code=ABCD` (static export) |
-| `web/src/lib` | API client, WebSocket hook with auto-reconnect, event playback for animation, guest seat storage |
+| `web/src/lib` | API client, WebSocket hook with auto-reconnect, event playback for animation, board geometry, guest seat storage |
+| `web/scripts/board-art.ts` | Draws the board art into `web/public/board/` (`pnpm board-art`); rerun after changing `web/src/lib/board.ts` or the track length |
 
 ## Server settings
 
