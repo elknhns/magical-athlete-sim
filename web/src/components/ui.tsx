@@ -38,8 +38,10 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-10 sm:py-16">
       <Link href="/" className="self-center text-center">
-        <h1 className="font-display text-5xl tracking-wide text-accent sm:text-6xl">Myth Marathon</h1>
-        <p className="mt-1 text-muted">Draft legends. Roll dice. Cheat a little.</p>
+        <h1 className="sign-text font-display text-5xl tracking-wide sm:text-6xl">Myth Marathon</h1>
+        <p className="mt-2 inline-block rounded-full bg-card/90 px-3 py-0.5 text-sm font-semibold text-muted shadow-sm">
+          Draft legends. Roll dice. Cheat a little.
+        </p>
       </Link>
       {children}
     </main>

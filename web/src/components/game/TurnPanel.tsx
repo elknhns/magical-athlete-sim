@@ -56,6 +56,9 @@ export function TurnPanel({
             <p className="font-semibold">
               Your turn — {racer?.emoji} {racer?.name}
             </p>
+            {match.activeRacerId === "piper" && (
+              <p className="text-sm text-muted">🐀 No racer is 1–3 spaces behind you, so there’s no one to lure this turn.</p>
+            )}
             <Button onClick={() => send({ type: "roll" })} className="py-3 text-lg">
               {match.activeRacerId === "tortoise" ? "Plod forward 🐢" : "Roll the die 🎲"}
             </Button>

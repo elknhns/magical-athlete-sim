@@ -3,9 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { RunnerView } from "./protocol";
 
-/** A whole move should take about as long as playback lingers on it. */
-const MOVE_MS = 600;
-const MAX_STEP_MS = 120;
+/** How long a token takes to walk one space. */
+export const STEP_MS = 500;
 
 /**
  * Walks each racer to its new space one space at a time, so a token
@@ -23,7 +22,6 @@ export function useSteppedPositions(runners: RunnerView[]): { pos: Map<string, n
     const tick = () => {
       const cur = current.current;
       const next = new Map<string, number>();
-      let stepMs = MAX_STEP_MS;
       let again = false;
       for (const [id, want] of target) {
         const at = cur.get(id);
@@ -31,14 +29,13 @@ export function useSteppedPositions(runners: RunnerView[]): { pos: Map<string, n
           next.set(id, want); // new racers appear where they are
           continue;
         }
-        stepMs = Math.min(stepMs, Math.max(30, MOVE_MS / Math.abs(want - at)));
         const step = at + Math.sign(want - at);
         next.set(id, step);
         if (step !== want) again = true;
       }
       current.current = next;
       setPos(next);
-      if (again) timer = setTimeout(tick, stepMs);
+      if (again) timer = setTimeout(tick, STEP_MS);
     };
     tick();
     return () => clearTimeout(timer);

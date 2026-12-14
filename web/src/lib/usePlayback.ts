@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameEvent, RunnerView } from "./protocol";
 import type { Logged } from "./useRoom";
+import { STEP_MS } from "./useSteppedPositions";
 
 /** How long to linger on an event before showing the next one. */
 function pause(e: GameEvent): number {
   switch (e.type) {
     case "moved":
-      return 650;
+      // Let the token walk the whole way, a space at a time.
+      return Math.max(650, Math.abs((e.to ?? 0) - (e.from ?? 0)) * STEP_MS + 150);
     case "rolled":
     case "ability":
     case "tripped":
