@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
-import { lookup } from "@/lib/names";
+import { describe, lookup } from "@/lib/names";
 import { useCountdown } from "@/lib/useCountdown";
 import { usePlayback } from "@/lib/usePlayback";
 import type { Logged, Timer } from "@/lib/useRoom";
@@ -29,9 +29,17 @@ export function Game({ room, log, timer, send }: GameProps) {
   const secondsLeft = useCountdown(timer?.deadline ?? null);
   const isHost = room.youId === room.hostId;
   const { shown, pending, runners } = usePlayback(log, match.runners ?? []);
-  const events = shown.map((x) => x.event);
   const lastRoll = shown.findLast((x) => x.event.type === "rolled");
-  const lastMove = pending.length > 0 ? events.findLast((e) => e.type === "moved") : undefined;
+  // The latest ability (or trip, nap or finish) pops up over the board.
+  // The Tortoise's everyday plod of 3 isn't news; his catch-up of 5 is.
+  const loud = shown.findLast(
+    ({ event: e }) =>
+      ["ability", "tripped", "skipped", "finished"].includes(e.type) &&
+      !(e.type === "ability" && e.racerId === "tortoise" && e.value === 3),
+  );
+  const callout = loud ? { seq: loud.seq, text: describe(loud.event, l) ?? "" } : undefined;
+  const lure =
+    !pending.some((e) => e.type === "raceEnded") && match.decision?.kind === "lure" && match.decision.playerId === room.youId ? match.decision.targets ?? [] : undefined;
   // Stay on the track until the last moves of a race have played out.
   const finishing = pending.some((e) => e.type === "raceEnded");
   const phase = finishing ? "racing" : room.phase;
@@ -74,7 +82,16 @@ export function Game({ room, log, timer, send }: GameProps) {
           send={send}
         />
       )}
-      <Track match={match} runners={runners} moving={lastMove && "racerId" in lastMove ? lastMove.racerId : undefined} l={l} youId={room.youId} />
+      <Track
+        match={match}
+        runners={runners}
+        settled={pending.length === 0}
+        l={l}
+        youId={room.youId}
+        callout={callout}
+        lure={lure}
+        send={send}
+      />
       <EventLog log={shown} l={l} />
       <YourRacers room={room} l={l} />
     </div>

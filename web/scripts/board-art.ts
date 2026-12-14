@@ -397,7 +397,47 @@ function board(o: Orientation): string {
   ].join("\n");
 }
 
+/** The page background: the same meadow, without a track. Drawn wide so it covers any screen. */
+function meadow(): string {
+  const W = 1600;
+  const H = 1000;
+  const rand = rng(23);
+  const spread = (count: number, minGap: number): Point[] => {
+    const pts: Point[] = [];
+    for (let tries = 0; pts.length < count && tries < count * 60; tries++) {
+      const p = { x: rand() * W, y: rand() * H };
+      if (pts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < minGap)) continue;
+      pts.push(p);
+    }
+    return pts;
+  };
+  const patches = spread(22, 200).map((p) => cloudPatch(p.x, p.y, 0.9 + rand() * 1.1, rand));
+  const tufts = spread(110, 46).map((p) => grassTuft(p.x, p.y));
+  const flowers = spread(50, 60).map((p) => flower(p.x, p.y, [C.white, C.pink, C.yellow][Math.floor(rand() * 3)]));
+  const big = spread(26, 150)
+    .map((p) => {
+      const k = rand();
+      if (k < 0.45) return { y: p.y, svg: tree(p.x, p.y, 0.8 + rand() * 0.4, rand) };
+      if (k < 0.75) return { y: p.y, svg: bush(p.x, p.y, 0.9 + rand() * 0.3, rand) };
+      if (k < 0.88) return { y: p.y, svg: mushroom(p.x, p.y, 1) };
+      return { y: p.y, svg: rock(p.x, p.y, 1, rand) };
+    })
+    .sort((a, c) => a.y - c.y);
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice">`,
+    `<title>Myth Marathon meadow</title>`,
+    `<rect width="${W}" height="${H}" fill="${C.grass}"/>`,
+    ...patches,
+    ...tufts,
+    ...flowers,
+    ...big.map((x) => x.svg),
+    `</svg>`,
+  ].join("\n");
+}
+
 mkdirSync(OUT, { recursive: true });
+writeFileSync(join(OUT, "meadow.svg"), meadow());
+console.log("wrote", join(OUT, "meadow.svg"));
 for (const o of ["landscape", "portrait"] as const) {
   const file = join(OUT, `${o}.svg`);
   writeFileSync(file, board(o));
