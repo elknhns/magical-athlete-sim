@@ -42,6 +42,8 @@ Once the roster grows to about 20 racers, every player count moves to 4 / 4.
 
 Original abilities that interact in the same ways a racer-ability game needs: passing, landing, pushing, tripping, rerolls, and once-per-race powers. Characters are mythological, folklore, or public-domain literary figures.
 
+A proposal that takes the roster past 20, plus a Nusantara expansion pack, is in [docs/roster-v2.md](docs/roster-v2.md). A proposal for many boards, with different shapes and tiles, is in [docs/boards.md](docs/boards.md). How the code changes to support both, and the UI redesign, is in [docs/tech-design.md](docs/tech-design.md).
+
 | # | Racer | Ability | Trigger type |
 |---|---|---|---|
 | 1 | **Medusa** | *Stone Gaze.* Any racer that would pass Medusa stops on the space just past her. | others' movement |

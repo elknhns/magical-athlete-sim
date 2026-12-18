@@ -1,0 +1,157 @@
+# Roster v2: proposal
+
+Status: **draft**. Racers 1–12 are implemented today, some of them with the old abilities listed in [PLAN.md §3](../PLAN.md#3-starting-roster-12-racers). This document lists the full roster as it would stand, old and new.
+
+Two sets:
+
+- **Base set, racers 1–26.** PLAN.md moves every player count to 4 racers / 4 races at about 20 racers, so this set clears that threshold.
+- **Nusantara pack, racers 27–38.** Our own first expansion, with figures from Indonesian folklore. It can be switched on per room.
+
+Ability text is written in the racer's own voice ("I", "me"), as it would appear on the racer's card.
+
+## Board zones
+
+Some racers use the board's shape: its **straights** and its **corners**. The track is made of square spaces, and a corner is a single space where the track turns 90°. Every board marks its corners; see [boards.md](boards.md). On Meadow Run (the 30-space U):
+
+| Zone | Spaces |
+|---|---|
+| Start | one long space where every racer stands before the race |
+| Start leg (straight) | 1–5 |
+| First corner | 6 |
+| Bottom straight | 7–23 |
+| Second corner | 24 |
+| Finish leg (straight) | 25–29 |
+| Finish | 2nd spot, then 1st spot at the very end |
+
+Status column: **implemented** (in the game today), **changes v1** (in the game, but its ability changes), **new**.
+
+## Base set (1–26)
+
+| # | Racer | Ability | Trigger type | Status |
+|---|---|---|---|---|
+| 1 | **Medusa** | *Stone Gaze.* At the start of my turn, I may turn one racer within 2 spaces ahead of me to stone: it trips. | decision, turn start | changes v1 |
+| 2 | **Sun Wukong** | *Cloud Somersault.* Whenever I roll a 6, I roll again and add it to my move, for as long as I keep rolling 6s. | own roll | changes v1 |
+| 3 | **Count Dracula** | *Bat Form.* When I roll a 1 or 2, I may instead fly straight to the space of the nearest racer ahead of me. | decision, roll | changes v1 |
+| 4 | **The Hare** | *Overconfident.* I move my roll +2, but I skip my turn if I'm alone in 1st place when it starts. | turn start | implemented |
+| 5 | **The Tortoise** | *Slow and Steady.* I never roll. I always move exactly 3, or 5 if I'm in last place when my turn starts. | roll replacement | implemented |
+| 6 | **Cyclops** | *Stomp.* After I move, every other racer on my space is knocked back 2. | own landing | implemented |
+| 7 | **Robin Hood** | *Rob the Rich.* When I pass the race leader, it moves back 1 and I move forward 1. | own pass | implemented |
+| 8 | **Pied Piper** | *Parade.* I move my roll +1 for every racer within 3 spaces behind me when my turn starts. | turn start | changes v1 |
+| 9 | **Headless Horseman** | *Spooky.* Any racer that ends its move on my space trips. | others' landing | implemented |
+| 10 | **Kraken** | *Tentacles.* When another racer ends its move exactly 1 space ahead of me, I drag it back onto my space. | others' landing | implemented |
+| 11 | **Leprechaun** | *Luck o' the Irish.* Once per turn, I may reroll, and I must keep the second roll. | decision, roll | implemented |
+| 12 | **Baba Yaga** | *Chicken-Leg Hut.* Whenever another racer rolls a 6, I move 2. | others' roll | implemented |
+| 13 | **Loki** | *Shapeshifter's Trick.* After I move, I may swap places with a racer on the space directly ahead of me. | decision, own landing | new |
+| 14 | **Echo** | *Repeat.* I never roll. Once per round, right after another racer rolls, I may move that number. If I haven't moved by my turn, I move the last roll. | decision, others' roll | new |
+| 15 | **Icarus** | *Too Close to the Sun.* I may roll 2d6 instead of 1d6. If the total is 10 or more, I fall and move back 4 instead. | decision, roll | new |
+| 16 | **Cassandra** | *Curse of Disbelief.* At the start of my turn, I name another racer. Its ability does nothing until my next turn starts. | decision, turn start | new |
+| 17 | **Hermes** | *Winged Sandals.* Other racers' abilities can't stop me, trip me or move me back. | immunity | new |
+| 18 | **Pandora** | *The Box.* At the start of my turn, I may make another racer roll 1d6. On a 1 it trips; on a 6 I move 2. | decision, turn start | new |
+| 19 | **Achilles** | *Swift-Footed.* I move my roll +1. Whenever another racer ends its move on my space, I trip. | own move + others' landing | new |
+| 20 | **Atalanta** | *Golden Apples.* I move my roll +1. But if I roll a 1, a golden apple distracts me and I don't move. | own roll | new |
+| 21 | **Sphinx** | *Riddle.* Whenever another racer rolls the same number as the roll just before it, it doesn't move. | passive, others' roll | new |
+| 22 | **Morpheus** | *Sleep.* Whenever another racer rolls a 1, it moves 1, then trips. | passive, others' roll | new |
+| 23 | **Charon** | *Ferryman.* When I pass the racer alone in last place, it leaves the race and scores nothing. | own pass, elimination | new |
+| 24 | **Eris** | *Apple of Discord.* Once per race, at the start of my turn, I may turn the race upside down: all other racers reverse their order. The one furthest ahead swaps spaces with the one furthest behind, the second with the second-to-last, and so on. | decision, turn start, once per race | new |
+| 25 | **Phaethon** | *Sun Chariot.* I start the race Rising. Each time my own move enters a corner, whether I stop on it or go through it, I flip between Rising (I move my roll +2) and Falling (I move my roll −1, at least 1). | own move, board shape | new |
+| 26 | **Hanuman** | *Leap to Lanka.* Once per race, instead of rolling, I may leap straight to the race leader's space. | decision, roll replacement, once per race | new |
+
+## Nusantara pack (27–38)
+
+| # | Racer | Ability | Trigger type |
+|---|---|---|---|
+| 27 | **Kancil** | *Cerdik.* Instead of rolling, I may jump to the space of any racer up to 4 spaces ahead of me. This doesn't count as passing. | decision, roll replacement |
+| 28 | **Nyi Roro Kidul** | *Ombak Selatan.* At the start of my turn, every racer behind me moves back 1. | turn start, global |
+| 29 | **Gatotkaca** | *Otot Kawat Tulang Besi.* Other racers can't move me back. I move my roll +1 if I'm in last place when my turn starts. | immunity + turn start |
+| 30 | **Buto Ijo** | *Lapar.* I move +1 for every racer within 3 spaces ahead of me when my turn starts. | turn start |
+| 31 | **Garuda** | *Langit Terbuka.* I move double my roll if no other racer is within 2 spaces of me when my turn starts. | turn start |
+| 32 | **Barong** | *Penjaga.* Racers on my space, me included, can't be affected by other racers' abilities. | aura |
+| 33 | **Si Kabayan** | *Santai.* I never move more than 3 on my own roll. For every racer that passes me, I move +1 on my next move. | own move + others' pass |
+| 34 | **Kumbakarna** | *Raksasa Tidur.* No other racer can end its move on my space. A racer that would is placed on the space just ahead of me, and trips for waking me. | others' landing, space exclusion |
+| 35 | **Kuntilanak** | *Tawa Seram.* A racer that passes me and ends its move within 2 spaces ahead of me trips. | others' pass |
+| 36 | **Roro Jonggrang** | *Fajar Palsu.* Once per race, when another racer would cross the finish line, I may stop it on the last space before the finish. | decision, others' finish, once per race |
+| 37 | **Arjuna** | *Hujan Panah.* Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I don't move this turn. | decision, roll replacement |
+| 38 | **Naga Basuki** | *Melingkar.* Any other racer whose own move goes through or onto a corner moves 1 less (at least 1). | passive, others' move, board shape |
+
+Dropped from the first draft: **Minotaur, Phoenix, Timun Mas, Leak.** Their effects needed tiles or markers on the board, and didn't fit the game.
+
+## Design rules
+
+For every racer:
+
+1. The ability comes from the figure's own myth, so it's easy to remember.
+2. Each racer either fills a mechanic family the roster doesn't have yet, or gives an existing family a clearly different twist.
+3. Every ability is written fresh for this game. Racers are not built by looking for a counterpart to another game's character.
+4. Abilities should work all race long. A "once per race" ability is allowed only when its one moment is chaotic enough to swing the whole race, because the racer plays like a plain pawn the rest of the time. Keep these rare: about 1 in 10 racers per set.
+5. Every piece of state an ability needs must be visible on the table, so the racer also works in a physical edition. See Physical components.
+
+## Mechanic families
+
+| Family | Racers |
+|---|---|
+| Trips others | Medusa, Headless Horseman, Pandora, Morpheus, Kumbakarna, Kuntilanak, Arjuna |
+| Reacts to others' rolls | Baba Yaga, Echo, Sphinx, Morpheus |
+| Passive rule for everyone | Sphinx, Morpheus, Naga Basuki |
+| Replaces or changes the roll | Tortoise, Dracula, Icarus, Leprechaun, Sun Wukong, Kancil, Si Kabayan |
+| Bonus with a catch | Hare, Achilles, Atalanta |
+| Bonus on passing | Robin Hood |
+| Pulls or pushes others | Kraken, Cyclops, Nyi Roro Kidul |
+| Swaps places | Loki |
+| Shuts off abilities | Cassandra |
+| Immunity or protection | Hermes, Gatotkaca, Barong |
+| Space exclusion | Kumbakarna |
+| Elimination | Charon |
+| Depends on where others are | Pied Piper, Buto Ijo, Garuda |
+| Once-per-race chaos | Eris, Hanuman, Roro Jonggrang |
+| Uses the board's shape | Phaethon, Naga Basuki |
+
+## Physical components
+
+What each racer needs on the table in a physical edition. Racers not listed need nothing beyond their figure and card.
+
+| Component | Used by | How |
+|---|---|---|
+| **Trip marker** (shared) | Medusa, Headless Horseman, Pandora, Achilles, Morpheus, Kumbakarna, Kuntilanak, Arjuna, Mud tiles | Put it on a tripped racer; remove it when that racer's skipped turn ends. |
+| **Flipped racer card** | Eris, Hanuman, Roro Jonggrang | Turn the card face down once the once-per-race ability is used. |
+| **Two-sided racer card** | Phaethon | Rising on one side, Falling on the other; flip it each time his own move enters a corner. |
+| **Curse token** | Cassandra | Put it on the named racer; take it back at the start of her next turn. |
+| **Echo token** | Echo | Flip it to "used" when she moves; flip it back when the turn after hers starts. |
+| **+1 tokens** (shared) | Si Kabayan | Take one each time a racer passes him; spend them all on his next move. |
+| **Last die left showing** | Sphinx, Echo | House rule for everyone: leave your die on the table until the next racer rolls, so the previous roll is always visible. |
+| **Off-board area** | Charon | A ferried racer is taken off the board. |
+| **Score track** | Everyone | Already needed for race points; laurel points go on it too. |
+
+## What the engine needs
+
+| Need | Racers | Change |
+|---|---|---|
+| Changing or cancelling an effect aimed at a racer | Hermes, Gatotkaca, Barong | One `InterceptEffect` step that runs before any ability touches a racer and can cancel the effect. |
+| Turning a racer's ability off | Cassandra | A `Suppressed` flag on the racer, checked before the engine calls any of its hooks. |
+| Decisions outside your own turn | Echo, Roro Jonggrang | The engine may pause in the middle of another racer's turn for a decision. Echo needs a "used this round" flag. Use a short timer (about 8 s) so the game doesn't stall. |
+| Changing another racer's move from its roll | Sphinx, Morpheus | `OnAnyRoll` may change the moving racer's distance and add a trip. Sphinx needs the previous roll kept in the race state. |
+| Redirecting a landing | Kumbakarna | The move resolver checks the final space and can move the racer elsewhere before landing triggers fire. |
+| Stopping a finish | Roro Jonggrang | An `OnWouldFinish` hook that runs before a racer is marked finished and can change where it ends up. |
+| Moving many racers at once | Eris | One ability move that places several racers in a single step, shown to clients as one event. |
+| Removing a racer from the race | Charon | An `Eliminated` racer status, a new end-of-race rule, and an event the clients can animate. |
+| Board zones in the rules | Phaethon, Naga Basuki | The server reads each space's zone from the board file. Boards become shared data; see [boards.md §5](boards.md#5-what-has-to-change). |
+| Turning expansions on and off | Nusantara pack | Racers carry a `Pack` field. The room settings pick which packs go into the draft pool. |
+
+## Rulings to settle
+
+- **What "roll" means.** For Echo, Sphinx, Morpheus and Baba Yaga, a roll is the final number a racer rolls for its move: after Leprechaun's reroll, and including Sun Wukong's extra dice, but before modifiers like the Hare's +2. Pandora's forced roll counts only for Baba Yaga.
+- **Echo's round.** It runs from the start of the turn after Echo's to the end of Echo's own turn.
+- **Echo and roll effects.** Echo never rolls, so Sphinx, Morpheus and Baba Yaga never react to her.
+- **Cassandra on passive racers.** Naming Sphinx or Morpheus switches their rule off for everyone until Cassandra's next turn.
+- **Eris and protected racers.** Hermes, Gatotkaca (if the swap would move him back) and racers on Barong's space stay where they are and are left out of the reversal. The reversal triggers no pass or landing abilities.
+- **Roro Jonggrang vs. Hermes.** Hermes can't be stopped, so she can't use her ability on him.
+- **Race end with Charon.** The race ends when two racers have finished, or when no unfinished racer is left. If only one racer finishes, nobody scores 2nd place.
+- **Barong vs. Nyi Roro Kidul's tide.** The aura wins: racers on Barong's space don't move back.
+- **Hermes vs. Kumbakarna.** Hermes is still placed ahead of Kumbakarna, because that isn't a stop or a move back, but he doesn't trip.
+- **Loki swapping with Gatotkaca or Hermes.** The swap would move them back, so it can't be chosen.
+- **Dracula flying to Kumbakarna.** He is placed just ahead of Kumbakarna and trips.
+- **What a corner is.** A corner is one space where the track turns, as marked on the board. Naga Basuki's effect covers every corner on the board, wherever he is. A move that goes through two corners still loses only 1. Movement caused by abilities or tiles isn't affected. Check the move at its full length first; if it would go through or onto a corner, it is then 1 shorter, even if the shorter move stops before the corner.
+- **Hanuman's leap.** It's a roll replacement, so it counts as his main move: he passes the racers between his space and the leader's, and landing abilities on that space fire as normal. He can't use it while he is the leader.
+- **Phaethon's flip.** He flips once for every corner his own move enters, so a move through two corners flips him twice. Starting on a corner and moving off it doesn't count. Being pushed, pulled or swapped onto a corner doesn't count either.
+- **Arjuna's range.** "Within 5 spaces ahead" means spaces 1 to 5 ahead of him, not his own space. If no racer is in range, he must roll. Range 5 is a starting value to tune in playtests.
+- **Atalanta vs. Morpheus.** When Atalanta rolls a 1, she doesn't move and still trips from Morpheus.
+- **Tiles and immunity.** Tiles belong to the board, so Hermes, Gatotkaca and Barong's aura don't protect against them.
