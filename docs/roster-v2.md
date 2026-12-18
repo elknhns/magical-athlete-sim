@@ -37,23 +37,23 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 6 | **Cyclops** | *Stomp.* After I move, every other racer on my space is knocked back 2. | own landing | implemented |
 | 7 | **Robin Hood** | *Rob the Rich.* When I pass the race leader, it moves back 1 and I move forward 1. | own pass | implemented |
 | 8 | **Pied Piper** | *Parade.* I move my roll +1 for every racer within 3 spaces behind me when my turn starts. | turn start | changes v1 |
-| 9 | **Headless Horseman** | *Spooky.* Any racer that ends its move on my space trips. | others' landing | implemented |
+| 9 | **Headless Horseman** | *Spooky.* Whenever another racer ends its move on my space, or I end my move on its space, it trips. | landing, mine and others' | changes v1 |
 | 10 | **Kraken** | *Tentacles.* When another racer ends its move exactly 1 space ahead of me, I drag it back onto my space. | others' landing | implemented |
 | 11 | **Leprechaun** | *Luck o' the Irish.* Once per turn, I may reroll, and I must keep the second roll. | decision, roll | implemented |
 | 12 | **Baba Yaga** | *Chicken-Leg Hut.* Whenever another racer rolls a 6, I move 2. | others' roll | implemented |
 | 13 | **Loki** | *Shapeshifter's Trick.* After I move, I may swap places with a racer on the space directly ahead of me. | decision, own landing | new |
 | 14 | **Echo** | *Repeat.* I never roll. Once per round, right after another racer rolls, I may move that number. If I haven't moved by my turn, I move the last roll. | decision, others' roll | new |
-| 15 | **Icarus** | *Too Close to the Sun.* I may roll 2d6 instead of 1d6. If the total is 10 or more, I fall and move back 4 instead. | decision, roll | new |
+| 15 | **Icarus** | *Too Close to the Sun.* I may roll 2 dice instead of 1. If they add up to 10 or more, I fall and move back 4 instead. | decision, roll | new |
 | 16 | **Cassandra** | *Curse of Disbelief.* At the start of my turn, I name another racer. Its ability does nothing until my next turn starts. | decision, turn start | new |
 | 17 | **Hermes** | *Winged Sandals.* Other racers' abilities can't stop me, trip me or move me back. | immunity | new |
-| 18 | **Pandora** | *The Box.* At the start of my turn, I may make another racer roll 1d6. On a 1 it trips; on a 6 I move 2. | decision, turn start | new |
+| 18 | **Pandora** | *The Box.* At the start of my turn, I may make another racer roll a die. On a 1 it trips; on a 6 I move 2. | decision, turn start | new |
 | 19 | **Achilles** | *Swift-Footed.* I move my roll +1. Whenever another racer ends its move on my space, I trip. | own move + others' landing | new |
 | 20 | **Atalanta** | *Golden Apples.* I move my roll +1. But if I roll a 1, a golden apple distracts me and I don't move. | own roll | new |
 | 21 | **Sphinx** | *Riddle.* Whenever another racer rolls the same number as the roll just before it, it doesn't move. | passive, others' roll | new |
 | 22 | **Morpheus** | *Sleep.* Whenever another racer rolls a 1, it moves 1, then trips. | passive, others' roll | new |
 | 23 | **Charon** | *Ferryman.* When I pass the racer alone in last place, it leaves the race and scores nothing. | own pass, elimination | new |
-| 24 | **Eris** | *Apple of Discord.* Once per race, at the start of my turn, I may turn the race upside down: all other racers reverse their order. The one furthest ahead swaps spaces with the one furthest behind, the second with the second-to-last, and so on. | decision, turn start, once per race | new |
-| 25 | **Phaethon** | *Sun Chariot.* I start the race Rising. Each time my own move enters a corner, whether I stop on it or go through it, I flip between Rising (I move my roll +2) and Falling (I move my roll −1, at least 1). | own move, board shape | new |
+| 24 | **Eris** | *Apple of Discord.* Once per race, at the start of my turn, I may flip the order of all other racers: first swaps with last, second with second-to-last, and so on. | decision, turn start, once per race | new |
+| 25 | **Phaethon** | *Sun Chariot.* Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip each time my move reaches a corner. | own move, board shape | new |
 | 26 | **Hanuman** | *Leap to Lanka.* Once per race, instead of rolling, I may leap straight to the race leader's space. | decision, roll replacement, once per race | new |
 
 ## Nusantara pack (27–38)
@@ -151,7 +151,8 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Dracula flying to Kumbakarna.** He is placed just ahead of Kumbakarna and trips.
 - **What a corner is.** A corner is one space where the track turns, as marked on the board. Naga Basuki's effect covers every corner on the board, wherever he is. A move that goes through two corners still loses only 1. Movement caused by abilities or tiles isn't affected. Check the move at its full length first; if it would go through or onto a corner, it is then 1 shorter, even if the shorter move stops before the corner.
 - **Hanuman's leap.** It's a roll replacement, so it counts as his main move: he passes the racers between his space and the leader's, and landing abilities on that space fire as normal. He can't use it while he is the leader.
-- **Phaethon's flip.** He flips once for every corner his own move enters, so a move through two corners flips him twice. Starting on a corner and moving off it doesn't count. Being pushed, pulled or swapped onto a corner doesn't count either.
+- **Phaethon's flip.** "Reaches" means his own move stops on a corner or goes through it. He flips once for every corner his own move enters, so a move through two corners flips him twice. Starting on a corner and moving off it doesn't count. Being pushed, pulled or swapped onto a corner doesn't count either.
 - **Arjuna's range.** "Within 5 spaces ahead" means spaces 1 to 5 ahead of him, not his own space. If no racer is in range, he must roll. Range 5 is a starting value to tune in playtests.
 - **Atalanta vs. Morpheus.** When Atalanta rolls a 1, she doesn't move and still trips from Morpheus.
+- **The Horseman's scare.** Any move counts, including moves caused by abilities or tiles. Every other racer on the shared space trips. It doesn't work on the start space or the finish spots. If he lands on Achilles, both rules trip Achilles, once.
 - **Tiles and immunity.** Tiles belong to the board, so Hermes, Gatotkaca and Barong's aura don't protect against them.
