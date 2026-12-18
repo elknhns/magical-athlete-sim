@@ -111,7 +111,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 
 | Component | Used by | How |
 |---|---|---|
-| **Trip marker** (shared) | Medusa, Headless Horseman, Pandora, Achilles, Morpheus, Kumbakarna, Kuntilanak, Arjuna, Mud tiles | Put it on a tripped racer; remove it when that racer's skipped turn ends. |
+| **Trip marker** (shared) | Medusa, Headless Horseman, Pandora, Achilles, Morpheus, Kumbakarna, Kuntilanak, Arjuna, Trip tiles | Put it on a tripped racer; remove it when that racer's skipped turn ends. |
 | **Flipped racer card** | Eris, Hanuman, Roro Jonggrang | Turn the card face down once the once-per-race ability is used. |
 | **Two-sided racer card** | Phaethon | Rising on one side, Falling on the other; flip it each time his own move enters a corner. |
 | **Curse token** | Cassandra | Put it on the named racer; take it back at the start of her next turn. |
@@ -133,7 +133,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 | Stopping a finish | Roro Jonggrang | An `OnWouldFinish` hook that runs before a racer is marked finished and can change where it ends up. |
 | Moving many racers at once | Eris | One ability move that places several racers in a single step, shown to clients as one event. |
 | Removing a racer from the race | Charon | An `Eliminated` racer status, a new end-of-race rule, and an event the clients can animate. |
-| Board zones in the rules | Phaethon, Naga Basuki | The server reads each space's zone from the board file. Boards become shared data; see [boards.md §5](boards.md#5-what-has-to-change). |
+| Board zones in the rules | Phaethon, Naga Basuki | The server reads each space's zone from the board file. Boards become shared data; see [boards.md §6](boards.md#6-what-has-to-change). |
 | Turning expansions on and off | Nusantara pack | Racers carry a `Pack` field. The room settings pick which packs go into the draft pool. |
 
 ## Rulings to settle

@@ -93,7 +93,7 @@ The big moments in the new roster need more choreography than one token walking:
 
 Tailwind 4 stays. The UI design canvas defines the tokens to add to `globals.css`:
 
-- **Colour:** ink, meadow, action purple, laurel gold, ember, track sand, corner sand, mist, plus the seat ring colours.
+- **Colour:** ink, meadow, action purple, laurel gold, ember, mist, the six track colours and the tile colours, plus the seat ring colours. Board lines use a single black.
 - **Type:** Lilita One for display and numbers, Nunito for body.
 - **Shape:** thick ink outlines, hard drop shadows, 44 px minimum touch targets.
 

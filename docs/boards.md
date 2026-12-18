@@ -4,7 +4,7 @@ Status: **draft**, not implemented. Today the game has one board: a 30-space U w
 
 Companion to [roster-v2.md](roster-v2.md), whose board-shape racers (Phaethon, Naga Basuki) must work on every board here.
 
-Every board must also work as a **printed board** in a possible physical edition. Section 6 lists what that means.
+Every board must also work as a **printed board** in a possible physical edition. Section 7 lists what that means.
 
 ## 1. What a board is
 
@@ -21,10 +21,11 @@ Rules for every board:
 
 1. The track is one path from start to finish. No loops and no laps, so "ahead", "behind" and "passing" keep their current meaning.
 2. **Square spaces and 90° corners.** The track is a chain of square spaces. Where it turns, it turns 90° on a single corner space. Square spaces use the board's area better than curves, print cleanly and fit tiles that fill a whole space. Every board has at least **2 corners**, so corner racers always have something to work with.
-3. **Every space has a zone**: `straight` or `corner`. Corner spaces are drawn in a darker colour, so players can see them at a glance.
+3. **Every space has a zone**: `straight` or `corner`. A corner space is rounded on the outside of the turn, so players can see it at a glance.
 4. **The start is one long space** at the beginning of the track, part of the track's own shape. All racers stand on it together, overlapping like physical figures would, so it only needs to be long, not divided into lanes. It takes the room of the first spaces, so a board has slightly fewer playable spaces than its outline could hold.
 5. **The finish has two spots** after the last space: **2nd** first, then **1st** at the very end. They don't have to be square.
 6. No tile on the start or the finish.
+7. **Tiles sit only on spaces numbered by 5** (5, 10, 15…). A board can leave any of those plain, but never puts a tile elsewhere. Players count the distance to a tile in fives, and every printed number marks a place a tile could be.
 
 ## 2. Tiles
 
@@ -33,9 +34,9 @@ Rules for every board:
 | Tile | Effect |
 |---|---|
 | **Laurel** | A racer that moves onto a laurel scores +1 point for its player. Staying on it, for example by moving 0, doesn't score again. |
-| **Tailwind n** | A racer that ends a move here moves forward n (1–3). |
-| **Pitfall n** | A racer that ends a move here moves back n (1–3). |
-| **Mud** | A racer that ends a move here trips. |
+| **Tailwind +n** | A racer that ends a move here moves forward n (1–3). |
+| **Pitfall −n** | A racer that ends a move here moves back n (1–3). |
+| **Trip** | A racer that ends a move here trips. |
 
 How tiles resolve:
 
@@ -47,18 +48,47 @@ How tiles resolve:
 
 Ideas for later, all permanent: a portal linking two spaces, a reroll space, a fork where the track splits.
 
-## 3. Board catalogue (first set)
+## 3. How a board looks
+
+The same drawing serves the screen and the print. The UI design canvas shows it on Serpent Path.
+
+**Track**
+
+- Plain spaces cycle through six saturated colours: pink, green, blue, yellow, purple, orange. Neighbouring spaces never share a colour.
+- A plain space numbered by 5 shows its number, white with a black outline.
+- A corner space is rounded on the outside of the turn, with a radius of about 40% of a space. The inside stays square.
+- Every line inside the track is black and the same width (2 px on screen). A thicker black outline, about 6 px, runs round the outside of the whole track, the start and the finish included.
+- No black text. Text is coloured (white, purple, red) with a black outline as wide as the other lines.
+
+**Start and finish**
+
+- **Start**: one long white space, rounded at the open end, with START in purple.
+- **2nd**: a grey space with the checkered finish line on its edge and a silver medal on a ribbon, marked 2.
+- **1st**: a gold space at the very end, rounded at the open end, with a gold trophy marked 1.
+
+**Tiles**
+
+A tile's art fills its whole space and is cropped by the space's edges. The black border is drawn on top, so it stays the same width everywhere.
+
+| Tile | Art |
+|---|---|
+| **Tailwind +n** | A wide green arrow on light green. Its tail is cut off by the back edge, and its tip and both barbs touch the other three edges. It points the way the track runs, so it turns with the track. "+n" in white sits on the arrow. |
+| **Pitfall −n** | The same arrow in red on light red, pointing back down the track, with "−n". |
+| **Laurel** | Three stacked stars (red, orange, yellow) on blue, zoomed in until the "1" fits in the smallest star. The two outer stars are cropped by the space. |
+| **Trip** | A yellow comic burst on orange, larger than the space and cropped by it, tilted 30° counter-clockwise. A big red "TRIP!" may break out of the burst. |
+
+## 4. Board catalogue (first set)
 
 | Board | Shape | Length | Corners | Tiles | Character |
 |---|---|---|---|---|---|
 | **Meadow Run** | U | 30 | 2 | none | The current board. Plain, for learning the racers. |
-| **Serpent Path** | S, three legs | 33 | 4 | Tailwinds on the straights, mud on corners, 2 laurels | More corners, so corner racers shine. |
+| **Serpent Path** | S, three legs | 33 | 4 | Tailwind +2 on 5 and +3 on 30, pitfall −2 on 15, laurel on 20, trip on the corner at 25 | More corners, so corner racers shine. |
 | **Crossroads** | Path that crosses over itself once | 32 | 3 | Pitfalls near the crossing, 1 laurel | Tight racing around the crossing, where the pitfalls are. |
-| **Sungai** (Nusantara) | River that zigzags | 36 | 6 | Rapids (tailwind), whirlpools (pitfall), mud banks, 3 laurels | Busy and swingy. The home board for the Nusantara pack. |
+| **Sungai** (Nusantara) | River that zigzags | 36 | 6 | Rapids (tailwind), whirlpools (pitfall), trip tiles, 3 laurels | Busy and swingy. The home board for the Nusantara pack. |
 
 In a physical edition, two boards share one double-sided printed board.
 
-## 4. Choosing boards
+## 5. Choosing boards
 
 A room setting the host picks in the lobby:
 
@@ -68,7 +98,7 @@ A room setting the host picks in the lobby:
 
 The board for the next race is shown before the secret pick, so players can choose racers that suit it.
 
-## 5. What has to change
+## 6. What has to change
 
 | Area | Change |
 |---|---|
@@ -77,9 +107,9 @@ The board for the next race is shown before the secret pick, so players can choo
 | Server | Race state holds the board id. Tile resolution joins the turn flow after landing abilities. |
 | Scoring | Laurel points are added to the match total and shown on the scoreboard. Tie-break rules in PLAN.md stay as they are. |
 | Protocol | The projected view carries the board id. Tiles never change, so there is no tile state to send. |
-| Tests | Every board file is checked: one continuous path, at least 2 corners, every space has a zone, no tile on the start or the finish. Plus golden replays on each board. |
+| Tests | Every board file is checked: one continuous path, at least 2 corners, every space has a zone, tiles only on multiples of 5, no tile on the start or the finish. Plus golden replays on each board. |
 
-## 6. Physical edition
+## 7. Physical edition
 
 The digital game comes first, but nothing in it should stop a printed version. Rules that keep that door open:
 
@@ -89,7 +119,7 @@ The digital game comes first, but nothing in it should stop a printed version. R
 4. **Resolution order must be learnable without a screen.** The order "active racer first, then turn order; landing abilities, then the tile" goes on a player aid card.
 5. **Keep the component list short.** Shared tokens are preferred over racer-specific ones. [roster-v2.md](roster-v2.md#physical-components) lists what each racer needs.
 
-## 7. Effect on the roster
+## 8. Effect on the roster
 
 - The board-shape racers in roster-v2.md are written in terms of corners and straights, so they work on any board that follows the rules above.
 - Minotaur and Timun Mas stay dropped: they placed tiles during the race, and tiles are now permanent prints. Racers that use the printed tiles in their own way are still possible, for example one that is never affected by tiles, or one that triggers a tile's effect twice.
