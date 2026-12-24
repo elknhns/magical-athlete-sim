@@ -56,6 +56,7 @@ cd web && pnpm lint && pnpm typecheck && pnpm build
 | `web/src/app` | Next.js pages: `/` and `/room?code=ABCD` (static export) |
 | `web/src/lib` | API client, WebSocket hook with auto-reconnect, event playback for animation, board geometry, guest seat storage |
 | `web/scripts/board-art.ts` | Draws the board art into `web/public/board/` (`pnpm board-art`); rerun after changing `web/src/lib/board.ts` or the track length |
+| `web/public/racers`, `web/src/lib/racerArt.ts` | Racer pictures, faces and card frame, exported from [`art/cards`](art/cards/README.md) by `web.py` |
 
 ## Server settings
 

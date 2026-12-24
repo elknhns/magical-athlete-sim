@@ -1,9 +1,10 @@
 import type { RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import { Card } from "../ui";
+import { RacerCard } from "./RacerCard";
 
 /** Your drafted racers: who's racing now, who's raced, who's still to come. */
-export function YourRacers({ room, l }: { room: RoomView; l: Lookup }) {
+export function YourRacers({ room, l, onCard }: { room: RoomView; l: Lookup; onCard: (racerId: string) => void }) {
   const match = room.match!;
   const me = match.players.find((p) => p.id === room.youId);
   if (!me) return null;
@@ -16,22 +17,14 @@ export function YourRacers({ room, l }: { room: RoomView; l: Lookup }) {
           const r = l.racer(id);
           const status = id === racingNow ? "now" : me.used.includes(id) ? "done" : "later";
           return (
-            <li
-              key={id}
-              className={`flex gap-3 rounded-xl border px-3 py-2 ${
-                status === "now" ? "border-accent bg-accent/10" : "border-line"
-              } ${status === "done" ? "opacity-50" : ""}`}
-            >
-              <span className="text-2xl">{r.emoji}</span>
-              <div className="flex-1">
-                <p className="font-semibold">
-                  {r.name}{" "}
-                  <span className="text-xs font-normal text-muted">
-                    {status === "now" ? "racing now" : status === "done" ? "already raced" : "still to race"}
-                  </span>
-                </p>
-                <p className="text-xs text-muted">{r.ability}</p>
-              </div>
+            <li key={id}>
+              <RacerCard
+                racer={r}
+                onClick={() => onCard(id)}
+                highlighted={status === "now"}
+                dimmed={status === "done"}
+                note={status === "now" ? "racing now" : status === "done" ? "already raced" : "still to race"}
+              />
             </li>
           );
         })}

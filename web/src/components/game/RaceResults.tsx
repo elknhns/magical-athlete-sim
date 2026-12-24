@@ -2,6 +2,7 @@ import type { ClientMessage, RoomView } from "@/lib/protocol";
 import { ordinal, type Lookup } from "@/lib/names";
 import type { Timer } from "@/lib/useRoom";
 import { Button, Card, TimerBar } from "../ui";
+import { RacerFace } from "./RacerFace";
 
 export function RaceResults({
   room,
@@ -31,10 +32,10 @@ export function RaceResults({
           return (
             <li key={p.racerId} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
               <span className="w-9 font-display text-lg">{p.place ? ordinal(p.place) : "—"}</span>
-              <span className="text-xl">{r.emoji}</span>
+              <RacerFace racer={r} className="h-10 w-10 shrink-0 rounded-lg border-2 border-[#141414] text-xl" />
               <span className="flex-1">
-                <span className="font-semibold">{r.name}</span>{" "}
-                <span className="text-sm text-muted">{l.player(p.playerId)}</span>
+                <span className="block font-semibold">{r.name}</span>
+                <span className="block text-sm text-muted">{l.player(p.playerId)}</span>
               </span>
               <span className={`font-display text-lg ${p.points ? "text-gold" : "text-muted"}`}>+{p.points}</span>
             </li>

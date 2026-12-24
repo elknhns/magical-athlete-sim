@@ -1,21 +1,23 @@
-import type { ClientMessage, RoomView } from "@/lib/protocol";
+import type { RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import type { Timer } from "@/lib/useRoom";
 import { Card, TimerBar } from "../ui";
+import { PlayingCard } from "./PlayingCard";
 import { RacerCard } from "./RacerCard";
+import { RacerTag } from "./RacerFace";
 
 export function SecretPick({
   room,
   l,
   secondsLeft,
   timer,
-  send,
+  onCard,
 }: {
   room: RoomView;
   l: Lookup;
   secondsLeft: number | null;
   timer: Timer | null;
-  send: (m: ClientMessage) => void;
+  onCard: (racerId: string) => void;
 }) {
   const match = room.match!;
   const picked = new Set(match.picked ?? []);
@@ -54,7 +56,9 @@ export function SecretPick({
         {locked ? (
           <>
             <h3 className="font-display text-xl">Locked in 🤫</h3>
-            <RacerCard racer={l.racer(locked)} selected />
+            <div className="mx-auto w-full max-w-[260px]">
+              <PlayingCard racer={l.racer(locked)} />
+            </div>
             <p className="text-sm text-muted">
               Waiting for {waitingFor.map((p) => l.player(p.id)).join(", ")}…
               {secondsLeft !== null && ` The server picks for them in ${secondsLeft}s.`}
@@ -65,7 +69,7 @@ export function SecretPick({
             <h3 className="font-display text-xl">Choose your racer</h3>
             <div className="grid gap-2 sm:grid-cols-2">
               {available.map((id) => (
-                <RacerCard key={id} racer={l.racer(id)} onClick={() => send({ type: "secretPick", racerId: id })} />
+                <RacerCard key={id} racer={l.racer(id)} onClick={() => onCard(id)} />
               ))}
             </div>
             {secondsLeft !== null && (
@@ -81,12 +85,11 @@ export function SecretPick({
           {match.players
             .filter((p) => p.id !== room.youId)
             .map((p) => (
-              <li key={p.id}>
-                <span className="font-semibold">{l.player(p.id)}:</span>{" "}
+              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-semibold">{l.player(p.id)}:</span>
                 {p.racers
                   .filter((id) => !p.used.includes(id))
-                  .map((id) => `${l.racer(id).emoji} ${l.racer(id).name}`)
-                  .join(", ")}
+                  .map((id) => <RacerTag key={id} racer={l.racer(id)} />)}
               </li>
             ))}
         </ul>

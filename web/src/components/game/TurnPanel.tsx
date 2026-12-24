@@ -2,6 +2,7 @@ import type { ClientMessage, Decision, GameEvent, RoomView } from "@/lib/protoco
 import { dieFace, type Lookup } from "@/lib/names";
 import type { Logged, Timer } from "@/lib/useRoom";
 import { Button, Card, TimerBar } from "../ui";
+import { RacerFace, RacerTag } from "./RacerFace";
 
 type Rolled = Extract<GameEvent, { type: "rolled" }>;
 
@@ -54,13 +55,13 @@ export function TurnPanel({
         ) : yourTurn ? (
           <>
             <p className="font-semibold">
-              Your turn — {racer?.emoji} {racer?.name}
+              Your turn — {racer && <RacerTag racer={racer} />}
             </p>
             {match.activeRacerId === "piper" && (
-              <p className="text-sm text-muted">🐀 No racer is 1–3 spaces behind you, so there’s no one to lure this turn.</p>
+              <p className="text-sm text-muted">No racer is 1–3 spaces behind you, so there’s no one to lure this turn.</p>
             )}
             <Button onClick={() => send({ type: "roll" })} className="py-3 text-lg">
-              {match.activeRacerId === "tortoise" ? "Plod forward 🐢" : "Roll the die 🎲"}
+              {match.activeRacerId === "tortoise" ? "Plod forward" : "Roll the die 🎲"}
             </Button>
           </>
         ) : (
@@ -70,7 +71,7 @@ export function TurnPanel({
             {racer && (
               <>
                 {" "}
-                {decision ? "decides" : "with"} {racer.emoji} {racer.name}
+                {decision ? "decides with" : "with"} <RacerTag racer={racer} />
               </>
             )}
             …
@@ -97,13 +98,14 @@ function Prompt({ decision: d, l, send }: { decision: Decision; l: Lookup; send:
     case "lure":
       return (
         <>
-          <p className="font-semibold">🐀 Lure a racer onto your space?</p>
+          <p className="font-semibold">Lure a racer onto your space?</p>
           <div className="flex flex-wrap gap-2">
             {(d.targets ?? []).map((id) => {
               const t = l.racer(id);
               return (
                 <Button key={id} onClick={() => send({ type: "decide", use: true, racerId: id })}>
-                  {t.emoji} {t.name}
+                  <RacerFace racer={t} className="h-7 w-7 rounded-md border-2 border-[#141414]" />
+                  {t.name}
                 </Button>
               );
             })}
@@ -114,7 +116,7 @@ function Prompt({ decision: d, l, send }: { decision: Decision; l: Lookup; send:
     case "reroll":
       return (
         <>
-          <p className="font-semibold">🍀 You rolled {d.roll}. Reroll? You must keep the second roll.</p>
+          <p className="font-semibold">You rolled {d.roll}. Reroll? You must keep the second roll.</p>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => send({ type: "decide", use: true })}>Reroll 🎲</Button>
             {decline(`Keep the ${d.roll}`)}
@@ -124,7 +126,7 @@ function Prompt({ decision: d, l, send }: { decision: Decision; l: Lookup; send:
     case "double":
       return (
         <>
-          <p className="font-semibold">🐒 You rolled {d.roll}. Somersault to move {(d.roll ?? 0) * 2}? Once per race.</p>
+          <p className="font-semibold">You rolled {d.roll}. Somersault to move {(d.roll ?? 0) * 2}? Once per race.</p>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => send({ type: "decide", use: true })}>Move {(d.roll ?? 0) * 2} ☁️</Button>
             {decline(`Save it, move ${d.roll}`)}

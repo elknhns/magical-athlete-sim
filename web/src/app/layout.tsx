@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
-import { Lilita_One, Nunito } from "next/font/google";
+import { Grandstander, Lilita_One, Nunito, Titan_One } from "next/font/google";
 import "./globals.css";
 
 const display = Lilita_One({ variable: "--font-display", subsets: ["latin"], weight: "400" });
 const body = Nunito({ variable: "--font-body", subsets: ["latin"] });
+// The lettering on the racer cards and avatars.
+const title = Titan_One({ variable: "--font-title", subsets: ["latin"], weight: "400" });
+const card = Grandstander({ variable: "--font-card", subsets: ["latin"], weight: "800" });
 
 export const metadata: Metadata = {
   title: "Myth Marathon",
@@ -12,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${title.variable} ${card.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

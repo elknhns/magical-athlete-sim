@@ -1,21 +1,22 @@
-import type { ClientMessage, RoomView } from "@/lib/protocol";
+import type { RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import type { Timer } from "@/lib/useRoom";
 import { Card, TimerBar } from "../ui";
 import { RacerCard } from "./RacerCard";
+import { RacerFace, RacerTag } from "./RacerFace";
 
 export function DraftBoard({
   room,
   l,
   secondsLeft,
   timer,
-  send,
+  onCard,
 }: {
   room: RoomView;
   l: Lookup;
   secondsLeft: number | null;
   timer: Timer | null;
-  send: (m: ClientMessage) => void;
+  onCard: (racerId: string) => void;
 }) {
   const match = room.match!;
   const draft = match.draft!;
@@ -43,7 +44,7 @@ export function DraftBoard({
           </span>
         </div>
         <p className={yourTurn ? "font-semibold text-accent" : ""} aria-live="polite">
-          {yourTurn ? "Your pick! Choose a racer below." : <>Waiting for <b>{l.player(draft.drafterId)}</b> to pick…</>}
+          {yourTurn ? "Your pick! Tap a racer to see its card, then draft it." : <>Waiting for <b>{l.player(draft.drafterId)}</b> to pick…</>}
         </p>
         <TimerBar timer={timer} secondsLeft={secondsLeft} label={yourTurn ? "Auto-pick in" : "Time left:"} urgent={yourTurn && secondsLeft !== null && secondsLeft <= 10} />
 
@@ -65,7 +66,7 @@ export function DraftBoard({
                           : "border-line"
                     }`}
                   >
-                    {p.racerId && <span>{l.racer(p.racerId).emoji}</span>}
+                    {p.racerId && <RacerFace racer={l.racer(p.racerId)} className="-ml-1 h-5 w-5 rounded-md border-[1.5px] border-[#141414]" />}
                     {l.player(p.playerId)}
                   </span>
                 ))}
@@ -79,12 +80,7 @@ export function DraftBoard({
         <h3 className="font-display text-xl">Available racers</h3>
         <div className="grid gap-2 sm:grid-cols-2">
           {draft.pool.map((id) => (
-            <RacerCard
-              key={id}
-              racer={l.racer(id)}
-              disabled={!yourTurn}
-              onClick={() => send({ type: "draftPick", racerId: id })}
-            />
+            <RacerCard key={id} racer={l.racer(id)} onClick={() => onCard(id)} />
           ))}
         </div>
       </Card>
@@ -95,11 +91,11 @@ export function DraftBoard({
           {match.players.map((p) => (
             <li key={p.id} className="rounded-xl border border-line px-3 py-2">
               <p className={`font-semibold ${p.id === room.youId ? "text-accent" : ""}`}>{l.player(p.id)}</p>
-              <p className="text-sm">
+              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm">
                 {p.racers.length === 0 ? (
                   <span className="text-muted">No racers yet</span>
                 ) : (
-                  p.racers.map((id) => `${l.racer(id).emoji} ${l.racer(id).name}`).join(", ")
+                  p.racers.map((id) => <RacerTag key={id} racer={l.racer(id)} />)
                 )}
               </p>
             </li>

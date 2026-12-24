@@ -1,6 +1,7 @@
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import { ordinal, type Lookup } from "@/lib/names";
 import { Button, Card } from "../ui";
+import { RacerFace } from "./RacerFace";
 
 export function FinalStandings({
   room,
@@ -63,13 +64,15 @@ export function FinalStandings({
         <h3 className="font-display text-xl">Race by race</h3>
         <ul className="flex flex-col gap-1 text-sm">
           {match.results.map((res) => (
-            <li key={res.number} className="flex flex-wrap gap-x-3">
+            <li key={res.number} className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-semibold">Race {res.number}:</span>
               {res.placings
                 .filter((p) => p.place > 0)
                 .map((p) => (
-                  <span key={p.racerId}>
-                    {ordinal(p.place)} {l.racer(p.racerId).emoji} {l.player(p.playerId)}
+                  <span key={p.racerId} className="flex items-center gap-1" title={l.racer(p.racerId).name}>
+                    {ordinal(p.place)}
+                    <RacerFace racer={l.racer(p.racerId)} className="h-6 w-6 rounded-md border-[1.5px] border-[#141414]" />
+                    <span className="sr-only">{l.racer(p.racerId).name}</span> {l.player(p.playerId)}
                   </span>
                 ))}
             </li>
