@@ -1,0 +1,132 @@
+{
+ "01-medusa": {
+  "hz": 899,
+  "top": 108,
+  "bot": 1082
+ },
+ "02-sun-wukong": {
+  "hz": 1016,
+  "top": 105,
+  "bot": 1017
+ },
+ "03-count-dracula": {
+  "hz": 1018,
+  "top": 94,
+  "bot": 1022
+ },
+ "04-the-hare": {
+  "hz": 926,
+  "top": 32,
+  "bot": 1163
+ },
+ "05-the-tortoise": {
+  "hz": 816,
+  "top": 279,
+  "bot": 1118
+ },
+ "06-cyclops": {
+  "hz": 946,
+  "top": 106,
+  "bot": 1074
+ },
+ "07-robin-hood": {
+  "hz": 921,
+  "top": 116,
+  "bot": 1083
+ },
+ "08-pied-piper": {
+  "hz": 978,
+  "top": 63,
+  "bot": 1131
+ },
+ "09-headless-horseman": {
+  "hz": 774,
+  "top": 170,
+  "bot": 1056
+ },
+ "10-kraken": {
+  "hz": 785,
+  "top": 161,
+  "bot": 1105
+ },
+ "11-leprechaun": {
+  "hz": 1023,
+  "top": 77,
+  "bot": 1027
+ },
+ "12-baba-yaga": {
+  "hz": 986,
+  "top": 41,
+  "bot": 1107
+ },
+ "13-loki": {
+  "hz": 867,
+  "top": 113,
+  "bot": 1076
+ },
+ "14-echo": {
+  "hz": 941,
+  "top": 114,
+  "bot": 1099
+ },
+ "15-icarus": {
+  "hz": 1014,
+  "top": 107,
+  "bot": 1015
+ },
+ "16-cassandra": {
+  "hz": 883,
+  "top": 96,
+  "bot": 1049
+ },
+ "17-hermes": {
+  "hz": 997,
+  "top": 147,
+  "bot": 1001
+ },
+ "18-pandora": {
+  "hz": 936,
+  "top": 195,
+  "bot": 968
+ },
+ "19-achilles": {
+  "hz": 904,
+  "top": 45,
+  "bot": 1100
+ },
+ "20-atalanta": {
+  "hz": 848,
+  "top": 125,
+  "bot": 1051
+ },
+ "21-sphinx": {
+  "hz": 797,
+  "top": 213,
+  "bot": 999
+ },
+ "22-morpheus": {
+  "hz": 881,
+  "top": 171,
+  "bot": 1044
+ },
+ "23-charon": {
+  "hz": 852,
+  "top": 132,
+  "bot": 1015
+ },
+ "24-eris": {
+  "hz": 793,
+  "top": 102,
+  "bot": 1073
+ },
+ "25-phaethon": {
+  "hz": 1054,
+  "top": 147,
+  "bot": 1056
+ },
+ "26-hanuman": {
+  "hz": 1019,
+  "top": 106,
+  "bot": 1021
+ }
+}

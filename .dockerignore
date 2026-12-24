@@ -8,3 +8,4 @@ web/tsconfig.tsbuildinfo
 server/server
 **/.DS_Store
 fly.toml
+art
