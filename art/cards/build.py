@@ -1,17 +1,16 @@
-"""Build the base set cards as one HTML page.
+"""Build the cards of each set as one HTML page.
 
-    python3 build.py            # out/cards.html, self-contained: open it in a browser
-    python3 build.py --canvas   # out/CardsArt.dc.html, the artboard for the design canvas
+    python3 build.py            # out/cards.html and out/cards-nusantara.html, self-contained: open them in a browser
+    python3 build.py --canvas   # out/CardsArt.dc.html and out/CardsNusantara.dc.html, artboards for the design canvas
 """
 import base64,html,json,math,pathlib,sys
-from racers import RACERS,slug
+from racers import RACERS,NUSANTARA,slug
 
 HERE=pathlib.Path(__file__).parent
 b64=lambda p: base64.b64encode(p.read_bytes()).decode()
 LAYOUT=json.loads((HERE/"illustrations/layout.json").read_text())   # where each figure sits in its image
 
 K="#141414"; OUT,YEL="#12a08f","#ffd23f"
-SET=26                                       # cards in this set, printed as n/SET
 W,H=280,391; EDGE,BAND,L=3.5,2.5,1.7          # L = outline width of the art at card size
 X0=EDGE+BAND+L+BAND; X1=W-X0; Y0=X0; Y1=H-X0 # both holes in the red frame
 F=293; O=31; R=O-X0; r=0                             # top of the ability box, its radius, the fork radius
@@ -23,6 +22,12 @@ def laurel():                                # set symbol: open wreath, drawn on
             t=math.radians(a); x=12+side*8.2*math.cos(t); y=12.5+8.2*math.sin(t)
             o+=f'<path d="M0 -5.6Q4 -.5 0 4Q-4 -.5 0 -5.6Z" transform="translate({x:.1f} {y:.1f}) rotate({side*(a+26)})"/>'
     return f'<svg class="set" viewBox="-1 0 26 24" width="14" height="13" fill="currentColor" role="img" aria-label="Base set">{o}</svg>'
+def kawung():                                # set symbol of the Nusantara pack: one batik kawung flower
+    o="".join(f'<path d="M12 11C7.6 8.6 7.2 3 12 .6C16.8 3 16.4 8.6 12 11Z" transform="rotate({a} 12 12)"/>' for a in (45,135,225,315))
+    return f'<svg class="set" viewBox="1 1 22 22" width="13" height="13" fill="currentColor" role="img" aria-label="Nusantara pack">{o}</svg>'
+# racers, title, set symbol, page file, artboard file, preview height
+SETS=[(RACERS,"Base set, 26 cards",laurel,"cards.html","CardsArt.dc.html",2210),
+      (NUSANTARA,"Nusantara pack, 12 cards",kawung,"cards-nusantara.html","CardsNusantara.dc.html",966)]
 def rr(x,y,w,h,q): return f'M{x+q} {y}H{x+w-q}A{q} {q} 0 0 1 {x+w} {y+q}V{y+h-q}A{q} {q} 0 0 1 {x+w-q} {y+h}H{x+q}A{q} {q} 0 0 1 {x} {y+h-q}V{y+q}A{q} {q} 0 0 1 {x+q} {y}Z'
 def art_hole():
     B=R+BAND; dx=R-r; dy=math.sqrt((B+r)**2-dx**2); by=F+R; cy=by-dy; k=B/(B+r)
@@ -51,8 +56,9 @@ CSS=FACE+f'''body{{margin:0}}
 .set{{flex:none;color:{YEL};display:block}}'''
 def place(m):                                # fit the figure between the name and the ability box
     T,B=m["top"],max(m["bot"],m["hz"]+105); k=min(250/1024,242/(B-T)); return k,max(294-1280*k,45+(243-(B-T)*k)/2-T*k)
-CSS+="".join(f"\n.k{n} .fx{{color:{t}}}.k{n} .an{{background:{i};color:{a}}}.k{n} .no{{background:{o}}}.k{n} .set{{color:{i}}}" for n,_,_,_,_,_,o,_,i,t in RACERS for a in ["#b3124e" if n==1 else t])
-def card(r_):
+def colours(racers): return "".join(f"\n.k{n} .fx{{color:{t}}}.k{n} .an{{background:{i};color:{a}}}.k{n} .no{{background:{o}}}.k{n} .set{{color:{i}}}" for n,_,_,_,_,_,o,_,i,t in racers for a in ["#b3124e" if n==1 else t])
+def card(r_,racers,symbol):
+    no,of=r_[0]-racers[0][0]+1,len(racers)       # printed as no/of
     n,name,ab,text,SKY,_,OUT,INN,YEL,_=r_; key=slug(n,name); alt=f'{name} in a silly race scene'; k,ty=place(LAYOUT[key]); b=b64(HERE/'illustrations'/f'{key}.jpg'); a=art_hole(); fx=rr(X0,F,X1-X0,Y1-F,R); e=EDGE; m=e+BAND; q=m+L
     return f'''<article class="c k{n}" aria-label="{html.escape(name)}">
 <svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{alt}">
@@ -62,14 +68,14 @@ def card(r_):
 <path d="{fx}" fill="#fffdf2"/>{rings(a,f"a{n}",YEL)}{rings(fx,f"f{n}",YEL)}
 </svg>
 <h3{' class="long"' if len(name)>14 else ''}>{html.escape(name)}</h3>
-<div class="fx"><p{' class="sm"' if len(text)>110 else ''}>{html.escape(text)}</p><div class="an{' lg' if len(ab)>16 else ''}">{html.escape(ab)}</div><div class="no" aria-label="Card {n} of {SET}">{laurel()}<span>{n}/{SET}</span></div></div>
+<div class="fx"><p{' class="sm"' if len(text)>110 else ''}>{html.escape(text)}</p><div class="an{' lg' if len(ab)>16 else ''}">{html.escape(ab)}</div><div class="no" aria-label="Card {no} of {of}">{symbol()}<span>{no}/{of}</span></div></div>
 </article>'''
 
 PAGE='''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Myth Marathon: Base set, 26 cards</title>
+<title>Myth Marathon: @@TITLE@@</title>
 <style>
 @@CSS@@
 </style>
@@ -77,7 +83,7 @@ PAGE='''<!doctype html>
 <body>
 <div style="width:1880px;box-sizing:border-box;background:#8fd16a;font-family:'MM Body',sans-serif;color:#2b1a3f;padding:40px;display:flex;flex-direction:column;gap:28px">
   <header style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap">
-    <h2 style="margin:0;font:400 38px 'MM Title',sans-serif;color:#fff;-webkit-text-stroke:7px #141414;paint-order:stroke fill">Base set, 26 cards</h2>
+    <h2 style="margin:0;font:400 38px 'MM Title',sans-serif;color:#fff;-webkit-text-stroke:7px #141414;paint-order:stroke fill">@@TITLE@@</h2>
     <p style="margin:0;font-size:15px;font-weight:800;max-width:720px">Every racer has its own colour scheme: sky, ground, frame, ability tab and text.</p>
   </header>
   <div style="display:flex;gap:24px;justify-content:center;flex-wrap:wrap">
@@ -91,7 +97,7 @@ CANVAS='''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Myth Marathon: Base set, 26 cards</title>
+<title>Myth Marathon: @@TITLE@@</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -103,7 +109,7 @@ CANVAS='''<!doctype html>
 </helmet>
 <div style="width:1880px;box-sizing:border-box;background:#8fd16a;font-family:'MM Body',sans-serif;color:#2b1a3f;padding:40px;display:flex;flex-direction:column;gap:28px">
   <header style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap">
-    <h2 style="margin:0;font:400 38px 'MM Title',sans-serif;color:#fff;-webkit-text-stroke:7px #141414;paint-order:stroke fill">Base set, 26 cards</h2>
+    <h2 style="margin:0;font:400 38px 'MM Title',sans-serif;color:#fff;-webkit-text-stroke:7px #141414;paint-order:stroke fill">@@TITLE@@</h2>
     <p style="margin:0;font-size:15px;font-weight:800;max-width:720px">Every racer has its own colour scheme: sky, ground, frame, ability tab and text.</p>
   </header>
   <div style="display:flex;gap:24px;justify-content:center;flex-wrap:wrap">
@@ -111,7 +117,7 @@ CANVAS='''<!doctype html>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1880,"height":2210}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1880,"height":@@HEIGHT@@}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
@@ -125,7 +131,9 @@ CANVAS_FONTS=("/_blob/656798736180809100ce99b3cbaeb780","/_blob/586bd35076ba3269
 if __name__=="__main__":
     canvas="--canvas" in sys.argv[1:]
     title,body=CANVAS_FONTS if canvas else ["data:font/ttf;base64,"+b64(HERE/"fonts"/f) for f in ("TitanOne.ttf","Grandstander.ttf")]
-    css=CSS.replace("TITLE_FONT",title).replace("BODY_FONT",body)
-    out=HERE/"out"/("CardsArt.dc.html" if canvas else "cards.html"); out.parent.mkdir(exist_ok=True)
-    out.write_text((CANVAS if canvas else PAGE).replace("@@CSS@@",css).replace("@@CARDS@@","\n".join(map(card,RACERS))))
-    print(out)
+    for racers,name,symbol,page,board,height in SETS:
+        css=(CSS+colours(racers)).replace("TITLE_FONT",title).replace("BODY_FONT",body)
+        out=HERE/"out"/(board if canvas else page); out.parent.mkdir(exist_ok=True)
+        t=(CANVAS if canvas else PAGE).replace("@@TITLE@@",name).replace("@@HEIGHT@@",str(height)).replace("@@CSS@@",css)
+        out.write_text(t.replace("@@CARDS@@","\n".join(card(r,racers,symbol) for r in racers)))
+        print(out)

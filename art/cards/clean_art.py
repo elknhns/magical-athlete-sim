@@ -9,7 +9,7 @@ image is new or changed, copy the numbers it writes to <name>.json into
 illustrations/layout.json.
 """
 import json,math,pathlib,struct,subprocess,sys,tempfile,zlib
-from racers import RACERS,slug
+from racers import ALL,slug
 import eyes,fixes
 
 HERE=pathlib.Path(__file__).parent
@@ -40,7 +40,7 @@ def load(p):
         o=bytearray(b'\xff'*(w*h*4)); o[0::4]=px[0::3]; o[1::4]=px[1::3]; o[2::4]=px[2::3]; px=bytes(o)
     return w,h,px
 
-n=int(sys.argv[1]); racer=RACERS[n-1]; name=slug(n,racer[1])
+n=int(sys.argv[1]); racer=ALL[n-1]; name=slug(n,racer[1])
 w,h,px=load(HERE/"originals"/f"{name}.png"); N=w*h; P=[px[i:i+4] for i in range(0,N*4,4)]
 if n==14: P=[b'\0\0\0\0']*(200*w)+P[:N-200*w]     # Echo's image is only the scene, drawn too high; she is added below
 hx=lambda s: bytes.fromhex(s); SKY,GR=hx(racer[4][1:]),hx(racer[5][1:]); T=b'\0\0\0\0'
@@ -81,7 +81,7 @@ def flood(seed,ok,only=None):
         for j in (i-1 if x else -1,i+1 if x<w-1 else -1,i-w,i+w):
             if 0<=j<N and not seen[j] and not ink[j] and ok(j//w) and (only is None or only[j]): seen[j]=1; st.append(j)
     return seen
-skybox,keep=fixes.SKY.get(n,()),fixes.KEEP.get(n,())
+skybox,keep=fixes.SKY.get(n,[(0,0,w,h)] if n>26 else ()),fixes.KEEP.get(n,())
 blue=n in(7,8,20,26)                             # blue sky in the image, or in gaps of the figure
 def skyseed():
     yield from range(w)
@@ -93,9 +93,12 @@ def grseed():
     for i in range((hz+2)*w,N):
         p=P[i]
         if p[3]>120 and p[0]>215 and 100<p[1]<150 and p[2]<70 and not fixes.box(keep,i%w,i//w): yield i
-sky=flood(skyseed(),lambda y:y<hz-2,skyish); gr=flood(grseed(),lambda y:y>hz-(26 if n==24 else 8))
+sky=flood(skyseed(),lambda y:y<hz-2,skyish); gr=flood(grseed(),lambda y:y>hz-{24:26,27:40}.get(n,8))
 if skybox:                                       # blue gaps closed in by other shapes
     gap=bytearray(1 if p[0]<130 and p[2]>p[0]+50 and p[1]>p[0] and p[2]>p[1]+25 and fixes.box(skybox,i%w,i//w) else 0 for i,p in enumerate(P))
+    if n>26:                                     # bright or see-through blue anywhere, but not drool and goggles
+        not_sky,loose=fixes.NOT_SKY.get(n,()),fixes.GAP.get(n,())
+        gap=bytearray(1 if (g and p[1]>120 or 40<p[3]<235 and p[2]>p[0]+15 or p[2]>p[0]+30 and p[2]>=p[1] and fixes.box(loose,i%w,i//w)) and not fixes.box(not_sky,i%w,i//w) else 0 for i,(g,p) in enumerate(zip(gap,P)))
     more=flood((i for i in range(hz*w) if gap[i]),lambda y:y<hz-2,gap); sky=bytearray(a|b for a,b in zip(sky,more))
 lanes=[hz+72]+([hz+190] if hz+190<1100 else [])
 out=list(P)

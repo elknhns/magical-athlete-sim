@@ -128,5 +128,65 @@
   "hz": 1082,
   "top": 150,
   "bot": 1084
+ },
+ "27-kancil": {
+  "hz": 990,
+  "top": 83,
+  "bot": 1069
+ },
+ "28-nyi-roro-kidul": {
+  "hz": 1013,
+  "top": 44,
+  "bot": 1015
+ },
+ "29-gatotkaca": {
+  "hz": 1064,
+  "top": 134,
+  "bot": 1065
+ },
+ "30-buto-ijo": {
+  "hz": 886,
+  "top": 134,
+  "bot": 1199
+ },
+ "31-garuda": {
+  "hz": 1031,
+  "top": 127,
+  "bot": 1033
+ },
+ "32-barong": {
+  "hz": 857,
+  "top": 181,
+  "bot": 980
+ },
+ "33-si-kabayan": {
+  "hz": 859,
+  "top": 136,
+  "bot": 1073
+ },
+ "34-kumbakarna": {
+  "hz": 822,
+  "top": 180,
+  "bot": 1053
+ },
+ "35-kuntilanak": {
+  "hz": 988,
+  "top": 147,
+  "bot": 1014
+ },
+ "36-roro-jonggrang": {
+  "hz": 933,
+  "top": 64,
+  "bot": 1168
+ },
+ "37-arjuna": {
+  "hz": 927,
+  "top": 93,
+  "bot": 1118
+ },
+ "38-naga-basuki": {
+  "hz": 934,
+  "top": 117,
+  "bot": 1052
  }
 }

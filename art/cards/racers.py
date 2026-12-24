@@ -1,4 +1,4 @@
-"""The 26 base set racers: card text and colour scheme.
+"""The racers of the base set and the Nusantara pack: card text and colour scheme.
 
 The rules live in docs/roster-v2.md; keep the ability text in step with it.
 """
@@ -85,6 +85,47 @@ RACERS = [
      "Once per race, instead of rolling, I may leap straight to the race leader's space.",
      "#ffcf70", "#6cc5b0", "#b8480f", "#d4202a", "#ffe07a", "#8a2f0a"),
 ]
+
+
+NUSANTARA = [
+    (27, "Kancil", "Cerdik",
+     "Instead of rolling, I may jump to the space of any racer up to 4 spaces ahead of me. This doesn't count as passing.",
+     "#ffe3a3", "#8cc6a0", "#6b3a1c", "#ff7f9e", "#b7e07a", "#5a2f14"),
+    (28, "Nyi Roro Kidul", "Ombak Selatan",
+     "At the start of my turn, every racer behind me moves back 1.",
+     "#ffc9d6", "#efd29a", "#0f5f5a", "#f2b51d", "#a8ead2", "#0c4a47"),
+    (29, "Gatotkaca", "Otot Kawat Tulang Besi",
+     "Other racers can't move me back. I move my roll +1 if I'm in last place when my turn starts.",
+     "#bfe9f2", "#e9a07a", "#8f1d1d", "#ffc83a", "#cfd6e6", "#741616"),
+    (30, "Buto Ijo", "Lapar",
+     "I move +1 for every racer within 3 spaces ahead of me when my turn starts.",
+     "#ffd2ae", "#c3a6e3", "#2f7a1f", "#e8402f", "#ffe26a", "#235c17"),
+    (31, "Garuda", "Langit Terbuka",
+     "I move double my roll if no other racer is within 2 spaces of me when my turn starts.",
+     "#aee3f7", "#f0c070", "#9b1c1c", "#ffbe2e", "#a7e0b5", "#7d1515"),
+    (32, "Barong", "Penjaga",
+     "Racers on my space, me included, can't be affected by other racers' abilities.",
+     "#c5e8b0", "#e58f6b", "#1f1f1f", "#d9252a", "#ffcf3f", "#8c1414"),
+    (33, "Si Kabayan", "Santai",
+     "I never move more than 3 on my own roll. For every racer that passes me, I move +1 on my next move.",
+     "#fbe7a1", "#9cc96a", "#2d5f3a", "#a97fd6", "#ffd9a0", "#234a2d"),
+    (34, "Kumbakarna", "Raksasa Tidur",
+     "No other racer can end its move on my space. A racer that would is placed on the space just ahead of me, and trips for waking me.",
+     "#d5ccf5", "#f0b95e", "#1d5c4a", "#ff8fb0", "#ffe07a", "#174a3b"),
+    (35, "Kuntilanak", "Tawa Seram",
+     "A racer that passes me and ends its move within 2 spaces ahead of me trips.",
+     "#a9b8ee", "#8fb98f", "#2b2350", "#ff86ad", "#d6eea0", "#2b2350"),
+    (36, "Roro Jonggrang", "Fajar Palsu",
+     "Once per race, when another racer would cross the finish line, I may stop it on the last space before the finish.",
+     "#ffc3a0", "#b9a5d8", "#7a1f55", "#ffcb2f", "#f7b6d2", "#641745"),
+    (37, "Arjuna", "Hujan Panah",
+     "Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I don't move this turn.",
+     "#d6f0c4", "#e6b27a", "#23408f", "#d8342b", "#ffd65a", "#1c3373"),
+    (38, "Naga Basuki", "Melingkar",
+     "Any other racer whose own move goes through or onto a corner moves 1 less (at least 1).",
+     "#ffd9e6", "#8fc9c4", "#17633a", "#ffc52e", "#ff9d86", "#124d2d"),
+]
+ALL = RACERS + NUSANTARA
 
 
 def slug(n, name):
