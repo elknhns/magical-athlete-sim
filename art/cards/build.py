@@ -58,7 +58,7 @@ def card(r_):
 <svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{alt}">
 <defs><clipPath id="a{n}"><path d="{a}"/></clipPath><clipPath id="f{n}"><path d="{fx}"/></clipPath></defs>
 <path d="{rr(0,0,W,H,O)}" fill="{K}"/><path d="{rr(e,e,W-2*e,H-2*e,O-e)}" fill="{OUT}"/><path d="{rr(m,m,W-2*m,H-2*m,O-m)}" fill="{K}"/><path d="{rr(q,q,W-2*q,H-2*q,O-q)}" fill="{INN}"/>
-<g clip-path="url(#a{n})"><path d="{a}" fill="{SKY}"/><image href="data:image/jpeg;base64,{b}" x="{140-576*k-(25*k if n==12 else 0):.2f}" y="{ty:.2f}" width="{1152*k:.2f}" height="{1280*k:.2f}"/></g>
+<g clip-path="url(#a{n})"><path d="{a}" fill="{SKY}"/><image href="data:image/jpeg;base64,{b}" x="{140-576*k-(-20*k if n==26 else 0):.2f}" y="{ty:.2f}" width="{1152*k:.2f}" height="{1280*k:.2f}"/></g>
 <path d="{fx}" fill="#fffdf2"/>{rings(a,f"a{n}",YEL)}{rings(fx,f"f{n}",YEL)}
 </svg>
 <h3{' class="long"' if len(name)>14 else ''}>{html.escape(name)}</h3>

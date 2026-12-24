@@ -10,6 +10,7 @@ illustrations/layout.json.
 """
 import json,math,pathlib,struct,subprocess,sys,tempfile,zlib
 from racers import RACERS,slug
+import eyes,fixes
 
 HERE=pathlib.Path(__file__).parent
 OUT=pathlib.Path(sys.argv[2]) if len(sys.argv)>2 else HERE/"illustrations"
@@ -41,6 +42,7 @@ def load(p):
 
 n=int(sys.argv[1]); racer=RACERS[n-1]; name=slug(n,racer[1])
 w,h,px=load(HERE/"originals"/f"{name}.png"); N=w*h; P=[px[i:i+4] for i in range(0,N*4,4)]
+if n==14: P=[b'\0\0\0\0']*(200*w)+P[:N-200*w]     # Echo's image is only the scene, drawn too high; she is added below
 hx=lambda s: bytes.fromhex(s); SKY,GR=hx(racer[4][1:]),hx(racer[5][1:]); T=b'\0\0\0\0'
 if n==1:                                         # left cloud moved clear of the name (as in the approved card)
     poly=[(0,0),(400,0),(400,185),(340,198),(270,199),(225,212),(0,225)]
@@ -53,13 +55,14 @@ if n==1:                                         # left cloud moved clear of the
     for x,y,p in m: P[y*w+x]=T
     for x,y,p in m:
         if x>=95 and p[3]>20: P[(y+45)*w+x-95]=p
-ink=bytearray(1 if p[3]>110 and max(p[:3])<95 else 0 for p in P)
-hs=[]
+inked=lambda: bytearray(1 if p[3]>110 and max(p[:3])<95 else 0 for p in P)
+ink=inked(); hs=[]
 for x in list(range(3,60,4))+list(range(w-60,w-3,4)):
     y=h-40
     while y>600 and not ink[y*w+x]: y-=1
     if y>600: hs.append(y)
-hs.sort(); hz={10:785}.get(n,hs[len(hs)//2])
+hs.sort(); hz={10:785,14:904}.get(n,hs[len(hs)//2])
+fixes.before(n,P,w,h,hz); ink=inked()
 skyish=bytearray(1 if p[3]<200 or p[2]>=p[1]-3 and p[1]>=p[0]-3 and not (p[1]-p[0]<20 and p[2]-p[1]>35) else 0 for p in P)
 # true horizon: highest row where many columns step from ink to orange ground
 cnt=[0]*h
@@ -78,7 +81,8 @@ def flood(seed,ok,only=None):
         for j in (i-1 if x else -1,i+1 if x<w-1 else -1,i-w,i+w):
             if 0<=j<N and not seen[j] and not ink[j] and ok(j//w) and (only is None or only[j]): seen[j]=1; st.append(j)
     return seen
-blue=n in(7,8,12,20)                             # drawn with an opaque blue sky
+skybox,keep=fixes.SKY.get(n,()),fixes.KEEP.get(n,())
+blue=n in(7,8,20,26)                             # blue sky in the image, or in gaps of the figure
 def skyseed():
     yield from range(w)
     for i in range(hz*w):
@@ -88,8 +92,11 @@ def grseed():
     yield from range(N-w,N)
     for i in range((hz+2)*w,N):
         p=P[i]
-        if p[3]>120 and p[0]>215 and 100<p[1]<150 and p[2]<70: yield i
-sky=flood(skyseed(),lambda y:y<hz-2,skyish); gr=flood(grseed(),lambda y:y>hz-8)
+        if p[3]>120 and p[0]>215 and 100<p[1]<150 and p[2]<70 and not fixes.box(keep,i%w,i//w): yield i
+sky=flood(skyseed(),lambda y:y<hz-2,skyish); gr=flood(grseed(),lambda y:y>hz-(26 if n==24 else 8))
+if skybox:                                       # blue gaps closed in by other shapes
+    gap=bytearray(1 if p[0]<130 and p[2]>p[0]+50 and p[1]>p[0] and p[2]>p[1]+25 and fixes.box(skybox,i%w,i//w) else 0 for i,p in enumerate(P))
+    more=flood((i for i in range(hz*w) if gap[i]),lambda y:y<hz-2,gap); sky=bytearray(a|b for a,b in zip(sky,more))
 lanes=[hz+72]+([hz+190] if hz+190<1100 else [])
 out=list(P)
 for i in range(N):
@@ -107,16 +114,39 @@ for i in range(N):
         p=P[i]; a=p[3]; a=255 if a>200 else a
         out[i]=bytes((p[k]*a+(SKY if y<hz else GR)[k]*(255-a))//255 for k in range(3))+b'\xff'
 P=out; lum=[p[0]*3+p[1]*6+p[2] for p in P]
-off=[dy*w+dx for dy in range(-2,3) for dx in range(-2,3) if dx*dx+dy*dy<=4]; o2=list(P)
-for y in range(2,h-2):
+offs=[[dy*w+dx for dy in range(-2,3) for dx in range(-2,3) if dx*dx+dy*dy<=r*r] for r in range(3)]; o2=list(P); thin=fixes.thin(n)
+for y in range(2,h-2) if n!=26 else ():          # Hanuman was drawn with thin lines already
     for i in range(y*w+2,y*w+w-2):
         if lum[i]<1700:
-            j=max([i+o for o in off],key=lum.__getitem__)
+            j=max([i+o for o in offs[thin(i-y*w,y)]],key=lum.__getitem__)
             if lum[j]>lum[i]: o2[i]=P[j]
+    for x,k in ((0,2),(1,2),(w-1,w-3),(w-2,w-3)): o2[y*w+x]=o2[y*w+k]
+eyes.fix(n,o2,w)
+def echoes():
+    """Echo and two copies of her, all the same size, paler the further behind (to the left)."""
+    fw,fh,f=load(HERE/"originals/14-echo-figure.png"); f=[f[i:i+4] for i in range(0,len(f),4)]; eyes.fix(114,f,fw); f=b"".join(f); al=f[3::4]
+    rows=[y for y in range(fh) if max(al[y*fw:(y+1)*fw])>128]; cols=[x for x in range(fw) if max(al[x::fw])>128]
+    x0,x1,y0,y1=cols[0],cols[-1],rows[0],rows[-1]; H=870; k=(y1-y0)/H; W=int((x1-x0)/k); sub=(.17,.5,.83); fig=[]
+    for y in range(H):
+        for x in range(W):
+            t=[0,0,0,0]
+            for dy in sub:
+                for dx in sub:
+                    i=(int(y0+(y+dy)*k)*fw+int(x0+(x+dx)*k))*4; a=f[i+3]; t[3]+=a
+                    for c in range(3): t[c]+=f[i+c]*a
+            fig.append((*(t[c]/t[3] for c in range(3)),t[3]/2295) if t[3] else None)
+    for x,pale in ((60,.78),(278,.5),(496,0)):
+        for i,q in enumerate(fig):
+            if q:
+                j=(228+i//W)*w+x+i%W
+                if x+i%W<w: o2[j]=bytes(round((q[c]*(1-pale)+SKY[c]*pale)*q[3]+o2[j][c]*(1-q[3])) for c in range(3))+b'\xff'
+                if q[3]>.5 and x+i%W<w: sky[j]=gr[j]=0
+    print("echo figure",W,H)
+if n==14: echoes()
 top=next(y for y in range(h) if sum(1 for x in range(120,w-120) if not sky[y*w+x])>12)
 bot=next(y for y in range(h-1,0,-1) if sum(1 for x in range(60,w-60) if not gr[y*w+x])>12)
 # mirror 64 px on each side, so the art can be shown smaller and still fill the frame
-raw=b''.join(b'\0'+b''.join((lambda r: r[64:0:-1]+r+(r[-1:]*64 if n==12 else r[-2:-66:-1]))(o2[y*w:(y+1)*w])) for y in range(h))
+raw=b''.join(b'\0'+b''.join((lambda r: r[64:0:-1]+r+r[-2:-66:-1])(o2[y*w:(y+1)*w])) for y in range(h))
 ck=lambda t,c:struct.pack('>I',len(c))+t+c+struct.pack('>I',zlib.crc32(t+c))
 tmp=tempfile.TemporaryDirectory(); png=f"{tmp.name}/{name}.png"
 with open(png,'wb') as f: f.write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',struct.pack('>IIBBBBB',w+128,h,8,6,0,0,0))+ck(b'IDAT',zlib.compress(raw,3))+ck(b'IEND',b''))
