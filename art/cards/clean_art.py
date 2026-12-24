@@ -100,6 +100,7 @@ if skybox:                                       # blue gaps closed in by other 
         not_sky,loose=fixes.NOT_SKY.get(n,()),fixes.GAP.get(n,())
         gap=bytearray(1 if (g and p[1]>120 or 40<p[3]<235 and p[2]>p[0]+15 or p[2]>p[0]+30 and p[2]>=p[1] and fixes.box(loose,i%w,i//w)) and not fixes.box(not_sky,i%w,i//w) else 0 for i,(g,p) in enumerate(zip(gap,P)))
     more=flood((i for i in range(hz*w) if gap[i]),lambda y:y<hz-2,gap); sky=bytearray(a|b for a,b in zip(sky,more))
+slim=2 if n in fixes.EVEN else 0                 # these lines are not thinned below
 lanes=[hz+72]+([hz+190] if hz+190<1100 else [])
 out=list(P)
 for i in range(N):
@@ -111,20 +112,21 @@ for i in range(N):
         c=GR
         for k,ly in enumerate(lanes):
             d=y-(ly+3*math.sin(x/95+k)+2*math.sin(x/37))
-            if 0<=d<40: c=b'\xfd\xf7\xed' if 11<=d<29 else b'\x0a\x0a\x0a'
+            if slim<=d<40-slim: c=b'\xfd\xf7\xed' if 11-slim<=d<29+slim else b'\x0a\x0a\x0a'
         out[i]=c+b'\xff'
     else:
         p=P[i]; a=p[3]; a=255 if a>200 else a
         out[i]=bytes((p[k]*a+(SKY if y<hz else GR)[k]*(255-a))//255 for k in range(3))+b'\xff'
 P=out; lum=[p[0]*3+p[1]*6+p[2] for p in P]
 offs=[[dy*w+dx for dy in range(-2,3) for dx in range(-2,3) if dx*dx+dy*dy<=r*r] for r in range(3)]; o2=list(P); thin=fixes.thin(n)
-for y in range(2,h-2) if n!=26 else ():          # Hanuman was drawn with thin lines already
+for y in range(2,h-2) if n!=26 and n not in fixes.EVEN else ():          # Hanuman was drawn with thin lines already
     for i in range(y*w+2,y*w+w-2):
         if lum[i]<1700:
             j=max([i+o for o in offs[thin(i-y*w,y)]],key=lum.__getitem__)
             if lum[j]>lum[i]: o2[i]=P[j]
     for x,k in ((0,2),(1,2),(w-1,w-3),(w-2,w-3)): o2[y*w+x]=o2[y*w+k]
 eyes.fix(n,o2,w)
+if n in fixes.EVEN: fixes.close(n,o2,w,h,sky)
 def echoes():
     """Echo and two copies of her, all the same size, paler the further behind (to the left)."""
     fw,fh,f=load(HERE/"originals/14-echo-figure.png"); f=[f[i:i+4] for i in range(0,len(f),4)]; eyes.fix(114,f,fw); f=b"".join(f); al=f[3::4]

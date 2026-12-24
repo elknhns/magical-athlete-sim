@@ -3,7 +3,7 @@
     python3 build.py            # out/cards.html and out/cards-nusantara.html, self-contained: open them in a browser
     python3 build.py --canvas   # out/CardsArt.dc.html and out/CardsNusantara.dc.html, artboards for the design canvas
 """
-import base64,html,json,math,pathlib,sys
+import base64,hashlib,html,json,math,pathlib,sys
 from racers import RACERS,NUSANTARA,slug
 
 HERE=pathlib.Path(__file__).parent
@@ -57,14 +57,20 @@ CSS=FACE+f'''body{{margin:0}}
 def place(m):                                # fit the figure between the name and the ability box
     T,B=m["top"],max(m["bot"],m["hz"]+105); k=min(250/1024,242/(B-T)); return k,max(294-1280*k,45+(243-(B-T)*k)/2-T*k)
 def colours(racers): return "".join(f"\n.k{n} .fx{{color:{t}}}.k{n} .an{{background:{i};color:{a}}}.k{n} .no{{background:{o}}}.k{n} .set{{color:{i}}}" for n,_,_,_,_,_,o,_,i,t in racers for a in ["#b3124e" if n==1 else t])
-def card(r_,racers,symbol):
+def picture(key,canvas):                     # the canvas links its uploaded copy, the page embeds the file
+    p=HERE/"illustrations"/f"{key}.jpg"
+    if not canvas: return "data:image/jpeg;base64,"+b64(p)
+    sha,url=CANVAS_IMAGES.get(key,("",""))
+    if hashlib.sha256(p.read_bytes()).hexdigest()!=sha: sys.exit(f"{p.name} differs from its copy on the canvas: upload it and update canvas_images.json")
+    return url
+def card(r_,racers,symbol,canvas):
     no,of=r_[0]-racers[0][0]+1,len(racers)       # printed as no/of
-    n,name,ab,text,SKY,_,OUT,INN,YEL,_=r_; key=slug(n,name); alt=f'{name} in a silly race scene'; k,ty=place(LAYOUT[key]); b=b64(HERE/'illustrations'/f'{key}.jpg'); a=art_hole(); fx=rr(X0,F,X1-X0,Y1-F,R); e=EDGE; m=e+BAND; q=m+L
+    n,name,ab,text,SKY,_,OUT,INN,YEL,_=r_; key=slug(n,name); alt=f'{name} in a silly race scene'; k,ty=place(LAYOUT[key]); b=picture(key,canvas); a=art_hole(); fx=rr(X0,F,X1-X0,Y1-F,R); e=EDGE; m=e+BAND; q=m+L
     return f'''<article class="c k{n}" aria-label="{html.escape(name)}">
 <svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{alt}">
 <defs><clipPath id="a{n}"><path d="{a}"/></clipPath><clipPath id="f{n}"><path d="{fx}"/></clipPath></defs>
 <path d="{rr(0,0,W,H,O)}" fill="{K}"/><path d="{rr(e,e,W-2*e,H-2*e,O-e)}" fill="{OUT}"/><path d="{rr(m,m,W-2*m,H-2*m,O-m)}" fill="{K}"/><path d="{rr(q,q,W-2*q,H-2*q,O-q)}" fill="{INN}"/>
-<g clip-path="url(#a{n})"><path d="{a}" fill="{SKY}"/><image href="data:image/jpeg;base64,{b}" x="{140-576*k-(-20*k if n==26 else 0):.2f}" y="{ty:.2f}" width="{1152*k:.2f}" height="{1280*k:.2f}"/></g>
+<g clip-path="url(#a{n})"><path d="{a}" fill="{SKY}"/><image href="{b}" x="{140-576*k-(-20*k if n==26 else 0):.2f}" y="{ty:.2f}" width="{1152*k:.2f}" height="{1280*k:.2f}"/></g>
 <path d="{fx}" fill="#fffdf2"/>{rings(a,f"a{n}",YEL)}{rings(fx,f"f{n}",YEL)}
 </svg>
 <h3{' class="long"' if len(name)>14 else ''}>{html.escape(name)}</h3>
@@ -125,7 +131,8 @@ class Component extends DCLogic {
 </body>
 </html>
 '''
-# The canvas serves its own uploaded copies of the fonts and refuses embedded ones.
+# The canvas serves its own uploaded copies of the fonts and pictures: embedded ones are refused or leave the artboard blank.
+CANVAS_IMAGES=json.loads((HERE/"canvas_images.json").read_text())   # illustration: sha256 of the uploaded file, its address
 CANVAS_FONTS=("/_blob/656798736180809100ce99b3cbaeb780","/_blob/586bd35076ba326975d4875b84ff5f5d")
 
 if __name__=="__main__":
@@ -135,5 +142,5 @@ if __name__=="__main__":
         css=(CSS+colours(racers)).replace("TITLE_FONT",title).replace("BODY_FONT",body)
         out=HERE/"out"/(board if canvas else page); out.parent.mkdir(exist_ok=True)
         t=(CANVAS if canvas else PAGE).replace("@@TITLE@@",name).replace("@@HEIGHT@@",str(height)).replace("@@CSS@@",css)
-        out.write_text(t.replace("@@CARDS@@","\n".join(card(r,racers,symbol) for r in racers)))
+        out.write_text(t.replace("@@CARDS@@","\n".join(card(r,racers,symbol,canvas) for r in racers)))
         print(out)

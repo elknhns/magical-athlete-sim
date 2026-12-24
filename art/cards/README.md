@@ -7,10 +7,12 @@ The illustrated cards of the base set (26) and the Nusantara pack (12), and the 
 | `racers.py` | Name, ability, card text and colour scheme of each racer. The rules themselves are in [roster-v2.md](../../docs/roster-v2.md) |
 | `illustrations/` | The cleaned illustrations, 900 × 1000 px, and `layout.json`: the horizon and the figure's top and bottom in each image. Hanuman's top is set by hand, so that his goat stands beside the name |
 | `build.py` | Builds each set into its own HTML page. The number on a card counts within its set, next to the set symbol: a wreath for the base set, a kawung flower for the Nusantara pack |
+| `canvas_images.json` | Address of each illustration's uploaded copy on the design canvas, and its SHA-256. `build.py --canvas` links these copies and stops if an illustration has changed since its upload |
 | `clean_art.py` | Turns a generated image into a cleaned illustration (macOS only, uses `sips`) |
 | `fonts/` | Titan One and Grandstander, both under the SIL Open Font License |
 | `eyes.py` | Eye repairs per racer, used by `clean_art.py`: one round pupil inside each eye |
 | `fixes.py` | Drawing repairs per racer, used by `clean_art.py`: missing outlines, enclosed sky, empty clouds, ink weight of small things |
+| `ink.py` | Redraws the black lines of an image with one pen, for images whose lines differ in weight (`EVEN` in `fixes.py`) |
 | `originals/` | The images as generated, 1024 × 1280 px. **Not in git** (about 50 MB) |
 
 ```bash
