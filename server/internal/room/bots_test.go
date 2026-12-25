@@ -87,8 +87,15 @@ func TestSoloGameAgainstBotsPlaysOut(t *testing.T) {
 	if !hc.sawEvent(func(e engine.Event) bool { return e.Type == engine.EvDrafted && isBot[e.PlayerID] && !e.Auto }) {
 		t.Fatal("bots should draft on their own")
 	}
+	drafted, deal := 0, engine.PicksPerDeal*len(v.Players)
 	if hc.sawEvent(func(e engine.Event) bool {
-		// Picks are left out: the last race's pick is forced for everyone.
+		// Forced choices don't count: the last racer of each deal, and
+		// everyone's pick for the last race.
+		if e.Type == engine.EvDrafted {
+			if drafted++; drafted%deal == 0 {
+				return false
+			}
+		}
 		if isBot[e.PlayerID] && e.Auto && e.Type != engine.EvPicked {
 			t.Logf("auto bot event: %+v", e)
 			return true
