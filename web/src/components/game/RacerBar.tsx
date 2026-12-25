@@ -31,10 +31,11 @@ function Stars() {
   );
 }
 
-/** Everyone in this race in turn order: face, place, whose turn it is and what state they are in. Tap one to see its card. */
+/** Everyone in this race in turn order: face, place, points, whose turn it is and what state they are in. Tap one to see its card. */
 export function RacerBar({
   match,
   runners,
+  points,
   settled,
   l,
   onCard,
@@ -42,6 +43,8 @@ export function RacerBar({
   match: MatchView;
   /** As drawn on the board (mid-animation they lag the server). */
   runners: Runner[];
+  /** Each player's points in the match so far. */
+  points: Map<string, number>;
   settled: boolean;
   l: Lookup;
   onCard: (racerId: string) => void;
@@ -56,8 +59,10 @@ export function RacerBar({
         const ahead = runners.filter((r) => !r.place && !r.out && r.pos > run.pos).length;
         const place = run.place || runners.filter((r) => r.place > 0).length + ahead + 1;
         const rib = ribbon(run);
+        const score = points.get(run.playerId) ?? 0;
         const label = [
           `${l.player(run.playerId)}: ${racer.name}`,
+          `${score} ${score === 1 ? "point" : "points"}`,
           run.out ? "out of the race" : started && `${ordinal(place)}, ${run.place > 0 ? "finished" : `space ${run.pos}`}`,
           active && "taking a turn",
           !run.out && rib?.text,
@@ -74,6 +79,12 @@ export function RacerBar({
             <span className="face">
               <RacerFace racer={racer} className="h-full w-full" />
               {started && !run.out && <span className={`place ${run.place > 0 ? "finished" : ""}`}>{ordinal(place)}</span>}
+            </span>
+            <span key={score} className="points">
+              <svg aria-hidden viewBox="-11 -12 22 22">
+                <path d="M0 -11L3.2 -4.4L10.5 -3.4L5.2 1.7L6.5 8.9L0 5.5L-6.5 8.9L-5.2 1.7L-10.5 -3.4L-3.2 -4.4Z" fill="#ffd23f" stroke="#141414" strokeWidth={2} strokeLinejoin="round" />
+              </svg>
+              {score}
             </span>
             {run.tripped && <Stars />}
             <span className="name">{l.shortPlayer(run.playerId)}</span>

@@ -42,9 +42,9 @@ func step(t *testing.T, s *State) []Event {
 		ev, err = s.SecretPick(id, s.player(id).unused()[0])
 	case PhaseRacing:
 		if d := s.Race.Decision; d != nil {
-			ev, err = s.Decide(d.PlayerID, true, append(d.Targets, "")[0])
+			ev, err = s.Decide(d.PlayerID, true, append(d.Targets, "")[0], 0)
 		} else {
-			ev, err = s.Roll(s.Active().PlayerID)
+			ev, err = s.Roll(s.Active().PlayerID, 0)
 		}
 	case PhaseRaceEnd:
 		ev, err = s.NextRace()
@@ -142,17 +142,10 @@ func TestSnakeDraftOrder(t *testing.T) {
 	if len(o) != 12 {
 		t.Fatalf("want 12 picks, got %d", len(o))
 	}
-	// Round 1 is some order of A, B, C; round 2 reverses it; and so on.
-	for round := range 4 {
-		for k := range 3 {
-			want := o[k]
-			if round%2 == 1 {
-				want = o[2-k]
-			}
-			if got := o[round*3+k]; got != want {
-				t.Fatalf("pick %d: got %s, want %s (order %v)", round*3+k, got, want, o)
-			}
-		}
+	// Deal 1 goes there and back again; deal 2 does too, from the next seat on.
+	a, b, c := o[0], o[1], o[2]
+	if want := []string{a, b, c, c, b, a, b, c, a, a, c, b}; !slices.Equal(o, want) {
+		t.Fatalf("order %v, want %v", o, want)
 	}
 	seen := map[string]bool{o[0]: true, o[1]: true, o[2]: true}
 	if len(seen) != 3 {
@@ -181,7 +174,7 @@ func TestDraftPickRules(t *testing.T) {
 	if _, err := s.DraftPick(other, first); err != ErrRacerTaken {
 		t.Fatalf("taken racer: %v", err)
 	}
-	if _, err := s.Roll(drafter); err != ErrWrongPhase {
+	if _, err := s.Roll(drafter, 0); err != ErrWrongPhase {
 		t.Fatalf("roll during draft: %v", err)
 	}
 }
@@ -275,7 +268,7 @@ func TestSecretPickRulesAndReveal(t *testing.T) {
 	}
 
 	ev, _ = s.SecretPick("B", b.Racers[1])
-	if ev[1].Type != EvRevealed || ev[2].Type != EvRaceStarted {
+	if ev[1].Type != EvRevealed || ev[2].Type != EvStartRolled {
 		t.Fatalf("last pick should reveal and start: %+v", ev)
 	}
 	want := []Pick{{"A", a.Racers[2]}, {"B", b.Racers[1]}}
@@ -313,7 +306,9 @@ func TestAutoPickAndForcedLastPick(t *testing.T) {
 			ev, _ := s.NextRace()
 			types := []EventType{}
 			for _, e := range ev {
-				types = append(types, e.Type)
+				if e.Type != EvStartRolled {
+					types = append(types, e.Type)
+				}
 			}
 			want := []EventType{EvPickStarted, EvPicked, EvPicked, EvRevealed, EvRaceStarted}
 			if !reflect.DeepEqual(types, want) {
@@ -353,10 +348,10 @@ func TestStateSurvivesJSONRoundTrip(t *testing.T) {
 
 func TestRollMovesAndTurnsRotate(t *testing.T) {
 	s := race(t, []int{4}, at{"babayaga", 0}, at{"medusa", 20}, at{"cyclops", 20})
-	if _, err := s.Roll("B"); err != ErrNotYourTurn {
+	if _, err := s.Roll("B", 0); err != ErrNotYourTurn {
 		t.Fatalf("out of turn: %v", err)
 	}
-	ev, err := s.Roll("A")
+	ev, err := s.Roll("A", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -369,18 +364,90 @@ func TestRollMovesAndTurnsRotate(t *testing.T) {
 	}
 }
 
-func TestFirstMoverRotatesEachRace(t *testing.T) {
-	s := newMatch(t, 3, 11, DefaultConfig())
-	var firsts []string
-	for s.Phase != PhaseMatchEnd {
-		if s.Phase == PhaseRacing && s.Race.Active == 0 && s.Race.Runners[0].Pos == 0 && len(firsts) < s.Race.Number {
-			firsts = append(firsts, s.Active().PlayerID)
+func TestHighestRollGoesFirst(t *testing.T) {
+	ties, firsts := 0, map[string]bool{}
+	for seed := range uint64(30) {
+		s := newMatch(t, 3, seed, DefaultConfig())
+		in := []string{"A", "B", "C"}
+		for _, e := range until(t, s, PhaseRacing) {
+			if e.Type != EvStartRolled {
+				continue
+			}
+			best := slices.MaxFunc(e.Rolls, func(a, b StartRoll) int { return a.Value - b.Value }).Value
+			var rolled, top []string
+			for _, r := range e.Rolls {
+				rolled = append(rolled, r.PlayerID)
+				if r.Value == best {
+					top = append(top, r.PlayerID)
+				}
+			}
+			if !slices.Equal(rolled, in) {
+				t.Fatalf("%v rolled, want %v", rolled, in)
+			}
+			if len(top) > 1 {
+				ties++
+				if e.PlayerID != "" {
+					t.Fatalf("nobody wins a tie: %+v", e)
+				}
+			} else if e.PlayerID != top[0] || s.Race.Runners[0].PlayerID != top[0] {
+				t.Fatalf("%s rolled highest: %+v, first is %s", top[0], e, s.Race.Runners[0].PlayerID)
+			}
+			in = top
 		}
-		step(t, s)
+		// The others follow in seat order.
+		k := int(s.Race.Runners[0].PlayerID[0] - 'A')
+		for i, r := range s.Race.Runners {
+			if want := s.Players[(k+i)%3].ID; r.PlayerID != want {
+				t.Fatalf("runner %d is %s's, want %s's", i, r.PlayerID, want)
+			}
+		}
+		firsts[s.Race.Runners[0].PlayerID] = true
 	}
-	if want := []string{"A", "B", "C", "A"}; !reflect.DeepEqual(firsts, want) {
-		t.Fatalf("first movers %v, want %v", firsts, want)
+	if ties == 0 || len(firsts) != 3 {
+		t.Fatalf("%d ties, first movers %v", ties, firsts)
 	}
+}
+
+// How you throw decides the roll, every number stays as likely, and the same
+// throw always gives the same roll.
+func TestThrowDecidesTheRoll(t *testing.T) {
+	throw := func(n int) int {
+		s := race(t, nil, at{"babayaga", 0}, at{"medusa", 20})
+		ev, err := s.Roll("A", n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ev[0].Value
+	}
+	seen := map[int]int{}
+	for n := range 6000 {
+		seen[throw(n+1)]++
+	}
+	for v := 1; v <= 6; v++ {
+		if seen[v] < 850 || seen[v] > 1150 {
+			t.Errorf("rolled %d %d times in 6000", v, seen[v])
+		}
+	}
+	if throw(7) != throw(7) {
+		t.Error("the same throw should give the same roll")
+	}
+
+	// A throw with an answer survives the replays that later prompts cause.
+	s := race(t, nil, at{"leprechaun", 0}, at{plain, 20}, at{"echo", 0})
+	first, err := s.Roll("A", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := s.Decide("A", true, "", 99)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rolled := second[slices.IndexFunc(second, func(e Event) bool { return e.Type == EvRolled })].Value
+	if s.Race.Decision == nil || s.Race.Decision.Roll != rolled {
+		t.Fatalf("Echo should be asked about the %d: %+v (first %+v)", rolled, s.Race.Decision, first)
+	}
+	decide(t, s, DecideEcho, false, "")
+	wantPos(t, s, map[string]int{"leprechaun": rolled})
 }
 
 func TestRaceEndsAfterTwoFinishersWithPoints(t *testing.T) {

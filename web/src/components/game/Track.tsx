@@ -1,13 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { CELL, layoutBoard, shapeAt, standAt } from "@/lib/board";
-import { boardById } from "@/lib/content";
+import { CELL, layoutBoard, shapeAt, standAt, type Point } from "@/lib/board";
+import { boardById, isOnce } from "@/lib/content";
 import type { Decision, MatchView, Runner } from "@/lib/protocol";
+import type { Playback } from "@/lib/usePlayback";
+import type { Logged } from "@/lib/useRoom";
 import { ordinal, type Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
 import { useSteppedPositions } from "@/lib/useSteppedPositions";
-import { BoardArt, MARGIN } from "./BoardArt";
+import { AbilityCaption } from "./AbilityCard";
+import { BoardArt, MARGIN, TileIcon } from "./BoardArt";
+import { BoardEffects } from "./BoardEffects";
+import { Die } from "./Die";
+import { Glyph } from "./Glyph";
 import { RacerFace } from "./RacerFace";
 
 /** A space's side on screen, at most, and a token's, at least, in pixels. */
@@ -35,20 +41,24 @@ function useSize() {
  */
 export function Track({
   match,
-  runners,
-  leaping,
+  playback,
   settled,
+  caption,
+  power,
   l,
   onCard,
   decision,
   onChoose,
 }: {
   match: MatchView;
-  /** The positions to draw (mid-animation they lag the server). */
-  runners: Runner[];
-  leaping: Set<string>;
+  /** Says where to draw everyone (mid-animation they lag the server), and what is happening to them. */
+  playback: Playback;
   /** Every event has played out, so the board shows the server's turn. */
   settled: boolean;
+  /** The ability that is playing out, to show what its card says. */
+  caption?: Logged;
+  /** How hard the dice were thrown, 0 to 1. */
+  power: number;
   l: Lookup;
   onCard: (racerId: string) => void;
   /** The open prompt: its targets glow, and a ghost shows where the racer would land. */
@@ -57,9 +67,10 @@ export function Track({
   onChoose?: (racerId: string) => void;
 }) {
   const board = boardById(match.board);
+  const { runners, leaping, sliding, shown, pending, now } = playback;
   const { ref, size } = useSize();
   const layouts = useMemo(() => [layoutBoard(board, false), layoutBoard(board, true)], [board]);
-  const { pos, walking } = useSteppedPositions(runners, leaping);
+  const { pos, walking } = useSteppedPositions(runners, leaping, sliding);
 
   // Pixels per unit of the drawing, both ways round. The board stands the way
   // that shows it bigger, and only turns again if that makes a real difference.
@@ -84,6 +95,36 @@ export function Track({
     spots.set(key, [...(spots.get(key) ?? []), run]);
   }
 
+  // Where each racer's token is drawn, in the drawing's units.
+  const stand = new Map<string, Point & { scale: number }>();
+  for (const [key, here] of spots) {
+    const [at, place] = key.split(":").map(Number);
+    here.forEach((run, i) => stand.set(run.racerId, standAt(shapeAt(layout, at, place), i, here.length)));
+  }
+  const pixels = (racerId: string | undefined) => {
+    const p = stand.get(racerId ?? "");
+    return p && { x: px(p.x), y: px(p.y) };
+  };
+
+  // What is happening to a racer's token right now.
+  const event = now?.event;
+  const doing = (racerId: string): string => {
+    if (event?.racerId !== racerId) return "";
+    switch (event.type) {
+      case "ability":
+        return isOnce(racerId) ? "casting charging" : "casting";
+      case "tripped":
+        return event.ability === "medusa" ? "petrifying" : "spinning";
+      case "moved":
+        return sliding.has(racerId) ? ((event.to ?? 0) > (event.from ?? 0) ? "boosted" : "pushed") : "";
+    }
+    return "";
+  };
+  const stoned = (run: Runner) => run.tripped && shown.findLast((x) => x.event.type === "tripped" && x.event.racerId === run.racerId)?.event.ability === "medusa";
+  const tileShape = event?.type === "tile" ? shapeAt(layout, runners.find((r) => r.racerId === event.racerId)?.pos ?? 0, 0) : undefined;
+  const tile = event?.type === "tile" ? board.spaces[(runners.find((r) => r.racerId === event.racerId)?.pos ?? 0) - 1]?.tile : undefined;
+  const speaker = pixels(caption?.event.target ?? caption?.event.racerId) ?? pixels(caption?.event.racerId);
+
   const token = (run: Runner, x: number, y: number, scale: number, ghost = false) => {
     const racer = l.racer(run.racerId);
     const at = pos.get(run.racerId) ?? run.pos;
@@ -95,8 +136,8 @@ export function Track({
       target && "target",
       walking.has(run.racerId) && "walking",
       leaping.has(run.racerId) && "leaping",
-      run.tripped && "tripped",
-      ghost && "ghost",
+      stoned(run) ? "stone" : run.tripped && "tripped",
+      ghost ? "ghost" : doing(run.racerId),
     ];
     const style = {
       left: px(x),
@@ -129,6 +170,7 @@ export function Track({
         aria-label={`${choose ? "Choose " : ""}${racer.name} (${l.player(run.playerId)}), ${where}${run.tripped ? ", tripped" : ""}`}
       >
         {face}
+        {event?.type === "moved" && sliding.has(run.racerId) && event.racerId === run.racerId && <Trail forward={(event.to ?? 0) > (event.from ?? 0)} dir={shapeAt(layout, at, run.place).dir} />}
         {run.racerId === "phaethon" && !run.tripped && (
           <span className="badge">
             <svg aria-hidden viewBox="0 0 10 10" className={`size-[80%] ${run.falling ? "rotate-180" : ""}`}>
@@ -150,17 +192,36 @@ export function Track({
         {/* Tokens are drawn in the racers' own order, so that a move is a transition and not a new element. */}
         {unit > 0 &&
           runners.map((run) => {
-            for (const [key, here] of spots) {
-              const i = here.indexOf(run);
-              if (i < 0) continue;
-              const [at, place] = key.split(":").map(Number);
-              const p = standAt(shapeAt(layout, at, place), i, here.length);
-              return token(run, p.x, p.y, p.scale);
-            }
-            return null;
+            const p = stand.get(run.racerId);
+            return p && token(run, p.x, p.y, p.scale);
           })}
         {unit > 0 && decider && ghostAt && token(decider, ghostAt.x, ghostAt.y, 0.9, true)}
+        {tile && tileShape && (
+          <span key={`tile${now!.seq}`} aria-hidden className="tile-zoom" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2), width: CELL * unit, height: CELL * unit }}>
+            <TileIcon tile={tile} className="size-full" angle={(Math.atan2(tileShape.dir.y, tileShape.dir.x) * 180) / Math.PI} />
+          </span>
+        )}
+        {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} width={width} height={height} />}
       </div>
+      {event?.type === "rolled" && (
+        <div key={`dice${now!.seq}`} className="dice-throw" role="img" aria-label={`rolled ${event.value}`}>
+          {event.dice?.map((v, i) => <Die key={i} value={v} motion="thrown" power={power} delay={i * 0.07} />)}
+        </div>
+      )}
+      {caption && <AbilityCaption key={caption.seq} caption={caption} l={l} low={!speaker || speaker.y < height / 2} />}
     </section>
+  );
+}
+
+/** Behind a token that is blown forward: speed lines. On one that is pushed back: sweat. */
+function Trail({ forward, dir }: { forward: boolean; dir: Point }) {
+  return (
+    <span aria-hidden className={forward ? "speed" : "sweat"} style={forward ? { rotate: `${(Math.atan2(dir.y, dir.x) * 180) / Math.PI}deg` } : undefined}>
+      {[0, 1, 2].map((i) => (
+        <i key={i}>
+          <Glyph name={forward ? "dash" : "drop"} tone={forward ? "#ffffff" : "#7fd4ff"} />
+        </i>
+      ))}
+    </span>
   );
 }

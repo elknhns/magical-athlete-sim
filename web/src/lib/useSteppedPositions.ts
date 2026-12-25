@@ -5,15 +5,18 @@ import type { Runner } from "./protocol";
 
 /** How long a token takes to walk one space. */
 export const STEP_MS = 500;
+/** The same when it is blown or pushed. */
+export const SLIDE_MS = 150;
 
 /**
  * Walks each racer to its new space one space at a time, so a token
  * follows the track around the corners instead of cutting across. Leaping
- * racers go straight there, and everyone does without motion. Returns
+ * racers go straight there, and everyone does without motion. Sliding
+ * racers take the track too, only faster. Returns
  * the space to draw each racer on, and which racers are mid-walk.
  */
-export function useSteppedPositions(runners: Runner[], leaping: Set<string>): { pos: Map<string, number>; walking: Set<string> } {
-  const key = runners.map((r) => `${r.racerId}:${r.pos}${leaping.has(r.racerId) ? "!" : ""}`).join(",");
+export function useSteppedPositions(runners: Runner[], leaping: Set<string>, sliding: Set<string>): { pos: Map<string, number>; walking: Set<string> } {
+  const key = runners.map((r) => `${r.racerId}:${r.pos}${leaping.has(r.racerId) ? "!" : sliding.has(r.racerId) ? "~" : ""}`).join(",");
   const [pos, setPos] = useState(() => parse(key).pos);
   const current = useRef(pos);
 
@@ -37,7 +40,7 @@ export function useSteppedPositions(runners: Runner[], leaping: Set<string>): { 
       }
       current.current = next;
       setPos(next);
-      if (again) timer = setTimeout(tick, STEP_MS);
+      if (again) timer = setTimeout(tick, key.includes("~") ? SLIDE_MS : STEP_MS);
     };
     tick();
     return () => clearTimeout(timer);

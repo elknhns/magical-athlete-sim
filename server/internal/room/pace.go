@@ -7,8 +7,9 @@ import (
 )
 
 // Clients play events back one at a time: a card going to whoever drafted
-// it, a die, a token walking space by space. Everyone's clock, and the bots, wait for that.
-// Otherwise a table of bots would run far ahead of what people see.
+// it, a die, a token walking space by space, a racer's ability with its
+// text. Everyone's clock, and the bots, wait for that. Otherwise a table of
+// bots would run far ahead of what people see.
 
 // showTime is about how long clients take to show these events, with step
 // being the time a token takes per space. It follows pause() in
@@ -18,21 +19,47 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 	for _, e := range events {
 		switch e.Type {
 		case engine.EvMoved:
-			if n := max(e.To-e.From, e.From-e.To); !e.Leap {
-				d += max(step*13/10, step*time.Duration(n)+step*3/10)
-				continue
+			n := time.Duration(max(e.To-e.From, e.From-e.To))
+			switch {
+			case e.Leap:
+				d += step * 17 / 10
+			case e.Tile != "" || e.Ability != "" && e.To < e.From: // it slides
+				d += step + step*3/10*n
+			default:
+				d += max(step*13/10, step*n+step*3/10)
 			}
-			d += step * 17 / 10
 		case engine.EvSwapped:
 			d += step * 19 / 10
 		case engine.EvFinished, engine.EvFerried:
 			d += step * 14 / 10
-		case engine.EvRolled, engine.EvAbility, engine.EvBlocked, engine.EvTile, engine.EvTripped, engine.EvSkipped:
-			d += step
+		case engine.EvRolled:
+			d += step * 24 / 10
+		case engine.EvAbility:
+			if engine.OncePerRace(e.RacerID) {
+				d += step * 55 / 10
+			} else {
+				d += step * 3
+			}
+		case engine.EvBlocked:
+			d += step * 3
+		case engine.EvSkipped:
+			if e.Ability == "hare" {
+				d += step * 3
+			} else {
+				d += step
+			}
+		case engine.EvTile, engine.EvTripped:
+			d += step * 18 / 10
 		case engine.EvDrafted:
 			d += step * 22 / 10
 		case engine.EvFlipped:
 			d += step * 6 / 10
+		case engine.EvPickStarted, engine.EvStartRolled:
+			d += step * 5
+		case engine.EvRevealed:
+			d += step * 6
+		case engine.EvRaceStarted:
+			d += step * 2
 		}
 	}
 	return d

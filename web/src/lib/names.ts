@@ -1,6 +1,8 @@
 import type { GameEvent, PlayerView, Racer, RoomView, TileKind } from "./protocol";
 
 export interface Lookup {
+  /** Your player id. */
+  you: string;
   player: (id: string) => string;
   /** The same without the bot's robot, for tight spots. */
   shortPlayer: (id: string) => string;
@@ -11,6 +13,7 @@ export function lookup(room: RoomView): Lookup {
   const players = new Map(room.players.map((p) => [p.id, p.id === room.youId ? "You" : displayName(p)]));
   const racers = new Map((room.match?.roster ?? []).map((r) => [r.id, r]));
   return {
+    you: room.youId,
     player: (id) => players.get(id) ?? "Someone",
     shortPlayer: (id) => (id === room.youId ? "You" : (room.players.find((p) => p.id === id)?.name ?? "Someone")),
     racer: (id) => racers.get(id) ?? { id, name: id, emoji: "❔", pack: "base", families: [], title: "", text: "" },
@@ -56,6 +59,9 @@ export function describe(e: GameEvent, l: Lookup): string | null {
       return e.auto ? null : `${player} locked in a racer`;
     case "revealed":
       return `Racing: ${(e.picks ?? []).map((p) => `${l.racer(p.racerId).name} (${l.player(p.playerId)})`).join(", ")}`;
+    case "startRolled":
+      if (!e.playerId) return "A tie for the highest roll: they roll again";
+      return player === "You" ? "You rolled highest and go first" : `${player} rolled highest and goes first`;
     case "raceStarted":
       return `Race ${e.race} begins!`;
     case "rolled": {
@@ -144,9 +150,13 @@ function describeAbility(e: GameEvent, l: Lookup): string {
     case "pandora":
       return `Pandora opens the box for ${target}`;
     case "atalanta":
-      return "Atalanta stops for a golden apple";
+      return v ? `Atalanta moves ${v}` : "Atalanta stops for a golden apple";
     case "sphinx":
       return `The same ${v} again: the Sphinx stops ${target}`;
+    case "morpheus":
+      return `${target} rolled a 1: Morpheus sends it to sleep`;
+    case "wukong":
+      return `A 6! Sun Wukong rolls again: ${v} in all`;
     case "charon":
       return `Charon passes ${target}, who is in last place`;
     case "eris":
@@ -158,7 +168,7 @@ function describeAbility(e: GameEvent, l: Lookup): string {
     case "kidul":
       return "Nyi Roro Kidul's wave pulls everyone behind her back 1";
     case "kabayan":
-      return `${target} passes Si Kabayan: +1 on his next move`;
+      return target ? `${target} passes Si Kabayan: +1 on his next move` : `Si Kabayan strolls ${v}`;
     case "kumbakarna":
       return `${target} wakes Kumbakarna`;
     case "kuntilanak":
@@ -169,6 +179,8 @@ function describeAbility(e: GameEvent, l: Lookup): string {
       return "Arjuna looses a rain of arrows";
     case "naga":
       return `Naga Basuki's coils slow ${target} by 1`;
+    case "achilles":
+      return v ? `Achilles moves ${v}` : "Someone lands on Achilles' heel";
     default:
       return v ? `${r.name} moves ${v}` : `${r.name}: ${r.title}!`;
   }

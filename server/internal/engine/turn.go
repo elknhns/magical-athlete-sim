@@ -9,8 +9,9 @@ import (
 // A turn, in order:
 //
 //  1. Start (startTurn): a tripped racer loses its turn, and so may the
-//     Hare. Until then it doesn't move itself on others' turns either. Then what happens "at the start of my turn", and the powers
-//     that replace the roll.
+//     Hare. Until then it doesn't move itself on others' turns either. Then
+//     what happens "at the start of my turn", and the powers that replace
+//     the roll.
 //  2. Roll (rollAndMove): the racer rolls and may change the roll. The
 //     others react to the final number. Then it moves.
 //  3. Move (finishMove): pass abilities, landing abilities, "after I move"
@@ -22,8 +23,9 @@ import (
 // works once per move, so a chain always ends. When several abilities
 // apply, their owners go in turn order from the active racer.
 
-// Roll takes the active player's turn, once no prompt is open.
-func (s *State) Roll(playerID string) ([]Event, error) {
+// Roll takes the active player's turn, once no prompt is open. throw is how
+// they threw the die (see stir), or 0.
+func (s *State) Roll(playerID string, throw int) ([]Event, error) {
 	a := s.Active()
 	if a == nil {
 		return nil, ErrWrongPhase
@@ -34,12 +36,14 @@ func (s *State) Roll(playerID string) ([]Event, error) {
 	if a.PlayerID != playerID {
 		return nil, ErrNotYourTurn
 	}
+	s.stir(throw)
 	return s.play(s.newStep(StepRoll)), nil
 }
 
 // Decide answers the open prompt. use=false declines; target is the racer
-// picked, for prompts that need one.
-func (s *State) Decide(playerID string, use bool, target string) ([]Event, error) {
+// picked, for prompts that need one, and throw is as in Roll, for answers
+// that lead to a roll.
+func (s *State) Decide(playerID string, use bool, target string, throw int) ([]Event, error) {
 	d := s.Race.Decision
 	if s.Phase != PhaseRacing || d == nil {
 		return nil, ErrNoDecision
@@ -52,7 +56,7 @@ func (s *State) Decide(playerID string, use bool, target string) ([]Event, error
 	} else if !slices.Contains(d.Targets, target) {
 		return nil, ErrBadTarget
 	}
-	return s.answer(Answer{Use: use, Target: target}, false), nil
+	return s.answer(Answer{Use: use, Target: target, Throw: throw}, false), nil
 }
 
 // AutoAct plays for whoever's time ran out: it declines the open prompt,
@@ -173,7 +177,7 @@ func (s *State) rollAndMove(dice int) {
 		s.moveByRoll(a, v, dice)
 	}
 	if asleep != nil {
-		s.trip(a, asleep)
+		s.spring(a, asleep)
 	}
 }
 
@@ -187,6 +191,9 @@ func (s *State) rollFor(a *Runner, dice int) int {
 		e.Value += v
 	}
 	s.emit(e)
+	if len(e.Dice) > dice {
+		s.emit(ability(a, nil, e.Value))
+	}
 	return e.Value
 }
 
@@ -228,7 +235,7 @@ func (s *State) moveByRoll(a *Runner, v, dice int) {
 		steps *= 2
 	}
 	steps += s.Race.Bonus
-	if s.Race.Double || s.Race.Bonus > 0 {
+	if steps != v {
 		s.emit(ability(a, nil, steps))
 	}
 	s.walk(a, steps)

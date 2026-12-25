@@ -1,0 +1,87 @@
+import type { GlyphName } from "@/components/game/Glyph";
+import type { GameEvent } from "./protocol";
+
+/**
+ * How an ability looks on the board, between its racer and whoever it hits:
+ * - burst: glyphs fly out of the racer
+ * - cast: a glyph flies to each target
+ * - swarm: a flock flies to the target
+ * - rain: glyphs fall on each target
+ * - beam: a cone of light from the racer to the target
+ * - reach: an arm grabs the target
+ * - rings: rings spread from the racer
+ * - wave: water sweeps the board
+ * - dawn: the sun comes up over the board
+ * - coil: the glyphs circle the target
+ */
+export type Motion = "burst" | "cast" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "dawn" | "coil";
+
+export interface Effect {
+  motion: Motion;
+  glyph: GlyphName;
+  /** The effect's main colour. */
+  tone: string;
+  /** Shouted over the racer. */
+  word?: string;
+  /** The whole screen shakes. */
+  shake?: boolean;
+}
+
+const EFFECTS: Record<string, Effect> = {
+  medusa: { motion: "beam", glyph: "eye", tone: "#8ff06a" },
+  wukong: { motion: "burst", glyph: "cloud", tone: "#ffffff" },
+  dracula: { motion: "swarm", glyph: "bat", tone: "#5b2a7a" },
+  hare: { motion: "burst", glyph: "dash", tone: "#ffa9bd" },
+  tortoise: { motion: "burst", glyph: "leaf", tone: "#4fd68e" },
+  cyclops: { motion: "rings", glyph: "star", tone: "#ffb648", word: "STOMP!", shake: true },
+  robin: { motion: "cast", glyph: "arrow", tone: "#4fd68e" },
+  piper: { motion: "burst", glyph: "note", tone: "#7fc4ff" },
+  horseman: { motion: "cast", glyph: "pumpkin", tone: "#ff8a2b", word: "BOO!" },
+  kraken: { motion: "reach", glyph: "drop", tone: "#f04e6e" },
+  leprechaun: { motion: "burst", glyph: "clover", tone: "#3fbf5a" },
+  babayaga: { motion: "burst", glyph: "foot", tone: "#ffb02e", word: "HOP!" },
+  loki: { motion: "coil", glyph: "swirl", tone: "#ff5c8a" },
+  echo: { motion: "rings", glyph: "note", tone: "#f6a6ff" },
+  icarus: { motion: "burst", glyph: "feather", tone: "#fff0a6", word: "AAAH!" },
+  cassandra: { motion: "beam", glyph: "eye", tone: "#b98bff" },
+  hermes: { motion: "burst", glyph: "feather", tone: "#ffffff" },
+  pandora: { motion: "cast", glyph: "box", tone: "#1fb5ad" },
+  achilles: { motion: "burst", glyph: "dash", tone: "#ffd23f" },
+  atalanta: { motion: "burst", glyph: "apple", tone: "#ffd23f" },
+  sphinx: { motion: "cast", glyph: "question", tone: "#ffd23f" },
+  morpheus: { motion: "cast", glyph: "zzz", tone: "#a9b8ff" },
+  charon: { motion: "cast", glyph: "boat", tone: "#8a6a4a" },
+  eris: { motion: "cast", glyph: "apple", tone: "#ffc21a", shake: true },
+  phaethon: { motion: "burst", glyph: "sun", tone: "#ffb81f" },
+  hanuman: { motion: "burst", glyph: "cloud", tone: "#ffffff", word: "HUP!", shake: true },
+  kancil: { motion: "burst", glyph: "leaf", tone: "#7fcf5a" },
+  kidul: { motion: "wave", glyph: "drop", tone: "#2fb8a8" },
+  gatotkaca: { motion: "burst", glyph: "bolt", tone: "#ffe14d" },
+  butoijo: { motion: "burst", glyph: "bone", tone: "#ffffff", word: "NOM!" },
+  garuda: { motion: "burst", glyph: "feather", tone: "#ff7a4d" },
+  barong: { motion: "burst", glyph: "star", tone: "#ffcf3f" },
+  kabayan: { motion: "burst", glyph: "leaf", tone: "#a7e07a" },
+  kumbakarna: { motion: "cast", glyph: "zzz", tone: "#ff8fb0", word: "GRR!", shake: true },
+  kuntilanak: { motion: "rings", glyph: "star", tone: "#d6eea0", word: "HIHIHI!" },
+  jonggrang: { motion: "dawn", glyph: "sun", tone: "#ffcb2f" },
+  arjuna: { motion: "rain", glyph: "arrow", tone: "#ffd65a" },
+  naga: { motion: "coil", glyph: "leaf", tone: "#3fbf5a" },
+};
+
+export const effectOf = (racerId: string | undefined): Effect => EFFECTS[racerId ?? ""] ?? { motion: "burst", glyph: "star", tone: "#ffd23f" };
+
+/** Whether an ability is about to do something, rather than wear off: then its card's words show. */
+export const showsCard = (e: GameEvent) => e.type === "ability" || e.type === "blocked" || (e.type === "skipped" && e.ability === "hare");
+
+/** The racers an ability is about to hit: its target, or everyone it moves or trips next. */
+export function targetsOf(e: GameEvent, pending: GameEvent[]): string[] {
+  if (e.target) return [e.target];
+  const hit = new Set<string>();
+  for (const next of pending) {
+    if (next.type === "ability" || next.type === "rolled" || next.type === "skipped") break;
+    if (next.ability !== e.racerId) continue;
+    if (next.type === "swapped") next.moves?.forEach((m) => hit.add(m.racerId));
+    else if (next.racerId && next.racerId !== e.racerId) hit.add(next.racerId);
+  }
+  return [...hit];
+}

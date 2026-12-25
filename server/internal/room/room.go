@@ -450,9 +450,9 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		case protocol.MsgSecretPick:
 			events, err = r.match.SecretPick(playerID, msg.RacerID)
 		case protocol.MsgDecide:
-			events, err = r.match.Decide(playerID, msg.Use, msg.RacerID)
+			events, err = r.match.Decide(playerID, msg.Use, msg.RacerID, msg.Throw)
 		default:
-			events, err = r.match.Roll(playerID)
+			events, err = r.match.Roll(playerID, msg.Throw)
 		}
 		if err != nil {
 			return err
@@ -479,6 +479,7 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		if err != nil {
 			return err
 		}
+		r.showLocked(events)
 		r.scheduleLocked()
 		r.broadcastLocked(events)
 		return nil
@@ -606,6 +607,7 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 		Roster:     engine.Roster,
 		Results:    m.Results,
 		Winners:    m.Winners,
+		Points:     m.Config.Points,
 	}
 	for _, p := range m.Players {
 		v.Players = append(v.Players, protocol.MatchPlayerView{ID: p.ID, Score: p.Score, Firsts: p.Firsts, Racers: p.Racers, Used: p.Used})

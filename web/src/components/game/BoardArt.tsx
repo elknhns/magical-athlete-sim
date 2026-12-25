@@ -82,17 +82,17 @@ function TileArt({ tile, angle }: { tile: Tile; angle: number }) {
 
 const TILE_GROUND: Record<Tile["kind"], string> = { tailwind: "#b6f5cf", pitfall: "#ffc2c2", laurel: "#2f8cff", trip: "#ff5a1f" };
 
-/** One tile on its own, for a legend. */
-export function TileIcon({ tile }: { tile: Tile }) {
+/** One tile on its own. */
+export function TileIcon({ tile, className = "size-7", angle = 0 }: { tile: Tile; className?: string; angle?: number }) {
   const clip = useId();
   return (
-    <svg aria-hidden viewBox="-18 -18 36 36" className="size-7 shrink-0">
+    <svg aria-hidden viewBox="-18 -18 36 36" className={`shrink-0 ${className}`}>
       <clipPath id={clip}>
         <rect x={-17} y={-17} width={34} height={34} />
       </clipPath>
       <g clipPath={`url(#${clip})`}>
         <rect x={-17} y={-17} width={34} height={34} fill={TILE_GROUND[tile.kind]} />
-        <TileArt tile={tile} angle={0} />
+        <TileArt tile={tile} angle={angle} />
       </g>
       <rect x={-17} y={-17} width={34} height={34} fill="none" stroke={INK} strokeWidth={2} />
     </svg>

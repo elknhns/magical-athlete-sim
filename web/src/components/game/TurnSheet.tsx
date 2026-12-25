@@ -5,12 +5,15 @@ import { seatColor } from "@/lib/seats";
 import type { Logged, Timer } from "@/lib/useRoom";
 import { Button, TimerBar } from "../ui";
 import { Portrait } from "./Portrait";
+import { ThrowButton, type Throw } from "./ThrowButton";
 
 interface Question {
   text: string;
   /** The button that uses the ability. Left out when using it means choosing a racer. */
   yes?: string;
   no: string;
+  /** The answer that rolls: you throw the die with its button. */
+  rolls?: "yes" | "no" | "both";
   /** What happens to the racers it is about, shown next to them. */
   fate?: string;
 }
@@ -28,23 +31,23 @@ function question(d: Decision, l: Lookup): Question {
     case "swap":
       return { text: "Swap places with a racer just ahead of you?", no: "Stay here" };
     case "jump":
-      return { text: "Jump to a racer's space instead of rolling?", no: "Roll instead" };
+      return { text: "Jump to a racer's space instead of rolling?", no: "Roll instead", rolls: "no" };
     case "bat":
       return { text: `You rolled a ${d.roll}. Fly to ${target}'s space instead?`, yes: "Fly", no: `Move ${d.roll}` };
     case "reroll":
-      return { text: `You rolled ${d.roll}. Reroll? You must keep the second roll.`, yes: "Reroll", no: `Keep the ${d.roll}` };
+      return { text: `You rolled ${d.roll}. Reroll? You must keep the second roll.`, yes: "Reroll", no: `Keep the ${d.roll}`, rolls: "yes" };
     case "echo":
       return { text: `${target} rolled a ${d.roll}. Repeat it now? You can only do this once a round.`, yes: `Move ${d.roll}`, no: "Wait" };
     case "dice":
-      return { text: "Roll 2 dice? If they add up to 10 or more, you fall back 4.", yes: "Roll 2 dice", no: "Roll 1" };
+      return { text: "Roll 2 dice? If they add up to 10 or more, you fall back 4.", yes: "Roll 2 dice", no: "Roll 1", rolls: "both" };
     case "discord":
       return { text: "Flip the order of all the others? First swaps with last. Once per race.", yes: "Flip them", no: "Not now" };
     case "leap":
-      return { text: `Leap straight to ${target} on space ${d.to}? Once per race.`, yes: "Leap", no: "Roll instead" };
+      return { text: `Leap straight to ${target} on space ${d.to}? Once per race.`, yes: "Leap", no: "Roll instead", rolls: "no" };
     case "dawn":
       return { text: `${target} is about to finish. Stop it on the last space? Once per race.`, yes: "Stop it", no: "Let it go" };
     case "volley":
-      return { text: "Trip every racer within 5 spaces ahead? You don't move this turn.", yes: "Loose the arrows", no: "Roll instead", fate: "trips" };
+      return { text: "Trip every racer within 5 spaces ahead? You don't move this turn.", yes: "Loose the arrows", no: "Roll instead", rolls: "no", fate: "trips" };
   }
 }
 
@@ -72,6 +75,7 @@ export function TurnSheet({
   timer,
   lastRoll,
   moving,
+  onThrow,
   send,
 }: {
   room: RoomView;
@@ -81,6 +85,8 @@ export function TurnSheet({
   lastRoll?: Logged;
   /** The racer whose move is still playing out on the board. */
   moving?: string;
+  /** You threw a die this hard. */
+  onThrow: (power: number) => void;
   send: (m: ClientMessage) => void;
 }) {
   const match = room.match!;
@@ -90,6 +96,11 @@ export function TurnSheet({
   const yours = !moving && actor.playerId === room.youId;
   const racer = l.racer(actor.racerId);
   const roll = lastRoll?.event.dice ?? (match.lastRoll ? [match.lastRoll] : []);
+
+  const toss = (m: ClientMessage) => (t: Throw) => {
+    onThrow(t.power);
+    send({ ...m, throw: t.seed });
+  };
 
   let title: string;
   let text: string;
@@ -110,23 +121,40 @@ export function TurnSheet({
                 <span className="font-title font-normal">{l.racer(id).name}</span>
               </Button>
             ))}
-          <Button variant="secondary" onClick={answer(false)} className="min-h-14 flex-1 font-title font-normal">
-            {ask.no}
-          </Button>
-          {ask.yes && (
-            <Button onClick={answer(true)} className="min-h-14 flex-[1.4] font-title text-lg font-normal">
-              {ask.yes}
+          {ask.rolls === "no" || ask.rolls === "both" ? (
+            <ThrowButton variant="secondary" onThrow={toss({ type: "decide", use: false })} className="min-h-14 flex-1 font-title font-normal">
+              {ask.no}
+            </ThrowButton>
+          ) : (
+            <Button variant="secondary" onClick={answer(false)} className="min-h-14 flex-1 font-title font-normal">
+              {ask.no}
             </Button>
           )}
+          {ask.yes &&
+            (ask.rolls === "yes" || ask.rolls === "both" ? (
+              <ThrowButton onThrow={toss({ type: "decide", use: true })} className="min-h-14 flex-[1.4] font-title text-lg font-normal">
+                {ask.yes}
+              </ThrowButton>
+            ) : (
+              <Button onClick={answer(true)} className="min-h-14 flex-[1.4] font-title text-lg font-normal">
+                {ask.yes}
+              </Button>
+            ))}
         </div>
       );
     }
   } else if (yours) {
     title = `Your turn, ${racer.name}!`;
     text = stateNote(match.runners.find((r) => r.racerId === racer.id)) ?? racer.text;
-    actions = (
-      <Button onClick={() => send({ type: "roll" })} className="min-h-15 flex-1 rounded-[18px] font-title text-[22px] font-normal">
-        {racer.id === "tortoise" ? "Plod forward" : racer.id === "echo" ? "Move" : "Roll the die"}
+    const big = "min-h-15 flex-1 rounded-[18px] font-title text-[22px] font-normal";
+    const rolls = !["tortoise", "echo"].includes(racer.id) || match.runners.find((r) => r.racerId === racer.id)?.cursed;
+    actions = rolls ? (
+      <ThrowButton onThrow={toss({ type: "roll" })} className={big} hint="Hold to shake, let go to throw">
+        Roll the die
+      </ThrowButton>
+    ) : (
+      <Button onClick={() => send({ type: "roll" })} className={big}>
+        {racer.id === "tortoise" ? "Plod forward" : "Move"}
       </Button>
     );
   } else {

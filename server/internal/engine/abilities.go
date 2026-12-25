@@ -210,7 +210,7 @@ func (s *State) pass(x *Runner, passed []*Runner, leaderPos int) {
 			r.Tokens++
 			s.emit(ability(r, x, r.Tokens))
 		case s.has(r, "kuntilanak") && x.Pos-r.Pos <= 2:
-			s.trip(x, r)
+			s.spring(x, r)
 		}
 	}
 	switch {
@@ -224,6 +224,7 @@ func (s *State) pass(x *Runner, passed []*Runner, leaderPos int) {
 	case s.has(x, "charon"):
 		for _, r := range passed {
 			if s.soleLast(r) && s.canStop(x, r) {
+				s.emit(ability(x, r, 0))
 				r.Out = true
 				if r.RacerID == "cassandra" {
 					s.liftCurse()
@@ -252,9 +253,9 @@ func (s *State) land(x *Runner) {
 			same := x.Pos == o.Pos && x.Pos > 0
 			switch {
 			case s.has(o, "horseman") && same:
-				s.trip(x, o)
+				s.spring(x, o)
 			case s.has(o, "achilles") && same:
-				s.trip(o, o)
+				s.spring(o, o)
 			case s.has(o, "kraken") && x.Pos == o.Pos+1 && !dragged:
 				dragged = true
 				if s.canPushBack(o, x) {
@@ -270,7 +271,7 @@ func (s *State) land(x *Runner) {
 	}
 	if s.has(x, "horseman") && x.Pos > 0 {
 		for _, o := range s.within(x, 0, 0) {
-			s.trip(o, x)
+			s.spring(o, x)
 		}
 	}
 }
@@ -373,14 +374,26 @@ func (s *State) guard(by, r *Runner, immune bool) bool {
 	return false
 }
 
-// trip makes r skip its next turn because of by.
+// trip makes r skip its next turn because of by, whose ability has shown.
 func (s *State) trip(r, by *Runner) {
-	if !r.racing() || r.Tripped || s.raceOver() {
-		return
+	if s.trippable(r, by) {
+		s.fall(r, by)
 	}
-	if r != by && !s.guard(by, r, s.has(r, "hermes")) {
-		return
+}
+
+// spring is trip for an ability that hasn't shown yet: tripping r is all it does.
+func (s *State) spring(r, by *Runner) {
+	if s.trippable(r, by) {
+		s.emit(ability(by, r, 0))
+		s.fall(r, by)
 	}
+}
+
+func (s *State) trippable(r, by *Runner) bool {
+	return r.racing() && !r.Tripped && !s.raceOver() && (r == by || s.guard(by, r, s.has(r, "hermes")))
+}
+
+func (s *State) fall(r, by *Runner) {
 	r.Tripped = true
 	e := event(EvTripped, r)
 	e.Ability = by.RacerID

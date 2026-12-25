@@ -11,6 +11,7 @@ import { Page } from "../ui";
 import { DraftBoard } from "./DraftBoard";
 import { FinalStandings } from "./FinalStandings";
 import { RacerDialog } from "./RacerDialog";
+import { RaceIntro } from "./RaceIntro";
 import { RaceResults } from "./RaceResults";
 import { RaceScreen } from "./RaceScreen";
 import { SecretPick } from "./SecretPick";
@@ -57,6 +58,7 @@ export function Game({ room, log, timer, send }: { room: RoomView; log: Logged[]
           {phase === "secretPick" ? <SecretPick key={match.race} {...props} /> : phase === "raceEnd" ? <RaceResults {...props} /> : <FinalStandings {...props} />}
         </Page>
       )}
+      <RaceIntro playing={playback.now} match={match} l={l} />
       {open && (
         <RacerDialog
           key={open}

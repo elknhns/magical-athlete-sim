@@ -72,9 +72,9 @@ func (s *State) BotAct(playerID string) ([]Event, error) {
 		}
 		if d := s.Race.Decision; d != nil {
 			use, target := s.botAnswer(d)
-			return s.Decide(playerID, use, target)
+			return s.Decide(playerID, use, target, 0)
 		}
-		return s.Roll(playerID)
+		return s.Roll(playerID, 0)
 	}
 	return nil, ErrWrongPhase
 }

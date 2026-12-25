@@ -117,7 +117,8 @@ func (p *Player) unused() []string {
 const PicksPerDeal = 2
 
 // Draft is the snake draft. Order lists who picks at each step: the seat
-// order is shuffled once, then rounds alternate forwards and backwards.
+// order is shuffled once and rounds alternate forwards and backwards. The
+// second deal starts one seat further on, so somebody else picks first.
 type Draft struct {
 	Deals [][]string `json:"deals"` // the racers dealt so far, deal by deal
 	Pool  []string   `json:"pool"`  // those of the last deal still available
@@ -191,11 +192,10 @@ func NewMatch(playerIDs []string, seed uint64, cfg Config, set Settings) (*State
 	order := make([]string, 0, n*quota)
 	for round := range quota {
 		for k := range n {
-			if round%2 == 0 {
-				order = append(order, seats[k])
-			} else {
-				order = append(order, seats[n-1-k])
+			if round%PicksPerDeal == 1 {
+				k = n - 1 - k
 			}
+			order = append(order, seats[(k+round/PicksPerDeal)%n])
 		}
 	}
 	s.Draft = Draft{Deck: deck, Order: order}
@@ -220,6 +220,17 @@ func (s *State) rollDie() (v int) {
 	}
 	s.withRand(func(r *rand.Rand) { v = r.IntN(6) + 1 })
 	return v
+}
+
+// stir mixes a player's throw into the dice, so that how they throw decides
+// what comes up. The generator is secret, so nobody can aim for a number.
+func (s *State) stir(throw int) {
+	if throw == 0 {
+		return
+	}
+	var a, b uint64
+	s.withRand(func(r *rand.Rand) { a, b = r.Uint64(), r.Uint64() })
+	s.RNG, _ = rand.NewPCG(a^uint64(throw), b).MarshalBinary()
 }
 
 func (s *State) randomOf(ids []string) (id string) {
@@ -260,20 +271,53 @@ func (s *State) WaitingOn() []string {
 
 // ---- Racing ----
 
-// startRace lines up the revealed picks. The first player to move rotates
-// every race so nobody always goes first.
+// rollForStart has everyone roll a die to go first. The highest does; those
+// who tie for it roll again. It returns the first player's seat.
+func (s *State) rollForStart(number int) (first int, events []Event) {
+	in := make([]int, len(s.Players))
+	for i := range in {
+		in[i] = i
+	}
+	for {
+		e := Event{Type: EvStartRolled, Race: number}
+		best := 0
+		var top []int
+		for _, i := range in {
+			var v int
+			s.withRand(func(r *rand.Rand) { v = r.IntN(6) + 1 })
+			e.Rolls = append(e.Rolls, StartRoll{PlayerID: s.Players[i].ID, Value: v})
+			if v > best {
+				best, top = v, nil
+			}
+			if v == best {
+				top = append(top, i)
+			}
+		}
+		if len(top) == 1 {
+			e.PlayerID = s.Players[top[0]].ID
+			return top[0], append(events, e)
+		}
+		events = append(events, e)
+		in = top
+	}
+}
+
+// startRace lines up the revealed picks, in seat order from whoever rolled
+// highest.
 func (s *State) startRace(number int) []Event {
 	n := len(s.Players)
+	first, events := s.rollForStart(number)
 	race := Race{Number: number, Board: s.Race.Board}
 	for k := range n {
-		p := s.Players[(number-1+k)%n]
+		p := s.Players[(first+k)%n]
 		pick, _ := s.PickOf(p.ID)
 		race.Runners = append(race.Runners, Runner{RacerID: pick, PlayerID: p.ID})
 	}
 	s.Race = race
 	s.Picks = []Pick{}
 	s.Phase = PhaseRacing
-	return append([]Event{{Type: EvRaceStarted, Race: number, Board: race.Board}}, s.play(s.newStep(StepStart))...)
+	events = append(events, Event{Type: EvRaceStarted, Race: number, Board: race.Board})
+	return append(events, s.play(s.newStep(StepStart))...)
 }
 
 // Active returns the runner whose turn it is, or nil outside a race.

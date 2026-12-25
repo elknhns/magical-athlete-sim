@@ -31,6 +31,7 @@ const (
 	EvPickStarted  EventType = "pickStarted"
 	EvPicked       EventType = "picked" // no racer id: picks stay secret until the reveal
 	EvRevealed     EventType = "revealed"
+	EvStartRolled  EventType = "startRolled" // everyone in Rolls rolled to go first; PlayerID did, or is empty after a tie
 	EvRaceStarted  EventType = "raceStarted"
 	EvRolled       EventType = "rolled" // Value is the total, Dice each die; Ability is set on a roll that moves nobody
 	EvMoved        EventType = "moved"
@@ -67,6 +68,7 @@ type Event struct {
 	Auto     bool             `json:"auto,omitempty"` // done by the server on a timeout
 	Winners  []string         `json:"winners,omitempty"`
 	Picks    []Pick           `json:"picks,omitempty"`   // revealed picks
+	Rolls    []StartRoll      `json:"rolls,omitempty"`   // rolls for who goes first
 	Target   string           `json:"target,omitempty"`  // racer affected by an ability
 	Ability  string           `json:"ability,omitempty"` // racer id whose ability caused this
 	Tile     content.TileKind `json:"tile,omitempty"`    // tile that caused this
@@ -76,6 +78,12 @@ type Move struct {
 	RacerID string `json:"racerId"`
 	From    int    `json:"from"`
 	To      int    `json:"to"`
+}
+
+// StartRoll is one player's roll for who goes first.
+type StartRoll struct {
+	PlayerID string `json:"playerId"`
+	Value    int    `json:"value"`
 }
 
 // Pick is one player's racer for a race.

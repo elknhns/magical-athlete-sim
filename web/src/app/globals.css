@@ -127,6 +127,7 @@ body::before {
   min-height: 100dvh;
 }
 .race-board {
+  position: relative;
   flex: 1 1 0;
   min-height: 236px;
   margin: 6px 12px;
@@ -253,11 +254,6 @@ body::before {
   rotate: -90deg;
   filter: saturate(0.55);
 }
-.token.out {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.6s;
-}
 .token .badge {
   position: absolute;
   right: -0.12em;
@@ -276,6 +272,485 @@ body::before {
 }
 .token.ghost .disc {
   border-style: dashed;
+}
+
+/* What happens to a token: it winds up for its ability, spins before it
+   falls over, turns to stone, or slides. */
+@keyframes cast {
+  0%, 100% { scale: 1; }
+  30% { scale: 1.15 0.8; }
+  50% { scale: 0.92 1.3; }
+  70% { scale: 1.12; }
+}
+@keyframes charge {
+  0%, 100% { scale: 1; rotate: 0deg; }
+  10%, 30%, 50%, 70% { scale: 1.2; rotate: -9deg; }
+  20%, 40%, 60%, 80% { scale: 1.35; rotate: 9deg; }
+  90% { scale: 1.6; rotate: 0deg; }
+}
+@keyframes spin-out {
+  0% { rotate: 0deg; translate: 0 0; }
+  30% { translate: 0 -30%; }
+  100% { rotate: -720deg; translate: 0 0; }
+}
+@keyframes petrify {
+  0% { scale: 1; translate: 0 0; filter: none; }
+  15%, 35%, 55% { translate: -7% 0; }
+  25%, 45%, 65% { translate: 7% 0; }
+  70% { scale: 1.25; translate: 0 0; filter: grayscale(1) brightness(1.5); }
+  100% { scale: 1; filter: none; }
+}
+.token.casting .disc {
+  animation: cast 0.6s ease-in-out;
+}
+.token.charging .disc {
+  animation: charge 1.8s ease-in-out;
+}
+.token:is(.casting, .spinning, .petrifying, .boosted, .pushed) {
+  z-index: 45 !important;
+}
+.token.spinning .disc {
+  animation: spin-out 0.85s cubic-bezier(0.3, 0.1, 0.4, 1);
+}
+.token.petrifying .disc {
+  animation: petrify 0.85s ease-out;
+}
+.token .disc > * {
+  transition: rotate 0.45s 0.4s;
+}
+.token.stone .disc {
+  background: #8d939c;
+}
+.token.stone .disc > * {
+  filter: grayscale(1) contrast(1.15) brightness(1.1);
+}
+.token:is(.boosted, .pushed) {
+  transition: left 0.15s linear, top 0.15s linear;
+}
+.token.boosted .disc {
+  scale: 1.1;
+}
+.token.pushed .disc {
+  animation: wobble 0.5s ease-out;
+}
+@keyframes wobble {
+  0%, 100% { rotate: 0deg; }
+  25%, 75% { rotate: -16deg; }
+  50% { rotate: 16deg; }
+}
+.token :is(.speed, .sweat) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.token :is(.speed, .sweat) > i {
+  position: absolute;
+  opacity: 0;
+}
+.token .speed {
+  z-index: -1;
+}
+.token .speed > i {
+  right: 88%;
+  width: 0.8em;
+  height: 0.8em;
+  animation: whoosh 0.3s linear infinite;
+}
+.token .speed > i:nth-child(1) { top: -0.2em; }
+.token .speed > i:nth-child(2) { top: 0.12em; animation-delay: 0.1s; }
+.token .speed > i:nth-child(3) { top: 0.44em; animation-delay: 0.2s; }
+@keyframes whoosh {
+  from { translate: 40% 0; opacity: 1; }
+  to { translate: -70% 0; opacity: 0; }
+}
+.token .sweat > i {
+  top: -0.2em;
+  width: 0.34em;
+  height: 0.34em;
+  animation: sweat 0.45s ease-out infinite;
+}
+.token .sweat > i:nth-child(1) { left: -0.12em; --dx: -0.35em; rotate: -40deg; }
+.token .sweat > i:nth-child(2) { left: 0.33em; --dx: 0em; animation-delay: 0.12s; }
+.token .sweat > i:nth-child(3) { left: 0.8em; --dx: 0.35em; rotate: 40deg; animation-delay: 0.24s; }
+@keyframes sweat {
+  0% { translate: 0 0; opacity: 1; }
+  100% { translate: var(--dx) -0.4em; opacity: 0; }
+}
+
+/* The tile a racer sets off jumps off the board and fades. */
+.tile-zoom {
+  position: absolute;
+  z-index: 50;
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: tile-zoom 0.9s ease-out;
+}
+@keyframes tile-zoom {
+  0% { scale: 1; opacity: 1; }
+  45% { scale: 2.7; opacity: 1; }
+  100% { scale: 4; opacity: 0; }
+}
+
+/* Ability effects (BoardEffects): everything is invisible except while it moves. */
+.fx {
+  position: absolute;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+}
+.fx :is(.fx-flying, .fx-ring, .fx-pop, .fx-orbit, .fx-word) {
+  position: absolute;
+  translate: -50% -50%;
+  opacity: 0;
+}
+.fx-flying {
+  animation: fx-fly ease-in-out;
+}
+@keyframes fx-fly {
+  0% { transform: translate(0, 0) rotate(var(--turn)) scale(0.3); opacity: 0; }
+  15% { opacity: 1; }
+  50% { transform: translate(calc(var(--dx) / 2), calc(var(--dy) / 2 + var(--lift))) rotate(calc(var(--turn) + var(--spin) / 2)) scale(1.15); }
+  85% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--turn) + var(--spin))) scale(1); opacity: 0; }
+}
+.fx-flap {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: fx-flap 0.16s ease-in-out infinite alternate;
+}
+@keyframes fx-flap {
+  from { scale: 1; }
+  to { scale: 0.75 1.1; }
+}
+.fx-ring {
+  border: 5px solid;
+  border-radius: 50%;
+  outline: 2px solid #141414;
+  animation: fx-ring 0.6s ease-out;
+}
+@keyframes fx-ring {
+  from { scale: 0.1; opacity: 1; }
+  70% { opacity: 1; }
+  to { scale: 1; opacity: 0; }
+}
+.fx-pop {
+  animation: fx-pop 0.95s ease-out;
+}
+@keyframes fx-pop {
+  0% { scale: 0.2; opacity: 0; }
+  25% { scale: 1.25; opacity: 1; }
+  40%, 80% { scale: 1; opacity: 1; }
+  100% { scale: 1; opacity: 0; }
+}
+.fx-beam {
+  opacity: 0;
+  animation: fx-beam 0.95s linear;
+}
+@keyframes fx-beam {
+  0%, 100% { opacity: 0; }
+  10%, 30%, 50%, 80% { opacity: 0.8; }
+  20%, 40% { opacity: 0.45; }
+}
+.fx-reach {
+  opacity: 0;
+  stroke-dasharray: 1 1;
+  animation: fx-reach 0.95s ease-in-out;
+}
+@keyframes fx-reach {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  55%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+.fx-orbit {
+  animation: fx-orbit 0.95s ease-in-out;
+}
+@keyframes fx-orbit {
+  0% { transform: rotate(var(--at)) translateX(0) scale(0.3); opacity: 0; }
+  20%, 80% { opacity: 1; }
+  50% { transform: rotate(calc(var(--at) + 270deg)) translateX(var(--r)) scale(1); }
+  100% { transform: rotate(calc(var(--at) + 540deg)) translateX(0) scale(0.3); opacity: 0; }
+}
+.fx-wave {
+  position: absolute;
+  inset: 0;
+  width: 200%;
+  height: 100%;
+  opacity: 0.8;
+  transform: translateX(100%);
+  animation: fx-wave 1s ease-in-out;
+}
+@keyframes fx-wave {
+  from { transform: translateX(55%); }
+  to { transform: translateX(-100%); }
+}
+.fx-dawn {
+  background: #ffb27acc;
+  opacity: 0;
+  animation: fx-dawn 1.35s ease-out;
+}
+@keyframes fx-dawn {
+  0%, 100% { opacity: 0; }
+  30%, 85% { opacity: 1; }
+}
+.fx-sunrise {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 100%;
+  animation: fx-sunrise 1.35s ease-out;
+}
+.fx-sunrise svg {
+  stroke-width: 0.5;
+}
+@keyframes fx-sunrise {
+  from { translate: -50% 100%; rotate: -60deg; }
+  to { translate: -50% 25%; rotate: 0deg; }
+}
+.fx-word {
+  font: 400 clamp(26px, 6vw, 44px) / 1 var(--font-title);
+  white-space: nowrap;
+  animation: fx-pop 0.95s ease-out;
+}
+
+/* The whole screen shakes: after the caption, or after the big card. */
+.shake {
+  animation: shake 0.5s 0.55s linear;
+}
+.shake.late {
+  animation-delay: 1.75s;
+}
+@keyframes shake {
+  0%, 100% { transform: none; }
+  10%, 50% { transform: translate(-9px, 5px); }
+  20%, 60% { transform: translate(8px, -6px); }
+  30%, 70% { transform: translate(-6px, -4px); }
+  40%, 80% { transform: translate(5px, 5px); }
+}
+
+/* What the card of the ability in play says, over the board. */
+.ability-caption {
+  position: absolute;
+  left: 50%;
+  z-index: 58;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(440px, 100%);
+  padding: 7px 12px 7px 7px;
+  border: 3px solid #141414;
+  border-radius: 16px;
+  background: #fffdf2;
+  box-shadow: 0 4px 0 #141414, inset 0 0 0 3px var(--inner);
+  translate: -50% 0;
+  pointer-events: none;
+  animation: caption 0.25s ease-out;
+}
+@keyframes caption {
+  from { scale: 0.7; opacity: 0; }
+  70% { scale: 1.05; }
+}
+
+/* A once-per-race ability makes an entrance. */
+.once-card {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  overflow: hidden;
+  background: #141414b8;
+  opacity: 0;
+  pointer-events: none;
+  animation: once-card 1.7s linear;
+}
+@keyframes once-card {
+  0%, 100% { opacity: 0; }
+  10%, 86% { opacity: 1; }
+}
+.once-card .rays {
+  position: absolute;
+  width: 200vmax;
+  height: 200vmax;
+  background: repeating-conic-gradient(#ffd23f 0 9deg, transparent 9deg 24deg);
+  opacity: 0.55;
+  animation: rays 1.7s linear;
+}
+@keyframes rays {
+  to { rotate: 30deg; }
+}
+.once-card .card-in {
+  position: relative;
+  animation: card-in 1.7s ease-out;
+}
+@keyframes card-in {
+  0% { scale: 0.2; rotate: -25deg; }
+  16% { scale: 1.12; rotate: 5deg; }
+  26%, 80% { scale: 1; rotate: 0deg; }
+  100% { scale: 1.5; }
+}
+
+/* ---- Dice (Die) ---- */
+.die {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  perspective: 6em;
+}
+.die .cube {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(-14deg) rotateY(16deg) rotateX(var(--x)) rotateY(var(--y));
+}
+.die .side {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  padding: 0.12em;
+  border: max(1.5px, 0.05em) solid #141414;
+  border-radius: 0.16em;
+  background: #fffdf2;
+  backface-visibility: hidden;
+}
+.die .pip {
+  width: 0.19em;
+  height: 0.19em;
+  border-radius: 50%;
+  background: #141414;
+}
+.die .pip.one {
+  width: 0.3em;
+  height: 0.3em;
+  background: #e4572e;
+}
+.die.thrown {
+  animation: die-in 0.8s both;
+}
+.die.thrown .cube {
+  animation: die-roll 0.8s cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+@keyframes die-in {
+  0% { translate: -1.2em 3.2em; scale: 0.5; opacity: 0; animation-timing-function: ease-out; }
+  12% { opacity: 1; }
+  45% { translate: 0 -0.9em; scale: 1.2; animation-timing-function: ease-in; }
+  72% { translate: 0 0; scale: 1; animation-timing-function: ease-out; }
+  84% { translate: 0 -0.18em; animation-timing-function: ease-in; }
+  100% { translate: 0 0; }
+}
+@keyframes die-roll {
+  from { transform: rotateX(calc(-14deg - var(--spin))) rotateY(calc(16deg + var(--spin))) rotateX(var(--x)) rotateY(var(--y)); }
+}
+.die.held .cube {
+  animation: die-held 0.32s linear infinite;
+}
+@keyframes die-held {
+  0%, 100% { transform: translate(0, 0) rotateX(-14deg) rotateY(16deg); }
+  25% { transform: translate(-0.12em, -0.1em) rotateX(40deg) rotateY(-50deg); }
+  50% { transform: translate(0.1em, 0.08em) rotateX(-50deg) rotateY(60deg); }
+  75% { transform: translate(0.08em, -0.1em) rotateX(30deg) rotateY(50deg); }
+}
+.dice-throw {
+  position: absolute;
+  inset: 0;
+  z-index: 57;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  align-content: center;
+  gap: 0.35em;
+  font-size: clamp(56px, 11vmin, 92px);
+  pointer-events: none;
+}
+
+/* The button you hold to shake the die. The gauge fills and empties while you do. */
+.throw {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.throw .gauge {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: #e4572e;
+  animation: gauge 0.7s linear infinite alternate;
+}
+@keyframes gauge {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ---- The intro of a race (RaceIntro) ---- */
+.race-intro,
+.race-go {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.race-intro {
+  overflow-y: auto;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, #8b4df5 0 10deg, #7c3aed 10deg 20deg);
+}
+.race-go {
+  pointer-events: none;
+}
+.race-go > p {
+  animation: fx-pop 1s ease-out both;
+}
+.intro-drop {
+  animation: intro-drop 0.45s ease-out both;
+}
+@keyframes intro-drop {
+  from { transform: translateY(-60px); opacity: 0; }
+}
+.intro-zoom {
+  animation: intro-zoom 0.7s 0.1s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes intro-zoom {
+  from { transform: scale(0.2) rotate(-12deg); opacity: 0; }
+}
+.intro-rise {
+  animation: intro-rise 0.45s 0.6s ease-out both;
+}
+@keyframes intro-rise {
+  from { transform: translateY(60px); opacity: 0; }
+}
+.intro-flip {
+  animation: intro-flip 0.5s ease-out both;
+}
+@keyframes intro-flip {
+  from { transform: perspective(600px) rotateY(180deg) scale(0.6); opacity: 0; }
+  50% { opacity: 1; }
+}
+/* These wait for the dice to land. */
+.intro-best {
+  animation: intro-best 0.4s 1.45s ease-out both;
+}
+@keyframes intro-best {
+  to { transform: scale(1.08); box-shadow: 0 0 0 6px #ffd23f, 0 0 0 9px #141414; }
+}
+.intro-beaten {
+  animation: intro-beaten 0.4s 1.45s ease-out both;
+}
+@keyframes intro-beaten {
+  to { opacity: 0.55; transform: scale(0.94); }
+}
+.intro-late {
+  animation: intro-rise 0.35s 1.5s ease-out both;
 }
 
 /* A racer's illustrated card. It's drawn 280 units wide; --u is one of those
@@ -419,6 +894,26 @@ body::before {
   border-radius: 0 7px 0 0;
   background: #fff;
   color: #141414;
+}
+/* Points in the match so far. */
+.avatar .points {
+  position: absolute;
+  right: -5px;
+  top: -7px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 5px 1px 3px;
+  border: 2px solid #141414;
+  border-radius: 999px;
+  background: #fff;
+  color: #141414;
+  animation: pop 0.4s ease-out;
+}
+.avatar .points svg {
+  width: 1.15em;
+  height: 1.15em;
 }
 .avatar .place.finished {
   background: #ffd23f;

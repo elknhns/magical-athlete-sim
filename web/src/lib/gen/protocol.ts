@@ -82,6 +82,7 @@ export interface ClientMessage {
   playerId?: string; // for kick
   racerId?: string; // for draftPick, secretPick, decide
   use?: boolean; // for decide: false declines
+  throw?: number /* int */; // for roll, and decide when it leads to a roll: any number, from how the player threw the die
   settings?: engine.Settings; // for settings
 }
 export type ServerMessageType =
@@ -150,6 +151,7 @@ export interface MatchView {
   timerMs: number /* int64 */; // the timer's full length; it starts once the last events have been shown, so more can be left
   results: engine.RaceResult[];
   winners?: string[];
+  points: number /* int */[]; // for finishing 1st, 2nd…
   /**
    * Draft, while drafting and until the first race, so that clients can
    * show the last pick.

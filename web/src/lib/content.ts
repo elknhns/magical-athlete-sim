@@ -18,3 +18,8 @@ export function packSize(pack: Pack): number {
 }
 
 export const cornersOf = (b: Board) => b.spaces.filter((s) => s.zone === "corner").length;
+
+const once = new Set(racers.filter((r) => r.families.includes("once")).map((r) => r.id));
+
+/** A racer whose ability works only once a race. */
+export const isOnce = (racerId: string | undefined) => !!racerId && once.has(racerId);

@@ -30,6 +30,7 @@ export type EventType =
   | typeof EvPickStarted
   | typeof EvPicked
   | typeof EvRevealed
+  | typeof EvStartRolled
   | typeof EvRaceStarted
   | typeof EvRolled
   | typeof EvMoved
@@ -52,6 +53,7 @@ export const EvDraftEnded = "draftEnded";
 export const EvPickStarted = "pickStarted";
 export const EvPicked = "picked"; // no racer id: picks stay secret until the reveal
 export const EvRevealed = "revealed";
+export const EvStartRolled = "startRolled"; // everyone in Rolls rolled to go first; PlayerID did, or is empty after a tie
 export const EvRaceStarted = "raceStarted";
 export const EvRolled = "rolled"; // Value is the total, Dice each die; Ability is set on a roll that moves nobody
 export const EvMoved = "moved";
@@ -88,6 +90,7 @@ export interface Event {
   auto?: boolean; // done by the server on a timeout
   winners?: string[];
   picks?: Pick[]; // revealed picks
+  rolls?: StartRoll[]; // rolls for who goes first
   target?: string; // racer affected by an ability
   ability?: string; // racer id whose ability caused this
   tile?: content.TileKind; // tile that caused this
@@ -96,6 +99,13 @@ export interface Move {
   racerId: string;
   from: number /* int */;
   to: number /* int */;
+}
+/**
+ * StartRoll is one player's roll for who goes first.
+ */
+export interface StartRoll {
+  playerId: string;
+  value: number /* int */;
 }
 /**
  * Pick is one player's racer for a race.

@@ -3,23 +3,35 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameEvent, Runner } from "./protocol";
 import type { Logged } from "./useRoom";
-import { STEP_MS } from "./useSteppedPositions";
+import { isOnce } from "./content";
+import { SLIDE_MS, STEP_MS } from "./useSteppedPositions";
+
+/** Blown by a tile or pushed back by an ability: the token slides instead of walking. */
+const slides = (e: GameEvent) => e.type === "moved" && !e.leap && (!!e.tile || (!!e.ability && (e.to ?? 0) < (e.from ?? 0)));
+
+const distance = (e: GameEvent) => Math.abs((e.to ?? 0) - (e.from ?? 0));
 
 /** How long to linger on an event before showing the next one. The server's showTime (pace.go) follows this. */
 function pause(e: GameEvent): number {
   switch (e.type) {
     case "moved":
+      if (e.leap) return 850;
+      if (slides(e)) return 500 + distance(e) * SLIDE_MS;
       // Let the token walk the whole way, a space at a time.
-      return e.leap ? 850 : Math.max(650, Math.abs((e.to ?? 0) - (e.from ?? 0)) * STEP_MS + 150);
+      return Math.max(650, distance(e) * STEP_MS + 150);
     case "swapped":
       return 950;
     case "rolled":
+      return 1200; // the dice tumble, then lie still for a moment
     case "ability":
+      return isOnce(e.racerId) ? 2750 : 1500; // what the card says, then the effect
     case "blocked":
+      return 1500;
     case "tile":
     case "tripped":
+      return 900;
     case "skipped":
-      return 500;
+      return e.ability === "hare" ? 1500 : 500;
     case "drafted":
       return 1100; // the card flies to its player
     case "flipped":
@@ -27,6 +39,13 @@ function pause(e: GameEvent): number {
     case "finished":
     case "ferried":
       return 700;
+    case "pickStarted":
+    case "startRolled":
+      return 2500;
+    case "revealed":
+      return 3000;
+    case "raceStarted":
+      return 1000;
     default:
       return 0;
   }
@@ -44,6 +63,10 @@ export interface Playback {
   runners: Runner[];
   /** Racers that are going straight to their space, not along the track. */
   leaping: Set<string>;
+  /** Racers that are being blown or pushed along the track. */
+  sliding: Set<string>;
+  /** The event playing right now. Unset once everything has played out. */
+  now?: Logged;
 }
 
 /**
@@ -55,21 +78,26 @@ export interface Playback {
  */
 export function usePlayback(log: Logged[], runners: Runner[]): Playback {
   const [played, setPlayed] = useState(() => log.at(-1)?.seq ?? 0);
+  const [done, setDone] = useState(played);
   const playedAt = useRef(0);
 
   const next = log.find((x) => x.seq > played);
   const last = log.findLast((x) => x.seq <= played);
 
   useEffect(() => {
-    if (!next) return;
-    const backlog = log.length - log.indexOf(next);
-    const wait = !last || backlog > MAX_BACKLOG ? 0 : Math.max(0, pause(last.event) - (Date.now() - playedAt.current));
+    const left = last ? Math.max(0, pause(last.event) - (Date.now() - playedAt.current)) : 0;
+    if (!next) {
+      if (!last || last.seq <= done) return;
+      const id = setTimeout(() => setDone(last.seq), left);
+      return () => clearTimeout(id);
+    }
+    const wait = log.length - log.indexOf(next) > MAX_BACKLOG ? 0 : left;
     const id = setTimeout(() => {
       playedAt.current = Date.now();
       setPlayed(next.seq);
     }, wait);
     return () => clearTimeout(id);
-  }, [log, next, last, played]);
+  }, [log, next, last, played, done]);
 
   const shown = log.filter((x) => x.seq <= played);
   const pending = log.filter((x) => x.seq > played).map((x) => x.event);
@@ -77,7 +105,8 @@ export function usePlayback(log: Logged[], runners: Runner[]): Playback {
   const leaping = new Set(
     latest?.type === "swapped" ? latest.moves?.map((m) => m.racerId) : latest?.type === "moved" && latest.leap ? [latest.racerId!] : [],
   );
-  return { shown, pending, runners: undo(runners, pending), leaping };
+  const sliding = new Set(latest && slides(latest) ? [latest.racerId!] : []);
+  return { shown, pending, runners: undo(runners, pending), leaping, sliding, now: last && last.seq > done ? last : undefined };
 }
 
 /** The runners as they were before these events. */

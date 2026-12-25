@@ -23,10 +23,10 @@ All numbers live in one rules config so they are easy to tune.
 
 **Match flow**
 1. **Lobby.** The host starts the game once at least 2 players have joined.
-2. **Snake draft.** Seat order is randomized. There are two deals. Each puts 2 racers per player face up, and everyone drafts 2 of them: picks go 1→N, then N→1. The last racer of a deal goes to its player without a choice. Each pick has a 45 s timer; on timeout a random racer is picked.
+2. **Snake draft.** Seat order is randomized. There are two deals. Each puts 2 racers per player face up, and everyone drafts 2 of them: picks go 1→N, then N→1. The second deal starts one seat further on. The last racer of a deal goes to its player without a choice. Each pick has a 45 s timer; on timeout a random racer is picked.
 3. **Each race**
    1. **Secret pick.** Every player chooses one racer they haven't used yet. All picks are revealed at once.
-   2. **Setup.** Racers start on space 0; how many spaces there are to the finish depends on the board (30 on Meadow Run). Turn order is the order picks were revealed, starting with a different player each race.
+   2. **Setup.** Racers start on space 0; how many spaces there are to the finish depends on the board (30 on Meadow Run). Everyone rolls a die: the highest goes first (ties roll again), and the others follow in seat order.
    3. **Turn.** The active racer rolls 1d6, then: ability hooks → movement → pass/land triggers → the tile it stands on → next racer. Any number of racers can share a space.
    4. **Finish.** The race ends as soon as **two racers** reach or cross the finish line.
    5. **Score.** 1st place gets **3 points**, 2nd place gets **1 point**. Every laurel tile a racer moves onto is **1 more point**.

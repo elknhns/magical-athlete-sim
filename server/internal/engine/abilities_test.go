@@ -47,7 +47,7 @@ func pos(s *State, racer string) int { return s.runner(racer).Pos }
 
 func roll(t *testing.T, s *State) []Event {
 	t.Helper()
-	ev, err := s.Roll(s.Active().PlayerID)
+	ev, err := s.Roll(s.Active().PlayerID, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func decide(t *testing.T, s *State, kind DecisionKind, use bool, target string) 
 	if d == nil || d.Kind != kind {
 		t.Fatalf("want a %s prompt, got %+v", kind, d)
 	}
-	ev, err := s.Decide(d.PlayerID, use, target)
+	ev, err := s.Decide(d.PlayerID, use, target, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,13 +120,13 @@ func TestMedusa(t *testing.T) {
 	if d := s.Race.Decision; d == nil || !reflect.DeepEqual(d.Targets, []string{plain}) || !d.Choose {
 		t.Fatalf("only the racer 1-2 ahead is in range: %+v", d)
 	}
-	if _, err := s.Roll("A"); err != ErrDecide {
+	if _, err := s.Roll("A", 0); err != ErrDecide {
 		t.Fatalf("rolling past a prompt: %v", err)
 	}
-	if _, err := s.Decide("A", true, plain2); err != ErrBadTarget {
+	if _, err := s.Decide("A", true, plain2, 0); err != ErrBadTarget {
 		t.Fatalf("out of range: %v", err)
 	}
-	if _, err := s.Decide("B", false, ""); err != ErrNotYourTurn {
+	if _, err := s.Decide("B", false, "", 0); err != ErrNotYourTurn {
 		t.Fatalf("someone else's prompt: %v", err)
 	}
 	decide(t, s, DecideStone, true, plain)
@@ -928,7 +928,7 @@ func TestRandomMatchesAlwaysFinish(t *testing.T) {
 				if d.Choose {
 					target = d.Targets[pick.IntN(len(d.Targets))]
 				}
-				ev, err = s.Decide(d.PlayerID, pick.IntN(3) > 0, target)
+				ev, err = s.Decide(d.PlayerID, pick.IntN(3) > 0, target, 0)
 			default:
 				ev = step(t, s)
 			}

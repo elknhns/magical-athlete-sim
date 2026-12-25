@@ -35,6 +35,7 @@ const (
 type Answer struct {
 	Use    bool   `json:"use,omitempty"`
 	Target string `json:"target,omitempty"`
+	Throw  int    `json:"throw,omitempty"` // how the player threw the dice that follow
 }
 
 type paused struct{}
@@ -92,6 +93,7 @@ func (s *State) ask(d Decision) Answer {
 	p := s.step
 	if p.asked < len(p.Answers) {
 		p.asked++
+		s.stir(p.Answers[p.asked-1].Throw)
 		return p.Answers[p.asked-1]
 	}
 	if p.Auto && d.PlayerID == s.Active().PlayerID {

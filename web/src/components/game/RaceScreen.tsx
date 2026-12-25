@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { boardById } from "@/lib/content";
+import { boardById, isOnce } from "@/lib/content";
+import { effectOf, showsCard } from "@/lib/effects";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
+import { pointsNow } from "@/lib/seats";
 import type { Playback } from "@/lib/usePlayback";
 import type { Timer } from "@/lib/useRoom";
 import { Button, Modal } from "../ui";
+import { OnceCard } from "./AbilityCard";
 import { EventLog } from "./EventLog";
 import { Portrait } from "./Portrait";
 import { RacerBar } from "./RacerBar";
@@ -36,24 +39,31 @@ export function RaceScreen({
   onCard: (racerId: string) => void;
 }) {
   const match = room.match!;
-  const { shown, pending, runners, leaping } = playback;
+  const { shown, pending, runners, now } = playback;
+  const [power, setPower] = useState(0.5);
   const [open, setOpen] = useState<"log" | "scores" | null>(null);
   // The server is done, but the last moves are still playing.
   const finishing = pending.some((e) => e.type === "raceEnded");
-  const settled = pending.length === 0;
+  const settled = pending.length === 0 && !now;
   const decision = settled ? match.decision : undefined;
   // Whose turn is playing out: the last to roll, or to miss one.
   const turn = shown.findLast((x) => (x.event.type === "rolled" || x.event.type === "skipped") && !x.event.ability)?.event.racerId;
   const moving = settled ? undefined : (turn && match.runners.some((r) => r.racerId === turn) ? turn : match.activeRacerId);
   const choosing = decision?.choose && decision.playerId === room.youId;
   const me = match.players.find((p) => p.id === room.youId);
-  // The score must not give away how the race ends.
-  const last = finishing ? match.results.at(-1)?.placings.find((p) => p.playerId === room.youId) : undefined;
-  const score = (me?.score ?? 0) - (last ? last.points + (last.laurels ?? 0) : 0);
+  const points = pointsNow(match, runners, finishing);
+  const score = points.get(room.youId) ?? 0;
+  // Don't say what was rolled before the dice have landed.
+  const landed = now?.event.type === "rolled" ? shown.filter((x) => x !== now) : shown;
+  // The words of the last ability stay up while it plays out.
+  const latest = !now ? undefined : shown.findLast((x) => showsCard(x.event) || ["rolled", "skipped", "pickStarted"].includes(x.event.type));
+  const caption = latest && showsCard(latest.event) ? latest : undefined;
+  const shake = now?.event.type === "ability" && effectOf(now.event.racerId).shake;
+  const thrower = match.runners.find((r) => r.racerId === now?.event.racerId)?.playerId;
   const racing = match.runners.find((r) => r.playerId === room.youId)?.racerId;
 
   return (
-    <main className="race">
+    <main className={`race ${shake ? (isOnce(now?.event.racerId) ? "shake late" : "shake") : ""}`}>
       <header className="race-head flex items-center justify-between gap-3 px-4 pt-3 pb-1">
         <div className="sign-text">
           <h1 className="font-title text-2xl leading-none">{boardById(match.board).name}</h1>
@@ -75,9 +85,10 @@ export function RaceScreen({
 
       <Track
         match={match}
-        runners={runners}
-        leaping={leaping}
+        playback={playback}
         settled={settled}
+        caption={caption}
+        power={thrower === room.youId && !now?.event.auto && !now?.event.ability ? power : 0.5}
         l={l}
         onCard={onCard}
         decision={decision}
@@ -85,18 +96,21 @@ export function RaceScreen({
       />
 
       <div className="race-side">
-        <RacerBar match={match} runners={runners} settled={settled} l={l} onCard={onCard} />
-        <EventLog log={shown} match={match} l={l} limit={3} className="race-log px-4 py-2 min-[760px]:p-0 max-[759.98px]:[&>li:nth-child(3)]:hidden" />
+        <RacerBar match={match} runners={runners} points={points} settled={settled} l={l} onCard={onCard} />
+        <EventLog log={landed} match={match} l={l} limit={3} className="race-log px-4 py-2 min-[760px]:p-0 max-[759.98px]:[&>li:nth-child(3)]:hidden" />
         <TurnSheet
           room={room}
           l={l}
           secondsLeft={secondsLeft}
           timer={timer}
-          lastRoll={shown.findLast((x) => x.event.type === "rolled" && !x.event.ability)}
+          lastRoll={landed.findLast((x) => x.event.type === "rolled" && !x.event.ability)}
           moving={moving}
+          onThrow={setPower}
           send={send}
         />
       </div>
+
+      <OnceCard playing={now} l={l} />
 
       {open && (
         <Modal label={open === "log" ? "Event log" : "Scores"} onClose={() => setOpen(null)} className="w-[min(420px,92vw)] overflow-visible">

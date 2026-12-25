@@ -74,6 +74,7 @@ type ClientMessage struct {
 	PlayerID string            `json:"playerId,omitempty"` // for kick
 	RacerID  string            `json:"racerId,omitempty"`  // for draftPick, secretPick, decide
 	Use      bool              `json:"use,omitempty"`      // for decide: false declines
+	Throw    int               `json:"throw,omitempty"`    // for roll, and decide when it leads to a roll: any number, from how the player threw the die
 	Settings *engine.Settings  `json:"settings,omitempty"` // for settings
 }
 
@@ -141,6 +142,7 @@ type MatchView struct {
 	TimerMs    int64               `json:"timerMs"` // the timer's full length; it starts once the last events have been shown, so more can be left
 	Results    []engine.RaceResult `json:"results"`
 	Winners    []string            `json:"winners,omitempty"`
+	Points     []int               `json:"points"` // for finishing 1st, 2nd…
 
 	// Draft, while drafting and until the first race, so that clients can
 	// show the last pick.

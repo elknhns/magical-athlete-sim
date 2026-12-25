@@ -69,6 +69,7 @@ func TestSoloGameAgainstBotsPlaysOut(t *testing.T) {
 	cfg := slowCfg()
 	// The human is slow (the server plays for them); bots are quick.
 	cfg.DraftTimeout, cfg.PickTimeout, cfg.TurnTimeout, cfg.RaceEndDelay = 40*time.Millisecond, 40*time.Millisecond, 40*time.Millisecond, time.Millisecond
+	cfg.AsideTimeout = 40 * time.Millisecond // Echo may ask the human during a bot's turn
 	cfg.BotDelay = time.Millisecond
 	_, r, host, hc := soloRoom(t, cfg)
 	addBot(t, r, host.PlayerID)
