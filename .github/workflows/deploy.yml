@@ -52,8 +52,25 @@ jobs:
           pnpm lint
           pnpm build
 
+  # Fly builds this image only after a merge; build it here to catch problems first.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the production image
+        run: docker build -t myth-marathon .
+      - name: Start it and fetch the pages
+        run: |
+          docker run -d --name game -p 8080:8080 --tmpfs /data myth-marathon
+          for path in /healthz / /room; do
+            curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null "http://localhost:8080$path" \
+              || { docker logs game; exit 1; }
+          done
+      - name: Build the local-stack server image
+        run: docker build -f server/Dockerfile .
+
   deploy:
-    needs: test
+    needs: [test, image]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # One deploy at a time; never cancel one halfway.
