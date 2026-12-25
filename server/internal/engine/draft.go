@@ -1,6 +1,16 @@
 package engine
 
+import "slices"
+
 // ---- Snake draft ----
+
+// deal puts the next racers on the table: PicksPerDeal for every player.
+func (s *State) deal() {
+	n := PicksPerDeal * len(s.Players)
+	d := &s.Draft
+	d.Deals = append(d.Deals, slices.Clone(d.Deck[:n]))
+	d.Pool, d.Deck = slices.Clone(d.Deck[:n]), d.Deck[n:]
+}
 
 // Drafter is the player whose draft pick it is, or "" outside the draft.
 func (s *State) Drafter() string {
@@ -41,9 +51,15 @@ func (s *State) draft(playerID string, poolIndex int, auto bool) []Event {
 	p.Racers = append(p.Racers, racerID)
 	s.Draft.Pick++
 	events := []Event{{Type: EvDrafted, PlayerID: playerID, RacerID: racerID, Auto: auto}}
-	if s.Draft.Pick == len(s.Draft.Order) {
+	switch {
+	case s.Draft.Pick == len(s.Draft.Order):
 		events = append(events, Event{Type: EvDraftEnded})
 		events = append(events, s.startPicking(1)...)
+	case len(s.Draft.Pool) == 0:
+		s.deal()
+		events = append(events, Event{Type: EvDealt})
+	case len(s.Draft.Pool) == 1: // no choice left, so it is taken for them
+		events = append(events, s.draft(s.Drafter(), 0, true)...)
 	}
 	return events
 }

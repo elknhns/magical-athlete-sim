@@ -126,3 +126,24 @@ func TestOlderSnapshotReturnsToTheLobby(t *testing.T) {
 		t.Fatalf("the room should be playable: %v", err)
 	}
 }
+
+// Version 2 drafted from every racer at once. A match past the draft goes on.
+func TestVersion2SnapshotKeepsRacesButNotDrafts(t *testing.T) {
+	for phase, kept := range map[string]bool{"draft": false, "raceEnd": true} {
+		path := filepath.Join(t.TempDir(), "rooms.json")
+		old := `{"version":2,"rooms":[{"code":"ABCD","hostId":"p1","lastSeen":"` + time.Now().Format(time.RFC3339) + `",
+			"players":[{"id":"p1","token":"t1","name":"Host"}],
+			"match":{"phase":"` + phase + `","draft":{"pool":["echo"],"order":["p1"],"pick":0},"race":{"number":1,"runners":[]}}}]}`
+		if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		m := NewManager(slowCfg())
+		if n, err := m.LoadFrom(path); err != nil || n != 1 {
+			t.Fatalf("restored %d, err %v", n, err)
+		}
+		r, _ := m.Get("ABCD")
+		if got := r.match != nil; got != kept {
+			t.Errorf("a match in phase %s: kept %v, want %v", phase, got, kept)
+		}
+	}
+}

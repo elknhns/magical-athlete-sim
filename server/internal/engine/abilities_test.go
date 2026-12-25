@@ -279,6 +279,14 @@ func TestBabaYagaHopsOnOthersSixes(t *testing.T) {
 	roll(t, s)
 	wantPos(t, s, map[string]int{"babayaga": 8}) // not on her own 6
 
+	// Tripped, she stays down until the turn she misses is over.
+	s = race(t, []int{6, 6}, at{"medusa", 0}, at{"cyclops", 0}, at{"babayaga", 2})
+	decide(t, s, DecideStone, true, "babayaga")
+	roll(t, s)
+	roll(t, s)
+	wantPos(t, s, map[string]int{"babayaga": 2})
+	wantTripped(t, s, false, "babayaga")
+
 	s = race(t, []int{6, 3}, at{"leprechaun", 0}, at{"babayaga", 0})
 	roll(t, s)
 	decide(t, s, DecideReroll, true, "")
@@ -316,6 +324,19 @@ func TestEcho(t *testing.T) {
 	}
 	roll(t, s)
 	decide(t, s, DecideEcho, false, "") // a new round
+
+	// A trip after her repeat costs the turn after the one she spent.
+	s = race(t, []int{5, 2, 5, 3}, at{plain, 0}, at{"medusa", 4}, at{"echo", 0})
+	roll(t, s)
+	decide(t, s, DecideEcho, true, "")
+	decide(t, s, DecideStone, true, "echo")
+	roll(t, s)
+	wantTripped(t, s, true, "echo")
+	roll(t, s)
+	noPrompt(t, s) // no repeat while she is down
+	roll(t, s)
+	wantPos(t, s, map[string]int{"echo": 5})
+	wantTripped(t, s, false, "echo")
 
 	// Otherwise she moves the last roll on her turn.
 	s = race(t, []int{4}, at{plain, 0}, at{"echo", 0})

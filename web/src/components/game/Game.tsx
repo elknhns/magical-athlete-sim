@@ -6,6 +6,7 @@ import { lookup } from "@/lib/names";
 import { useCountdown } from "@/lib/useCountdown";
 import { usePlayback } from "@/lib/usePlayback";
 import type { Logged, Timer } from "@/lib/useRoom";
+import { useScrollToTop } from "@/lib/useScrollToTop";
 import { Page } from "../ui";
 import { DraftBoard } from "./DraftBoard";
 import { FinalStandings } from "./FinalStandings";
@@ -19,7 +20,7 @@ function notesOn(run: Runner | undefined): string[] {
   if (!run) return [];
   return [
     run.out && "Out of this race.",
-    run.tripped && "Tripped: skips its next turn.",
+    run.tripped && "Tripped: skips its next turn, and can't move itself until then.",
     run.cursed && "Cursed: its ability does nothing for now.",
     run.usedOnce && "Has used its ability this race.",
     run.racerId === "phaethon" && (run.falling ? "Falling: −1 on its roll." : "Rising: +2 on its roll."),
@@ -36,7 +37,10 @@ export function Game({ room, log, timer, send }: { room: RoomView; log: Logged[]
   const playback = usePlayback(log, match.runners);
   // Stay on the track until the last moves of a race have played out.
   const ending = match.runners.length > 0 && playback.pending.some((e) => e.type === "raceEnded");
-  const phase = ending ? "racing" : room.phase;
+  // And at the draft until its last card has reached its player.
+  const drafting = !!match.draft && playback.pending.some((e) => e.type === "draftEnded");
+  const phase = ending ? "racing" : drafting ? "draft" : room.phase;
+  useScrollToTop(phase);
   // The racer whose full card is open. It closes when the match moves on to another screen.
   const open = card?.phase === phase ? card.racerId : null;
   const onCard = (racerId: string) => setCard({ racerId, phase });
@@ -47,7 +51,7 @@ export function Game({ room, log, timer, send }: { room: RoomView; log: Logged[]
       {phase === "racing" ? (
         <RaceScreen {...props} playback={playback} />
       ) : phase === "draft" ? (
-        <DraftBoard {...props} />
+        <DraftBoard {...props} playback={playback} />
       ) : (
         <Page>
           {phase === "secretPick" ? <SecretPick key={match.race} {...props} /> : phase === "raceEnd" ? <RaceResults {...props} /> : <FinalStandings {...props} />}

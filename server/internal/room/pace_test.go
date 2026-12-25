@@ -16,6 +16,7 @@ func TestShowTime(t *testing.T) {
 	}{
 		"nothing":    {nil, 0},
 		"silent":     {[]engine.Event{{Type: engine.EvPicked}}, 0},
+		"drafts":     {[]engine.Event{{Type: engine.EvDrafted}, {Type: engine.EvDrafted}, {Type: engine.EvDealt}}, 2200 * time.Millisecond},
 		"walk":       {[]engine.Event{roll, {Type: engine.EvMoved, From: 2, To: 8}}, 3650 * time.Millisecond},
 		"walk back":  {[]engine.Event{{Type: engine.EvMoved, From: 8, To: 5}}, 1650 * time.Millisecond},
 		"short walk": {[]engine.Event{{Type: engine.EvMoved, From: 1, To: 2}}, 650 * time.Millisecond},

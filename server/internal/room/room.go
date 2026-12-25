@@ -610,10 +610,10 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 	for _, p := range m.Players {
 		v.Players = append(v.Players, protocol.MatchPlayerView{ID: p.ID, Score: p.Score, Firsts: p.Firsts, Racers: p.Racers, Used: p.Used})
 	}
-	switch m.Phase {
-	case engine.PhaseDraft:
-		v.Draft = &protocol.DraftView{Pool: m.Draft.Pool, Order: m.Draft.Order, Pick: m.Draft.Pick, DrafterID: m.Drafter()}
-	case engine.PhaseSecretPick:
+	if m.Phase == engine.PhaseDraft || m.Phase == engine.PhaseSecretPick && m.Race.Number == 1 {
+		v.Draft = &protocol.DraftView{Deals: m.Draft.Deals, Pool: m.Draft.Pool, Order: m.Draft.Order, Pick: m.Draft.Pick, DrafterID: m.Drafter()}
+	}
+	if m.Phase == engine.PhaseSecretPick {
 		v.Picked = []string{}
 		for _, p := range m.Picks {
 			v.Picked = append(v.Picked, p.PlayerID)

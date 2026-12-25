@@ -74,6 +74,12 @@
   100% { transform: scale(1) rotate(0); }
 }
 
+/* A card dealt onto the table. */
+@keyframes deal {
+  from { transform: translateY(-24px) rotate(-5deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
 @keyframes slide-in {
   from { transform: translateY(-4px); opacity: 0; }
   to { transform: none; opacity: 1; }

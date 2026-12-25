@@ -15,8 +15,11 @@ import (
 // reads them back on start. Players' tabs reconnect on their own.
 
 // snapshotVersion changes when a match can't be continued under new rules.
-// Rooms from an older version come back in their lobby, without the match.
-const snapshotVersion = 2
+// Those rooms come back in their lobby, without the match.
+//
+//	2: the boards and the full roster; no older match can go on
+//	3: the draft deals racers twice; matches past the draft can go on
+const snapshotVersion = 3
 
 // RestoreGrace is how long restored games wait before the server starts
 // playing for players who haven't reconnected yet.
@@ -121,7 +124,7 @@ func (m *Manager) LoadFrom(path string) (int, error) {
 		if _, taken := m.rooms[s.Code]; taken {
 			continue
 		}
-		if file.Version < snapshotVersion {
+		if file.Version < 2 || file.Version < 3 && s.Match != nil && s.Match.Phase == engine.PhaseDraft {
 			s.Match = nil
 		}
 		r := newRoom(s.Code, m.cfg, m.remove)

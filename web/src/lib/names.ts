@@ -46,6 +46,8 @@ export function describe(e: GameEvent, l: Lookup): string | null {
       return "The snake draft begins!";
     case "drafted":
       return `${player} drafted ${name}${e.auto ? " (auto)" : ""}`;
+    case "dealt":
+      return "New racers are dealt.";
     case "draftEnded":
       return "The draft is done.";
     case "pickStarted":

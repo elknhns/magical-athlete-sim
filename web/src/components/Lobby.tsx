@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BOARDS, boardById, packSize } from "@/lib/content";
 import type { BoardMode, ClientMessage, RoomView, Settings } from "@/lib/protocol";
 import { seatAt } from "@/lib/seats";
+import { useScrollToTop } from "@/lib/useScrollToTop";
 import { BoardShape } from "./game/BoardArt";
 import { Button, Card } from "./ui";
 
@@ -14,6 +15,7 @@ const MODES: [BoardMode, string][] = [
 ];
 
 export function Lobby({ room, send }: { room: RoomView; send: (m: ClientMessage) => void }) {
+  useScrollToTop("lobby");
   const isHost = room.youId === room.hostId;
   const enough = room.players.length >= room.minPlayers;
   const change = isHost ? (s: Partial<Settings>) => send({ type: "settings", settings: { ...room.settings, ...s } }) : undefined;

@@ -1,20 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
+import type { Playback } from "@/lib/usePlayback";
 import type { Timer } from "@/lib/useRoom";
+import { useScrollToTop } from "@/lib/useScrollToTop";
 import { Button, TimerBar } from "../ui";
 import { Portrait } from "./Portrait";
 import { RacerCard } from "./RacerCard";
-import { RacerFace } from "./RacerFace";
 
-type Filter = "all" | "base" | "nusantara" | "available";
+/** Full rows for every number of players: each deal has two racers a player. */
+const COLUMNS: Record<number, string> = { 3: "sm:grid-cols-3", 5: "sm:grid-cols-4 lg:grid-cols-5" };
+
+/** How long a drafted card takes to reach its player. Keep it under the pause for "drafted" in usePlayback. */
+const FLIGHT_MS = 1050;
 
 export function DraftBoard({
   room,
   l,
+  playback,
   secondsLeft,
   timer,
   send,
@@ -22,6 +28,7 @@ export function DraftBoard({
 }: {
   room: RoomView;
   l: Lookup;
+  playback: Playback;
   secondsLeft: number | null;
   timer: Timer | null;
   send: (m: ClientMessage) => void;
@@ -29,93 +36,106 @@ export function DraftBoard({
 }) {
   const match = room.match!;
   const draft = match.draft!;
-  const [filter, setFilter] = useState<Filter>("all");
+  const { shown, pending } = playback;
   const [chosen, setChosen] = useState<string | null>(null);
   const n = match.players.length;
-  const yourTurn = draft.drafterId === room.youId;
-  const me = match.players.find((p) => p.id === room.youId);
   const perPlayer = draft.order.length / n;
 
-  const owner = new Map(match.players.flatMap((p) => p.racers.map((id) => [id, p.id] as const)));
-  const inDraft = match.roster.filter((r) => owner.has(r.id) || draft.pool.includes(r.id));
-  const show = inDraft.filter((r) => filter === "all" || (filter === "available" ? !owner.has(r.id) : r.pack === filter));
-  const filters: [Filter, string][] = [
-    ["all", `All ${inDraft.length}`],
-    ...(inDraft.some((r) => r.pack !== "base") ? ([["base", "Base"], ["nusantara", "Nusantara"]] as [Filter, string][]) : []),
-    ["available", "Available"],
-  ];
-  // Someone may take the racer you were eyeing.
-  const pick = chosen && !owner.has(chosen) ? l.racer(chosen) : null;
+  // The draft as far as it has been shown: picks still to play back haven't happened yet.
+  const coming = new Set(pending.filter((e) => e.type === "drafted").map((e) => e.racerId));
+  const pickNo = draft.pick - coming.size;
+  const deal = draft.deals.length - pending.filter((e) => e.type === "dealt").length;
+  const cards = draft.deals[deal - 1];
+  const hands = new Map(match.players.map((p) => [p.id, p.racers.filter((id) => !coming.has(id))]));
+  const owner = new Map([...hands].flatMap(([playerId, ids]) => ids.map((id) => [id, playerId] as const)));
 
-  // The racer each past pick took: a player's k-th pick is its k-th racer.
-  const round = Math.floor(draft.pick / n);
-  const picks = draft.order.map((playerId, i) => {
-    const k = draft.order.slice(0, i).filter((id) => id === playerId).length;
-    return { playerId, i, racerId: i < draft.pick ? match.players.find((p) => p.id === playerId)?.racers[k] : undefined };
-  });
+  const allTaken = cards.every((id) => owner.has(id));
+  const drafter = allTaken ? undefined : draft.order[pickNo];
+  const after = pickNo + 1 < n * 2 * deal ? draft.order[pickNo + 1] : undefined;
+  const yourTurn = pending.length === 0 && draft.drafterId === room.youId;
+  // Someone may take the racer you were eyeing.
+  const pick = chosen && cards.includes(chosen) && !owner.has(chosen) ? l.racer(chosen) : null;
+
+  useScrollToTop(deal);
+
+  // Fly each card to whoever takes it, but not the ones taken before this screen opened.
+  const taken = shown.findLast((x) => x.event.type === "drafted");
+  const main = useRef<HTMLElement>(null);
+  const flyer = useRef<HTMLDivElement>(null);
+  const flown = useRef(taken?.seq);
+  useLayoutEffect(() => {
+    if (!taken || taken.seq === flown.current) return;
+    flown.current = taken.seq;
+    const card = main.current?.querySelector(`[data-card="${taken.event.racerId}"]`);
+    const slot = main.current?.querySelector(`[data-slot="${taken.event.racerId}"]`);
+    if (card && slot && flyer.current && !matchMedia("(prefers-reduced-motion: reduce)").matches) fly(flyer.current, card, slot);
+  }, [taken]);
+
+  let status = "Dealing the next racers…";
+  if (drafter && !after) {
+    status = `The last card goes to ${drafter === room.youId ? "you" : l.player(drafter)}.`;
+  } else if (drafter) {
+    status = drafter === room.youId ? "Your pick! Choose a racer." : `${l.player(drafter)} is picking.`;
+    status += ` Next: ${after === room.youId ? "you" : l.player(after!)}${after === drafter ? " again" : ""}.`;
+  } else if (draft.deals.length === deal && draft.pick === draft.order.length) {
+    status = "Everyone has their racers!";
+  }
 
   return (
-    <main className="flex w-full flex-1 flex-col">
+    <main ref={main} className="flex w-full flex-1 flex-col">
       <header className="sticky top-0 z-20 border-b-[3px] border-ink bg-white">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3">
           <div className="flex items-baseline justify-between gap-2">
             <h1 className="font-title text-2xl">Snake draft</h1>
             <span className="text-[13px] font-extrabold">
-              Pick {draft.pick + 1} of {draft.order.length} · round {round + 1}
+              Deal {deal} of {perPlayer / 2} · pick {Math.min(pickNo + 1, draft.order.length)} of {draft.order.length}
             </span>
           </div>
-          <ol className="flex items-center gap-1.5 overflow-x-auto p-1" aria-label={`Pick order, round ${round + 1} and the next`}>
-            {picks.slice(round * n, (round + 2) * n).map((p) => {
-              const now = p.i === draft.pick;
+          <ul className="grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-2.5" aria-label="Who has which racers">
+            {draft.order.slice(0, n).map((playerId) => {
+              const seat = seatColor(match, playerId);
+              const now = playerId === drafter;
               return (
-                <li key={p.i} className="flex items-center gap-1.5">
-                  {p.i % n === 0 && p.i > round * n && <span aria-hidden className="font-black">↩</span>}
-                  <span
-                    title={l.player(p.playerId)}
-                    className={`block size-8 shrink-0 overflow-hidden rounded-[9px] border-2 border-ink ${now ? "outline-[3px] outline-offset-1 outline-accent" : ""}`}
-                    style={{ background: seatColor(match, p.playerId).color }}
-                  >
-                    {p.racerId && <RacerFace racer={l.racer(p.racerId)} className="m-[3px] size-[22px] rounded-[5px]" />}
-                    <span className="sr-only">
-                      {l.player(p.playerId)}
-                      {p.racerId ? `: ${l.racer(p.racerId).name}` : now ? ", picking now" : ""}
-                    </span>
-                  </span>
+                <li
+                  key={playerId}
+                  aria-current={now || undefined}
+                  className={`min-w-0 rounded-xl border-[2.5px] border-ink p-1 ${now ? "outline-[3px] outline-offset-1 outline-accent" : ""}`}
+                  style={{ background: seat.color, color: seat.ink }}
+                >
+                  <p className="mb-1 truncate text-center text-[11px] leading-tight font-extrabold">{l.shortPlayer(playerId)}</p>
+                  <div className="mx-auto grid w-fit grid-cols-2 gap-1 sm:grid-cols-4">
+                    {Array.from({ length: perPlayer }, (_, i) => {
+                      const id = hands.get(playerId)?.[i];
+                      return id ? (
+                        <button key={id} type="button" data-slot={id} onClick={() => onCard(id)} aria-label={l.racer(id).name} className="cursor-pointer">
+                          <Portrait racer={l.racer(id)} className="size-6 border-2 sm:size-9" />
+                        </button>
+                      ) : (
+                        <span key={i} className="size-6 rounded-md border-2 border-dashed border-ink bg-white/40 sm:size-9 sm:rounded-lg" />
+                      );
+                    })}
+                  </div>
                 </li>
               );
             })}
-          </ol>
+          </ul>
           <p className="text-[13px] font-extrabold" aria-live="polite">
-            {yourTurn ? "Your pick! Choose a racer." : `${l.player(draft.drafterId)} is picking`}
+            {status}
           </p>
           <TimerBar timer={timer} secondsLeft={secondsLeft} />
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3 px-4 pt-3 pb-6">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter racers">
-          {filters.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={filter === key}
-              onClick={() => setFilter(key)}
-              className={`min-h-10 cursor-pointer rounded-full border-2 border-ink px-3 text-[13px] font-extrabold ${filter === key ? "bg-ink text-white" : "bg-white"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-          {show.map((r) => {
-            const by = owner.get(r.id);
-            return (
+      <div className={`mx-auto grid w-full max-w-5xl flex-1 auto-rows-max grid-cols-2 gap-2.5 px-4 pt-4 pb-6 ${COLUMNS[n] ?? "sm:grid-cols-4"}`}>
+        {cards.map((id, i) => {
+          const by = owner.get(id);
+          return (
+            <div key={id} data-card={id} className="grid animate-[deal_0.35s_ease-out_both]" style={{ animationDelay: `${i * 60}ms` }}>
               <RacerCard
-                key={r.id}
-                racer={r}
-                selected={r.id === pick?.id}
+                racer={l.racer(id)}
+                selected={id === pick?.id}
                 disabled={!!by}
-                onClick={() => (by ? onCard(r.id) : setChosen(r.id))}
+                onClick={() => (by ? onCard(id) : setChosen(id))}
                 note={
                   by && (
                     <span className="chip" style={{ background: seatColor(match, by).color, color: seatColor(match, by).ink }}>
@@ -124,37 +144,64 @@ export function DraftBoard({
                   )
                 }
               />
-            );
-          })}
-        </div>
+            </div>
+          );
+        })}
       </div>
 
       <footer className="sticky bottom-0 z-20 border-t-[3px] border-ink bg-white">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 pt-2.5 pb-4">
-          <div className="flex items-center gap-2 text-[13px] font-extrabold">
-            Your racers
-            {Array.from({ length: perPlayer }, (_, i) =>
-              me?.racers[i] ? (
-                <button key={i} type="button" onClick={() => onCard(me.racers[i])} aria-label={l.racer(me.racers[i]).name} className="cursor-pointer">
-                  <Portrait racer={l.racer(me.racers[i])} className="size-9" />
-                </button>
-              ) : (
-                <span key={i} className="size-9 rounded-lg border-[2.5px] border-dashed border-ink bg-mist" />
-              ),
-            )}
-          </div>
-          <div className="flex gap-2">
-            {pick && (
-              <Button variant="secondary" onClick={() => onCard(pick.id)}>
-                See card
-              </Button>
-            )}
-            <Button onClick={() => pick && send({ type: "draftPick", racerId: pick.id })} disabled={!yourTurn || !pick} className="flex-1 text-[17px]">
-              {yourTurn ? (pick ? `Draft ${pick.name}` : "Choose a racer") : pick ? `${pick.name}: wait for your pick` : "Wait for your pick"}
+        <div className="mx-auto flex max-w-5xl gap-2 px-4 pt-2.5 pb-4">
+          {pick && (
+            <Button variant="secondary" onClick={() => onCard(pick.id)}>
+              See card
             </Button>
-          </div>
+          )}
+          <Button onClick={() => pick && send({ type: "draftPick", racerId: pick.id })} disabled={!yourTurn || !pick} className="flex-1 text-[17px]">
+            {yourTurn ? (pick ? `Draft ${pick.name}` : "Choose a racer") : pick ? `${pick.name}: wait for your pick` : "Wait for your pick"}
+          </Button>
         </div>
       </footer>
+
+      {/* The card on its way to a player: only seen while it flies. */}
+      <div ref={flyer} aria-hidden inert className="pointer-events-none fixed top-0 left-0 z-50 origin-top-left opacity-0">
+        {taken && <TakenCard playerId={taken.event.playerId!} racerId={taken.event.racerId!} room={room} l={l} />}
+      </div>
     </main>
   );
+}
+
+function TakenCard({ playerId, racerId, room, l }: { playerId: string; racerId: string; room: RoomView; l: Lookup }) {
+  const seat = seatColor(room.match!, playerId);
+  return (
+    <div className="grid rounded-[20px] border-[3px] border-ink p-1.5" style={{ background: seat.color, color: seat.ink }}>
+      <p className="truncate px-1 pb-1 text-center font-title text-[15px]">{playerId === room.youId ? "You take" : `${l.shortPlayer(playerId)} takes`}</p>
+      <div className="grid text-ink">
+        <RacerCard racer={l.racer(racerId)} onClick={() => {}} />
+      </div>
+    </div>
+  );
+}
+
+/** Lifts a copy of the card off the table, then drops it into the player's slot. */
+function fly(el: HTMLElement, card: Element, slot: Element) {
+  const from = card.getBoundingClientRect();
+  const to = slot.getBoundingClientRect();
+  el.style.width = `${from.width}px`;
+  const height = el.offsetHeight;
+  const header = slot.closest("header")!.getBoundingClientRect().bottom;
+  // The card may be scrolled out of sight: then it starts from the nearest edge.
+  const top = Math.max(header + 8, Math.min(from.top, window.innerHeight - height - 90));
+  const at = (x: number, y: number, scale: number) => `translate(${x}px, ${y}px) scale(${scale})`;
+  const lifted = at(from.left - from.width * 0.04, top - 6, 1.08);
+  el.animate(
+    [
+      { transform: at(from.left, top, 1), opacity: 1, easing: "ease-out" },
+      { transform: lifted, opacity: 1, offset: 0.15 },
+      { transform: lifted, opacity: 1, offset: 0.5, easing: "ease-in" },
+      { transform: at(to.left, to.top, to.width / from.width), opacity: 1, offset: 0.92 },
+      { transform: at(to.left, to.top, to.width / from.width), opacity: 0 },
+    ],
+    FLIGHT_MS,
+  );
+  slot.animate([{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], FLIGHT_MS);
 }

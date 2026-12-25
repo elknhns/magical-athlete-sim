@@ -104,7 +104,7 @@ From the design canvas, the room page keeps one screen per phase. New or changed
 | Component | Change |
 |---|---|
 | Lobby | Board mode (one board, rotate, random), board picker with shape thumbnails, pack toggles |
-| Draft | Filters by pack; cards show pack and family chips; your queued pick |
+| Draft | Two deals of 2 racers per player; everyone's racers on top; a drafted card flies to its player; your queued pick |
 | Secret pick | Preview of the next board, with its tile legend |
 | Race board | Drawn from the board file; square spaces with 90° corners; tiles that fill their space; one long start space where all tokens stack; 2nd then 1st finish spots; status badges on tokens |
 | Decision sheet | Bottom sheet for every decision, own turn or not, with a timer and a preview (Arjuna's range, Echo's ghost landing) |

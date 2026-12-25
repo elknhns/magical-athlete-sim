@@ -26,6 +26,7 @@ type EventType string
 const (
 	EvDraftStarted EventType = "draftStarted"
 	EvDrafted      EventType = "drafted"
+	EvDealt        EventType = "dealt" // the next racers to draft from are on the table
 	EvDraftEnded   EventType = "draftEnded"
 	EvPickStarted  EventType = "pickStarted"
 	EvPicked       EventType = "picked" // no racer id: picks stay secret until the reveal

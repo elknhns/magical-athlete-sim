@@ -122,8 +122,8 @@ func TestStartOpensDraftAndOnlyDrafterPicks(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := hc.lastState(t)
-	if v.Phase != protocol.PhaseDraft || v.Match.Draft == nil || len(v.Match.Draft.Pool) != 26 || len(v.Match.Draft.Order) != 8 {
-		t.Fatalf("expected an 8-pick draft from 26 racers: %+v", v.Match)
+	if v.Phase != protocol.PhaseDraft || v.Match.Draft == nil || len(v.Match.Draft.Pool) != 4 || len(v.Match.Draft.Order) != 8 {
+		t.Fatalf("expected an 8-pick draft with 4 racers dealt: %+v", v.Match)
 	}
 	if v.Match.TimeLeftMs <= 0 || v.Match.TimerMs != time.Hour.Milliseconds() || len(v.Match.Roster) != 38 {
 		t.Fatal("draft needs a visible timer (time left and full length) and the full roster")
@@ -313,7 +313,7 @@ func TestReconnectingPlayerGetsFullTimer(t *testing.T) {
 }
 
 func TestHostChoosesTheSettings(t *testing.T) {
-	r, host, guest, hc, gc := twoPlayerRoom(t, slowCfg())
+	r, host, guest, _, gc := twoPlayerRoom(t, slowCfg())
 	if v := gc.lastState(t); v.Settings.BoardMode != engine.BoardModeOne || len(v.Settings.Boards) != 1 {
 		t.Fatalf("defaults: %+v", v.Settings)
 	}
@@ -332,8 +332,8 @@ func TestHostChoosesTheSettings(t *testing.T) {
 		t.Fatalf("everyone should see the choice: %+v", v.Settings)
 	}
 	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
-	if v := hc.lastState(t); len(v.Match.Draft.Pool) != 38 {
-		t.Fatalf("the pack should be in the draft: %d", len(v.Match.Draft.Pool))
+	if d := r.match.Draft; len(d.Deck)+len(d.Pool) != 38 {
+		t.Fatalf("the pack should be in the draft: %d", len(d.Deck)+len(d.Pool))
 	}
 	if err := r.Handle(host.PlayerID, msg); err != ErrNotInLobby {
 		t.Fatalf("mid-match: %v", err)

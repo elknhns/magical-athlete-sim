@@ -151,7 +151,8 @@ export interface MatchView {
   results: engine.RaceResult[];
   winners?: string[];
   /**
-   * Draft, while drafting.
+   * Draft, while drafting and until the first race, so that clients can
+   * show the last pick.
    */
   draft?: DraftView;
   /**
@@ -167,8 +168,9 @@ export interface MatchView {
   decision?: engine.Decision;
 }
 export interface DraftView {
-  pool: string[]; // racers still available
+  deals: string[][]; // the racers dealt so far, deal by deal
+  pool: string[]; // those of the last deal still available
   order: string[]; // player id for every pick
   pick: number /* int */; // index into Order of the pick on the clock
-  drafterId: string; // whose pick it is
+  drafterId: string; // whose pick it is; empty when it's over
 }

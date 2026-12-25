@@ -142,7 +142,8 @@ type MatchView struct {
 	Results    []engine.RaceResult `json:"results"`
 	Winners    []string            `json:"winners,omitempty"`
 
-	// Draft, while drafting.
+	// Draft, while drafting and until the first race, so that clients can
+	// show the last pick.
 	Draft *DraftView `json:"draft,omitempty"`
 	// Secret pick, while picking: who has locked in (not what), and your own pick.
 	Picked   []string `json:"picked,omitempty"`
@@ -154,8 +155,9 @@ type MatchView struct {
 }
 
 type DraftView struct {
-	Pool      []string `json:"pool"`      // racers still available
-	Order     []string `json:"order"`     // player id for every pick
-	Pick      int      `json:"pick"`      // index into Order of the pick on the clock
-	DrafterID string   `json:"drafterId"` // whose pick it is
+	Deals     [][]string `json:"deals"`     // the racers dealt so far, deal by deal
+	Pool      []string   `json:"pool"`      // those of the last deal still available
+	Order     []string   `json:"order"`     // player id for every pick
+	Pick      int        `json:"pick"`      // index into Order of the pick on the clock
+	DrafterID string     `json:"drafterId"` // whose pick it is; empty when it's over
 }

@@ -20,6 +20,8 @@ function pause(e: GameEvent): number {
     case "tripped":
     case "skipped":
       return 500;
+    case "drafted":
+      return 1100; // the card flies to its player
     case "flipped":
       return 300;
     case "finished":

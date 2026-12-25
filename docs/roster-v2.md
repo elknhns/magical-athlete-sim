@@ -163,7 +163,8 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Eris's flip** sets off no tiles.
 - **Hermes** can't be ferried by Charon or stopped by the Sphinx.
 - **Leaps, flights and swaps** aren't the racer walking, so Naga Basuki doesn't slow them.
-- **Echo.** Her repeat is a move of her own. She can't repeat while she is tripped. If nobody has rolled since she last moved, she rolls on her own turn, and nobody reacts to it.
+- **Tripped racers stay down.** A tripped racer misses its next turn, and until then its own ability doesn't move it on others' turns either (Baba Yaga, Echo). Others' abilities and tiles can still move it.
+- **Echo.** Her repeat is a move of her own. If she trips after repeating a roll, her spent turn doesn't count as the missed one: she misses the turn after it. If nobody has rolled since she last moved, she rolls on her own turn, and nobody reacts to it.
 - **A ferried racer loses the laurels** it picked up in that race.
 - **Cassandra's curse** also ends when she finishes or leaves the race.
 - **Arjuna** can't shoot two turns in a row. Without that, a race could stand still for ever.

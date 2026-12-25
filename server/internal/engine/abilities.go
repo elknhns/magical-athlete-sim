@@ -191,9 +191,9 @@ func (s *State) othersReact(a *Runner, v int) {
 	}
 }
 
-// hut: Baba Yaga moves 2 when another racer rolls a 6.
+// hut: Baba Yaga moves 2 when another racer rolls a 6, unless she is tripped.
 func (s *State) hut(roller *Runner) {
-	if b := s.owner("babayaga", roller); b != nil && !s.raceOver() {
+	if b := s.owner("babayaga", roller); b != nil && !b.Tripped && !s.raceOver() {
 		s.emit(ability(b, roller, 0))
 		s.shift(b, 2, b)
 	}

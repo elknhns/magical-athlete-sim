@@ -9,7 +9,7 @@ import (
 // A turn, in order:
 //
 //  1. Start (startTurn): a tripped racer loses its turn, and so may the
-//     Hare. Then what happens "at the start of my turn", and the powers
+//     Hare. Until then it doesn't move itself on others' turns either. Then what happens "at the start of my turn", and the powers
 //     that replace the roll.
 //  2. Roll (rollAndMove): the racer rolls and may change the roll. The
 //     others react to the final number. Then it moves.
@@ -77,10 +77,13 @@ func (s *State) startTurn() {
 		if a.RacerID == "cassandra" {
 			s.liftCurse()
 		}
-		if a.Tripped {
+		// Echo spent this turn when she repeated a roll, so a trip since then
+		// costs her the next one.
+		spent := s.has(a, "echo") && a.Echoed
+		if a.Tripped && !spent {
 			a.Tripped = false
 			s.emit(event(EvSkipped, a))
-		} else if s.has(a, "hare") && s.soleFirst(a) || s.has(a, "echo") && a.Echoed {
+		} else if spent || s.has(a, "hare") && s.soleFirst(a) {
 			e := event(EvSkipped, a)
 			e.Ability = a.RacerID
 			s.emit(e)

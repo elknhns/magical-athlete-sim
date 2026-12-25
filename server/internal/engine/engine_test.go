@@ -3,6 +3,7 @@ package engine
 import (
 	"encoding/json"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/mythmarathon/content"
@@ -73,8 +74,8 @@ func playOut(t *testing.T, s *State) []Event { return until(t, s, PhaseMatchEnd)
 func TestPlayerCountAndRaces(t *testing.T) {
 	for n := MinPlayers; n <= MaxPlayers; n++ {
 		s := newMatch(t, n, 7, DefaultConfig())
-		if s.TotalRaces != 4 || len(s.Draft.Order) != n*4 || len(s.Draft.Pool) != 26 {
-			t.Errorf("%d players: races=%d picks=%d pool=%d", n, s.TotalRaces, len(s.Draft.Order), len(s.Draft.Pool))
+		if s.TotalRaces != 4 || len(s.Draft.Order) != n*4 || len(s.Draft.Pool) != n*2 || len(s.Draft.Deck) != 26-n*2 {
+			t.Errorf("%d players: races=%d picks=%d pool=%d deck=%d", n, s.TotalRaces, len(s.Draft.Order), len(s.Draft.Pool), len(s.Draft.Deck))
 		}
 	}
 	for _, n := range []int{0, 1, 6} {
@@ -86,8 +87,8 @@ func TestPlayerCountAndRaces(t *testing.T) {
 
 func TestSettings(t *testing.T) {
 	s, _, err := NewMatch(ids(2), 1, DefaultConfig(), everything)
-	if err != nil || len(s.Draft.Pool) != len(Roster) {
-		t.Fatalf("the Nusantara pack should join the draft: %d racers, %v", len(s.Draft.Pool), err)
+	if err != nil || len(s.Draft.Pool)+len(s.Draft.Deck) != len(Roster) {
+		t.Fatalf("the Nusantara pack should join the draft: %d racers, %v", len(s.Draft.Pool)+len(s.Draft.Deck), err)
 	}
 	nusantara := []content.Pack{content.PackNusantara}
 	for name, bad := range map[string]Settings{
@@ -208,6 +209,37 @@ func TestDraftFillsEveryHandThenOpensSecretPick(t *testing.T) {
 	}
 }
 
+func TestDraftDealsTwice(t *testing.T) {
+	for n := MinPlayers; n <= MaxPlayers; n++ {
+		s := newMatch(t, n, 11, DefaultConfig())
+		first := slices.Clone(s.Draft.Pool)
+		var ev []Event
+		for len(s.Draft.Deals) == 1 {
+			ev = append(ev, step(t, s)...)
+		}
+		// Everyone has two of the first deal, and the last card went by itself.
+		for _, p := range s.Players {
+			if len(p.Racers) != 2 || !slices.Contains(first, p.Racers[0]) || !slices.Contains(first, p.Racers[1]) {
+				t.Fatalf("%d players: %s has %v from %v", n, p.ID, p.Racers, first)
+			}
+		}
+		if len(ev) != 2*n+1 || !ev[2*n-1].Auto || ev[2*n-2].Auto || ev[2*n].Type != EvDealt {
+			t.Fatalf("%d players: %+v", n, ev)
+		}
+		if s.Draft.Pick != 2*n || len(s.Draft.Pool) != 2*n || !slices.Equal(s.Draft.Pool, s.Draft.Deals[1]) {
+			t.Fatalf("%d players: second deal %+v", n, s.Draft)
+		}
+		for _, id := range s.Draft.Pool {
+			if slices.Contains(first, id) {
+				t.Fatalf("%s was dealt twice", id)
+			}
+		}
+		if _, err := s.DraftPick(s.Drafter(), s.Draft.Deck[0]); err != ErrRacerTaken {
+			t.Fatalf("a racer still in the deck: %v", err)
+		}
+	}
+}
+
 func TestAutoDraftTakesFromPool(t *testing.T) {
 	s := newMatch(t, 2, 3, DefaultConfig())
 	drafter := s.Drafter()
@@ -215,7 +247,7 @@ func TestAutoDraftTakesFromPool(t *testing.T) {
 	if err != nil || !ev[0].Auto || ev[0].PlayerID != drafter {
 		t.Fatalf("auto draft: %v %+v", err, ev)
 	}
-	if indexOf(s.Draft.Pool, ev[0].RacerID) >= 0 || len(s.Draft.Pool) != 25 {
+	if indexOf(s.Draft.Pool, ev[0].RacerID) >= 0 || len(s.Draft.Pool) != 3 {
 		t.Fatal("auto-drafted racer should leave the pool")
 	}
 }

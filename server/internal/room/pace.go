@@ -6,8 +6,8 @@ import (
 	"github.com/mythmarathon/server/internal/engine"
 )
 
-// Clients play a turn back one event at a time: the die, then the token
-// walking space by space. Everyone's clock, and the bots, wait for that.
+// Clients play events back one at a time: a card going to whoever drafted
+// it, a die, a token walking space by space. Everyone's clock, and the bots, wait for that.
 // Otherwise a table of bots would run far ahead of what people see.
 
 // showTime is about how long clients take to show these events, with step
@@ -29,6 +29,8 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 			d += step * 14 / 10
 		case engine.EvRolled, engine.EvAbility, engine.EvBlocked, engine.EvTile, engine.EvTripped, engine.EvSkipped:
 			d += step
+		case engine.EvDrafted:
+			d += step * 22 / 10
 		case engine.EvFlipped:
 			d += step * 6 / 10
 		}

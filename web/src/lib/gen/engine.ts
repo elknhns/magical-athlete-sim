@@ -25,6 +25,7 @@ export interface Settings {
 export type EventType =
   | typeof EvDraftStarted
   | typeof EvDrafted
+  | typeof EvDealt
   | typeof EvDraftEnded
   | typeof EvPickStarted
   | typeof EvPicked
@@ -46,6 +47,7 @@ export type EventType =
   | typeof EvMatchEnded;
 export const EvDraftStarted = "draftStarted";
 export const EvDrafted = "drafted";
+export const EvDealt = "dealt"; // the next racers to draft from are on the table
 export const EvDraftEnded = "draftEnded";
 export const EvPickStarted = "pickStarted";
 export const EvPicked = "picked"; // no racer id: picks stay secret until the reveal

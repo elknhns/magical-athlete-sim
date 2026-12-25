@@ -112,12 +112,18 @@ func (p *Player) unused() []string {
 	return out
 }
 
+// PicksPerDeal is how many racers each player drafts from one deal. A deal
+// has exactly enough for that, so all of it is taken.
+const PicksPerDeal = 2
+
 // Draft is the snake draft. Order lists who picks at each step: the seat
 // order is shuffled once, then rounds alternate forwards and backwards.
 type Draft struct {
-	Pool  []string `json:"pool"`  // racers still available, in display order
-	Order []string `json:"order"` // player id for every pick
-	Pick  int      `json:"pick"`  // index into Order
+	Deals [][]string `json:"deals"` // the racers dealt so far, deal by deal
+	Pool  []string   `json:"pool"`  // those of the last deal still available
+	Deck  []string   `json:"deck"`  // racers not dealt yet; secret
+	Order []string   `json:"order"` // player id for every pick
+	Pick  int        `json:"pick"`  // index into Order
 }
 
 type Race struct {
@@ -155,7 +161,7 @@ type State struct {
 }
 
 // NewMatch seats the players (seat order is kept for display) and starts
-// the snake draft over every racer in the chosen packs.
+// the snake draft, which deals from every racer in the chosen packs.
 func NewMatch(playerIDs []string, seed uint64, cfg Config, set Settings) (*State, []Event, error) {
 	n := len(playerIDs)
 	if n < MinPlayers || n > MaxPlayers {
@@ -171,15 +177,15 @@ func NewMatch(playerIDs []string, seed uint64, cfg Config, set Settings) (*State
 		s.Players = append(s.Players, Player{ID: id, Racers: []string{}, Used: []string{}})
 	}
 
-	var pool []string
+	var deck []string
 	for _, r := range Roster {
 		if r.Pack == content.PackBase || slices.Contains(set.Packs, r.Pack) {
-			pool = append(pool, r.ID)
+			deck = append(deck, r.ID)
 		}
 	}
 	seats := append([]string(nil), playerIDs...)
 	s.withRand(func(r *rand.Rand) {
-		r.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
+		r.Shuffle(len(deck), func(i, j int) { deck[i], deck[j] = deck[j], deck[i] })
 		r.Shuffle(len(seats), func(i, j int) { seats[i], seats[j] = seats[j], seats[i] })
 	})
 	order := make([]string, 0, n*quota)
@@ -192,7 +198,8 @@ func NewMatch(playerIDs []string, seed uint64, cfg Config, set Settings) (*State
 			}
 		}
 	}
-	s.Draft = Draft{Pool: pool, Order: order}
+	s.Draft = Draft{Deck: deck, Order: order}
+	s.deal()
 	s.Phase = PhaseDraft
 	return s, []Event{{Type: EvDraftStarted}}, nil
 }
