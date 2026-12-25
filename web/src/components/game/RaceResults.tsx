@@ -1,58 +1,116 @@
-import type { ClientMessage, RoomView } from "@/lib/protocol";
+import { boardById, cornersOf } from "@/lib/content";
+import type { ClientMessage, Placing, RoomView, Settings } from "@/lib/protocol";
 import { ordinal, type Lookup } from "@/lib/names";
+import { seatColor } from "@/lib/seats";
 import type { Timer } from "@/lib/useRoom";
 import { Button, Card, TimerBar } from "../ui";
+import { Portrait } from "./Portrait";
+import { Standings } from "./Standings";
+
+/** The board of a race that hasn't started, if it's known. */
+function nextBoard(s: Settings, race: number): string {
+  if (s.boardMode === "random") return "a board drawn at random";
+  const b = boardById(s.boards[s.boardMode === "rotate" ? (race - 1) % s.boards.length : 0]);
+  return `${b.name}: ${b.length - 1} spaces, ${cornersOf(b)} corners`;
+}
+
+function Step({ room, l, placing, height }: { room: RoomView; l: Lookup; placing: Placing; height: string }) {
+  const first = placing.place === 1;
+  return (
+    <li className={`flex flex-col items-center gap-1 ${first ? "order-2 w-28" : "w-26"}`}>
+      {first && (
+        <svg aria-hidden width="40" height="26" viewBox="0 0 40 26">
+          <path d="M3 23L6 5L14 14L20 2L26 14L34 5L37 23Z" fill="#ffd23f" stroke="#141414" strokeWidth="3" strokeLinejoin="round" />
+        </svg>
+      )}
+      <Portrait racer={l.racer(placing.racerId)} seat={seatColor(room.match!, placing.playerId).color} className={first ? "size-20" : "size-17"} />
+      <div className={`flex w-full flex-col items-center justify-center rounded-t-xl border-[3px] border-ink ${height} ${first ? "bg-gold" : "bg-[#d9ccf2]"}`}>
+        <b className={`font-title leading-tight font-normal ${first ? "text-3xl" : "text-2xl"}`}>{ordinal(placing.place)}</b>
+        <span className="text-xs font-extrabold">
+          +{placing.points} · {l.shortPlayer(placing.playerId)}
+        </span>
+      </div>
+    </li>
+  );
+}
 
 export function RaceResults({
   room,
   l,
-  isHost,
   secondsLeft,
   timer,
   send,
 }: {
   room: RoomView;
   l: Lookup;
-  isHost: boolean;
   secondsLeft: number | null;
   timer: Timer | null;
   send: (m: ClientMessage) => void;
 }) {
   const match = room.match!;
-  const result = match.results[match.results.length - 1];
+  const result = match.results.at(-1);
   if (!result) return null;
+  const podium = result.placings.filter((p) => p.place > 0);
+  const others = result.placings.filter((p) => p.place === 0);
+  const laurels = result.placings.filter((p) => p.laurels);
 
   return (
-    <Card className="flex flex-col gap-4 p-4">
-      <h3 className="text-center font-display text-2xl text-gold">Race {result.number} results</h3>
-      <ol className="flex flex-col gap-1.5">
-        {result.placings.map((p) => {
-          const r = l.racer(p.racerId);
-          return (
-            <li key={p.racerId} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
-              <span className="w-9 font-display text-lg">{p.place ? ordinal(p.place) : "—"}</span>
-              <span className="text-xl">{r.emoji}</span>
-              <span className="flex-1">
-                <span className="font-semibold">{r.name}</span>{" "}
-                <span className="text-sm text-muted">{l.player(p.playerId)}</span>
-              </span>
-              <span className={`font-display text-lg ${p.points ? "text-gold" : "text-muted"}`}>+{p.points}</span>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="flex flex-col items-center gap-1">
-        {isHost ? (
-          <Button onClick={() => send({ type: "nextRace" })} className="w-full">
-            Continue to race {match.race + 1}
-          </Button>
-        ) : (
-          <p className="text-muted">Waiting for the host…</p>
+    <>
+      <header className="text-center">
+        <p className="inline-block rounded-full border-2 border-ink bg-white px-3 py-0.5 text-[13px] font-extrabold">
+          Race {result.number} of {match.totalRaces} · {boardById(result.board).name}
+        </p>
+        <h1 className="sign-text mt-2 font-title text-4xl leading-tight">{podium[0] ? `${l.racer(podium[0].racerId).name} wins!` : "Nobody finished!"}</h1>
+      </header>
+
+      <div>
+        <ol className="flex items-end justify-center gap-3.5" aria-label="Podium">
+          {podium.map((p) => (
+            <Step key={p.racerId} room={room} l={l} placing={p} height={p.place === 1 ? "h-25" : "h-18"} />
+          ))}
+        </ol>
+        {others.length > 0 && (
+          <Card className="px-3! py-2!">
+            <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1.5">
+              {others.map((p) => (
+                <li key={p.racerId} className="flex items-center gap-1.5 text-xs font-extrabold">
+                  <Portrait racer={l.racer(p.racerId)} className="size-8" />
+                  {l.shortPlayer(p.playerId)}
+                  {p.out && <span className="chip bg-[#d5dbe6]">Out</span>}
+                </li>
+              ))}
+            </ul>
+          </Card>
         )}
-        <div className="w-full">
-          <TimerBar timer={timer} secondsLeft={secondsLeft} label="Next race picks in" />
-        </div>
       </div>
-    </Card>
+
+      {laurels.length > 0 && (
+        <Card>
+          <h2 className="mb-1.5 font-title text-lg">Laurels this race</h2>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-bold">
+            {laurels.map((p) => (
+              <li key={p.racerId} className="flex items-center gap-1.5">
+                <Portrait racer={l.racer(p.racerId)} className="size-8" />
+                {l.player(p.playerId)} <b>+{p.laurels}</b>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <Card className="px-2.5!">
+        <Standings room={room} l={l} caption="Match standings" />
+      </Card>
+
+      <Card className="mt-auto flex flex-col gap-2.5">
+        <p className="text-center text-[13px] font-extrabold">Next is race {match.race + 1} on {nextBoard(room.settings, match.race + 1)}</p>
+        {room.youId === room.hostId ? (
+          <Button onClick={() => send({ type: "nextRace" })} className="min-h-14 text-lg">
+            On to race {match.race + 1}
+          </Button>
+        ) : null}
+        <TimerBar timer={timer} secondsLeft={secondsLeft} label={`then race ${match.race + 1}`} />
+      </Card>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 # Tech design: roster v2, boards and the UI redesign
 
-Status: **draft**. How the code has to change to support [roster-v2.md](roster-v2.md), [boards.md](boards.md) and the UI design canvas (Myth Marathon UI design, a private Claude artifact). Read with [PLAN.md](../PLAN.md), which describes the system as it is today.
+Status: steps 1–5 of §10 are **implemented**; print export is next. The "Today" column below is the state before that work. Two things turned out differently: racer behaviour sits together in `server/internal/engine/abilities.go` rather than in one file per racer, and a step that needs a decision is replayed from its start once the player has answered (`step.go`) instead of being split into hooks. Companion to [PLAN.md](../PLAN.md), [roster-v2.md](roster-v2.md) and [boards.md](boards.md); the look comes from the UI design canvas (a private Claude artifact).
 
 ## 1. Summary
 
@@ -134,11 +134,11 @@ This is for internal playtesting on paper, which is also a cheap way to tune num
 
 ## 10. Suggested order of work
 
-1. **Content folder and generated types.** Move racer text and the current board into `content/`, set up `tygo`. No behaviour change.
-2. **Engine mechanisms** from §3, with tests, then the base-set racer changes and additions.
-3. **Boards as data and tiles**, then the three new boards.
-4. **UI redesign** from the design canvas, phase by phase.
-5. **Nusantara pack**, behind the pack setting.
+1. **Content folder and generated types.** ✅ Move racer text and the current board into `content/`, set up `tygo`. No behaviour change.
+2. **Engine mechanisms** ✅ from §3, with tests, then the base-set racer changes and additions.
+3. **Boards as data and tiles** ✅, then the three new boards.
+4. **UI redesign** ✅ from the design canvas, phase by phase.
+5. **Nusantara pack** ✅, behind the pack setting.
 6. **Print export** for paper playtests.
 
 Steps 2 and 3 can run in parallel once step 1 lands, because they touch different parts of the engine.

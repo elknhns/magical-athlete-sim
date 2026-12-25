@@ -70,6 +70,7 @@ export function useRoom(seat: SeatResponse | null): RoomState {
         const msg = JSON.parse(ev.data as string) as ServerMessage;
         switch (msg.type) {
           case "state": {
+            if (!msg.room) break;
             const match = msg.room.match;
             setRoom(msg.room);
             setTimer(match && match.timeLeftMs > 0 ? { deadline: Date.now() + match.timeLeftMs, leftMs: match.timeLeftMs, fullMs: match.timerMs || match.timeLeftMs } : null);
@@ -78,12 +79,12 @@ export function useRoom(seat: SeatResponse | null): RoomState {
             break;
           }
           case "error":
-            setError(msg.message);
+            setError(msg.message ?? null);
             break;
           case "kicked":
           case "closed":
             ended = true;
-            setEndedReason(msg.message);
+            setEndedReason(msg.message ?? null);
             setStatus("ended");
             break;
         }

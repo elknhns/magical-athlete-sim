@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "board-art": "node --no-warnings scripts/board-art.ts"
+    "gen": "node --no-warnings scripts/gen-types.ts",
+    "meadow-art": "node --no-warnings scripts/meadow-art.ts"
   },
   "dependencies": {
     "next": "16.4.6",

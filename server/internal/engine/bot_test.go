@@ -1,6 +1,13 @@
 package engine
 
-import "testing"
+import (
+	"cmp"
+	"os"
+	"slices"
+	"testing"
+
+	"github.com/mythmarathon/content"
+)
 
 func botAct(t *testing.T, s *State) []Event {
 	t.Helper()
@@ -14,7 +21,10 @@ func botAct(t *testing.T, s *State) []Event {
 func TestBotsPlayWholeMatches(t *testing.T) {
 	for seed := range uint64(200) {
 		n := 2 + int(seed%4)
-		s := newMatch(t, n, seed, DefaultConfig())
+		s, _, err := NewMatch(ids(n), seed, DefaultConfig(), everything)
+		if err != nil {
+			t.Fatal(err)
+		}
 		for guard := 0; s.Phase != PhaseMatchEnd; guard++ {
 			if guard > 5000 {
 				t.Fatalf("seed %d: bots never finished", seed)
@@ -44,8 +54,15 @@ func TestBotOnlyMovesOnItsTurn(t *testing.T) {
 func TestBotDraftsStrongRacersFirst(t *testing.T) {
 	s := newMatch(t, 2, 3, DefaultConfig())
 	ev := botAct(t, s)
-	if got := ev[0].RacerID; got != "wukong" && got != "hare" && got != "dracula" {
-		t.Fatalf("first bot pick %s, want one of the top racers", got)
+	got := botRank[ev[0].RacerID]
+	better := 0
+	for _, r := range Roster {
+		if r.Pack == content.PackBase && botRank[r.ID] > got {
+			better++
+		}
+	}
+	if better > 1 {
+		t.Fatalf("first bot pick %s, but %d racers are better", ev[0].RacerID, better)
 	}
 }
 
@@ -65,39 +82,71 @@ func TestBotRerollsOnlyLowRolls(t *testing.T) {
 	wantPos(t, s, map[string]int{"leprechaun": 5})
 }
 
-func TestBotSavesTheDoubleForBigRolls(t *testing.T) {
-	s := race(t, []int{3}, at{"wukong", 0}, at{"medusa", 20})
-	botAct(t, s)
-	botAct(t, s)
-	wantPos(t, s, map[string]int{"wukong": 3})
-
-	s = race(t, []int{5}, at{"wukong", 0}, at{"medusa", 20})
-	botAct(t, s)
-	botAct(t, s)
-	wantPos(t, s, map[string]int{"wukong": 10})
-
-	// A small roll is still doubled when that finishes the race.
-	s = race(t, []int{2}, at{"wukong", 26}, at{"medusa", 0})
-	botAct(t, s)
-	if ev := botAct(t, s); !fired(ev, "wukong") {
-		t.Fatal("double to finish")
+func TestBotAnswers(t *testing.T) {
+	// Hanuman saves his one leap for a big gap.
+	s := race(t, nil, at{"hanuman", 0}, at{plain, 4})
+	if ev := botAct(t, s); fired(ev, "hanuman") {
+		t.Fatal("4 spaces is barely more than a roll")
 	}
+	s = race(t, nil, at{"hanuman", 0}, at{plain, 12})
+	if ev := botAct(t, s); !fired(ev, "hanuman") {
+		t.Fatal("12 spaces is worth the leap")
+	}
+	// Medusa goes for the racer in front.
+	s = race(t, nil, at{"medusa", 5}, at{plain, 6}, at{plain2, 7})
+	botAct(t, s)
+	wantTripped(t, s, true, plain2)
+	// Echo answers out of turn, and only takes a decent roll.
+	s = race(t, []int{5}, at{plain, 0}, at{"echo", 0})
+	botAct(t, s)
+	if _, err := s.BotAct("A"); err != ErrNotYourTurn {
+		t.Fatalf("the active player isn't being asked: %v", err)
+	}
+	botAct(t, s)
+	wantPos(t, s, map[string]int{"echo": 5})
 }
 
-func TestBotLuresOnlyIntoATrap(t *testing.T) {
-	// The Horseman shares the Piper's space: a lured racer trips.
-	s := race(t, nil, at{"piper", 5}, at{"babayaga", 3}, at{"horseman", 5})
-	ev := botAct(t, s)
-	if !fired(ev, "piper") || !s.runner("babayaga").Tripped {
-		t.Fatalf("should lure Baba Yaga onto the Horseman: %+v", ev)
+// How well each racer does when bots draft at random. Run it after changing
+// a rule, and copy the ranks to botRank:
+//
+//	STRENGTH=1 go test ./internal/engine -run TestRacerStrength -v
+func TestRacerStrength(t *testing.T) {
+	if os.Getenv("STRENGTH") == "" {
+		t.Skip("set STRENGTH=1 to measure")
 	}
-
-	// No trap: luring only helps them.
-	s = race(t, nil, at{"piper", 5}, at{"babayaga", 3}, at{"horseman", 9})
-	if ev := botAct(t, s); fired(ev, "piper") {
-		t.Fatal("pointless lure")
+	starts, points := map[string]int{}, map[string]int{}
+	for seed := range uint64(12000) {
+		s, _, err := NewMatch(ids(3+int(seed%3)), seed, DefaultConfig(), everything)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for guard := 0; s.Phase != PhaseMatchEnd; guard++ {
+			if guard > 20000 {
+				t.Fatalf("seed %d: bots never finished: %+v", seed, s.Race)
+			}
+			switch s.Phase {
+			case PhaseRaceEnd:
+				_, err = s.NextRace()
+			case PhaseDraft:
+				_, err = s.AutoDraft()
+			default:
+				botAct(t, s)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, r := range s.Results {
+			for _, p := range r.Placings {
+				starts[p.RacerID]++
+				points[p.RacerID] += p.Points + p.Laurels
+			}
+		}
 	}
-	if s.Race.Decision != nil {
-		t.Fatal("the prompt should be answered")
+	avg := func(id string) float64 { return float64(points[id]) / float64(starts[id]) }
+	racers := slices.Clone(Roster)
+	slices.SortFunc(racers, func(a, b content.Racer) int { return cmp.Compare(avg(b.ID), avg(a.ID)) })
+	for _, r := range racers {
+		t.Logf("%-11s %.2f points a race", r.ID, avg(r.ID))
 	}
 }

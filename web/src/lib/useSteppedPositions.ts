@@ -1,23 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { RunnerView } from "./protocol";
+import type { Runner } from "./protocol";
 
 /** How long a token takes to walk one space. */
 export const STEP_MS = 500;
 
 /**
  * Walks each racer to its new space one space at a time, so a token
- * follows the track around the bends instead of cutting across. Returns
+ * follows the track around the corners instead of cutting across. Leaping
+ * racers go straight there, and everyone does without motion. Returns
  * the space to draw each racer on, and which racers are mid-walk.
  */
-export function useSteppedPositions(runners: RunnerView[]): { pos: Map<string, number>; walking: Set<string> } {
-  const key = runners.map((r) => `${r.racerId}:${r.pos}`).join(",");
-  const [pos, setPos] = useState(() => parse(key));
+export function useSteppedPositions(runners: Runner[], leaping: Set<string>): { pos: Map<string, number>; walking: Set<string> } {
+  const key = runners.map((r) => `${r.racerId}:${r.pos}${leaping.has(r.racerId) ? "!" : ""}`).join(",");
+  const [pos, setPos] = useState(() => parse(key).pos);
   const current = useRef(pos);
 
   useEffect(() => {
-    const target = parse(key);
+    const { pos: target, leaps } = parse(key);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = () => {
       const cur = current.current;
@@ -25,8 +27,8 @@ export function useSteppedPositions(runners: RunnerView[]): { pos: Map<string, n
       let again = false;
       for (const [id, want] of target) {
         const at = cur.get(id);
-        if (at === undefined || at === want) {
-          next.set(id, want); // new racers appear where they are
+        if (at === undefined || at === want || still || leaps.has(id)) {
+          next.set(id, want); // new racers appear where they are, leaping ones go straight there
           continue;
         }
         const step = at + Math.sign(want - at);
@@ -46,12 +48,13 @@ export function useSteppedPositions(runners: RunnerView[]): { pos: Map<string, n
   return { pos, walking };
 }
 
-function parse(key: string): Map<string, number> {
-  const m = new Map<string, number>();
-  if (!key) return m;
-  for (const part of key.split(",")) {
-    const i = part.lastIndexOf(":");
-    m.set(part.slice(0, i), Number(part.slice(i + 1)));
+function parse(key: string): { pos: Map<string, number>; leaps: Set<string> } {
+  const pos = new Map<string, number>();
+  const leaps = new Set<string>();
+  for (const part of key ? key.split(",") : []) {
+    const [id, at] = part.split(":");
+    pos.set(id, parseInt(at, 10));
+    if (at.endsWith("!")) leaps.add(id);
   }
-  return m;
+  return { pos, leaps };
 }

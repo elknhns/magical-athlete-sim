@@ -8,7 +8,10 @@ package engine
 import (
 	"errors"
 	"math/rand/v2"
+	"slices"
 	"sort"
+
+	"github.com/mythmarathon/content"
 )
 
 type Phase string
@@ -22,27 +25,41 @@ const (
 )
 
 type Config struct {
-	TrackLength      int   // the finish line is this space
 	FinishersPerRace int   // the race ends once this many racers finish
 	Points           []int // points by finishing place: Points[0] for 1st
 }
 
 func DefaultConfig() Config {
-	return Config{TrackLength: 30, FinishersPerRace: 2, Points: []int{3, 1}}
+	return Config{FinishersPerRace: 2, Points: []int{3, 1}}
 }
 
 // RacersPerPlayer is how many racers each player drafts, which is also the
-// number of races. It shrinks with more players so the 12-racer roster
-// stretches to 5 players.
-func RacersPerPlayer(players int) int {
-	switch {
-	case players <= 3:
-		return 4
-	case players == 4:
-		return 3
-	default:
-		return 2
+// number of races.
+const RacersPerPlayer = 4
+
+func DefaultSettings() Settings {
+	return Settings{BoardMode: BoardModeOne, Boards: []string{content.Boards[0].ID}, Packs: []content.Pack{}}
+}
+
+// Check reports whether a match can be played with these settings.
+func (c Settings) Check() error {
+	if c.BoardMode != BoardModeOne && c.BoardMode != BoardModeRotate && c.BoardMode != BoardModeRandom {
+		return ErrSettings
 	}
+	if len(c.Boards) == 0 {
+		return ErrSettings
+	}
+	for i, id := range c.Boards {
+		if content.BoardByID(id) == nil || slices.Contains(c.Boards[:i], id) {
+			return ErrSettings
+		}
+	}
+	for i, p := range c.Packs {
+		if p != content.PackNusantara || slices.Contains(c.Packs[:i], p) {
+			return ErrSettings
+		}
+	}
+	return nil
 }
 
 const (
@@ -60,6 +77,7 @@ var (
 	ErrDecide        = errors.New("answer the ability prompt first")
 	ErrNoDecision    = errors.New("there's nothing to decide right now")
 	ErrBadTarget     = errors.New("that racer can't be chosen")
+	ErrSettings      = errors.New("those game settings aren't possible")
 )
 
 type Player struct {
@@ -102,45 +120,22 @@ type Draft struct {
 	Pick  int      `json:"pick"`  // index into Order
 }
 
-// Runner is one racer in the current race.
-type Runner struct {
-	RacerID  string `json:"racerId"`
-	PlayerID string `json:"playerId"`
-	Pos      int    `json:"pos"`
-	Place    int    `json:"place"`              // 0 while still racing
-	Tripped  bool   `json:"tripped,omitempty"`  // skips its next turn
-	UsedOnce bool   `json:"usedOnce,omitempty"` // once-per-race ability spent
-}
-
 type Race struct {
 	Number   int       `json:"number"`  // 1-based; during SecretPick, the upcoming race
+	Board    string    `json:"board"`   // content board id
 	Runners  []Runner  `json:"runners"` // in turn order
 	Active   int       `json:"active"`  // index into Runners
 	Finished int       `json:"finished"`
-	Roll     int       `json:"roll,omitempty"`     // the active racer's roll while a roll prompt is open
+	LastRoll int       `json:"lastRoll,omitempty"` // the last number rolled for a move
+	Repeated bool      `json:"repeated,omitempty"` // Echo has already moved that number
+	Bonus    int       `json:"bonus,omitempty"`    // extra spaces the active racer earned at the start of its turn
+	Double   bool      `json:"double,omitempty"`   // Garuda had clear sky at the start of its turn
 	Decision *Decision `json:"decision,omitempty"` // open ability prompt; the game waits for it
-}
-
-type Placing struct {
-	PlayerID string `json:"playerId"`
-	RacerID  string `json:"racerId"`
-	Place    int    `json:"place"` // 0 = did not finish
-	Points   int    `json:"points"`
-}
-
-type RaceResult struct {
-	Number   int       `json:"number"`
-	Placings []Placing `json:"placings"`
-}
-
-// Pick is one player's racer for a race.
-type Pick struct {
-	PlayerID string `json:"playerId"`
-	RacerID  string `json:"racerId"`
 }
 
 type State struct {
 	Config     Config       `json:"config"`
+	Settings   Settings     `json:"settings"`
 	Phase      Phase        `json:"phase"`
 	Players    []Player     `json:"players"` // seat order
 	TotalRaces int          `json:"totalRaces"`
@@ -151,69 +146,36 @@ type State struct {
 	Winners    []string     `json:"winners,omitempty"` // set when the match ends
 	RNG        []byte       `json:"rng"`               // serialized PCG state
 
-	dice []int // tests only: rolls to use before the RNG
-}
+	// Pending is the step that an open prompt interrupted. See step.go.
+	Pending *Step `json:"pending,omitempty"`
 
-type EventType string
-
-const (
-	EvDraftStarted EventType = "draftStarted"
-	EvDrafted      EventType = "drafted"
-	EvDraftEnded   EventType = "draftEnded"
-	EvPickStarted  EventType = "pickStarted"
-	EvPicked       EventType = "picked" // no racer id: picks stay secret until the reveal
-	EvRevealed     EventType = "revealed"
-	EvRaceStarted  EventType = "raceStarted"
-	EvRolled       EventType = "rolled"
-	EvMoved        EventType = "moved"
-	EvFinished     EventType = "finished"
-	EvAbility      EventType = "ability"  // RacerID's ability fired, on Target if set
-	EvTripped      EventType = "tripped"  // RacerID will skip its next turn
-	EvSkipped      EventType = "skipped"  // RacerID's turn was skipped; Ability says why
-	EvDeclined     EventType = "declined" // an ability prompt ran out of time
-	EvRaceEnded    EventType = "raceEnded"
-	EvMatchEnded   EventType = "matchEnded"
-)
-
-// Event is one thing that happened, in order, so clients can animate and
-// log the game step by step. Every event is safe to show every player.
-type Event struct {
-	Type     EventType `json:"type"`
-	Race     int       `json:"race,omitempty"`
-	PlayerID string    `json:"playerId,omitempty"`
-	RacerID  string    `json:"racerId,omitempty"`
-	Value    int       `json:"value,omitempty"` // die roll
-	From     int       `json:"from,omitempty"`
-	To       int       `json:"to,omitempty"`
-	Place    int       `json:"place,omitempty"`
-	Points   int       `json:"points,omitempty"`
-	Auto     bool      `json:"auto,omitempty"` // done by the server on a timeout
-	Winners  []string  `json:"winners,omitempty"`
-	Picks    []Pick    `json:"picks,omitempty"`   // revealed picks
-	Target   string    `json:"target,omitempty"`  // racer affected by an ability
-	Ability  string    `json:"ability,omitempty"` // racer id whose ability caused this
+	step *Step   // the step being played
+	out  []Event // what happened in it so far
+	dice []int   // tests only: rolls to use before the RNG
 }
 
 // NewMatch seats the players (seat order is kept for display) and starts
-// the snake draft over the whole roster.
-func NewMatch(playerIDs []string, seed uint64, cfg Config) (*State, []Event, error) {
+// the snake draft over every racer in the chosen packs.
+func NewMatch(playerIDs []string, seed uint64, cfg Config, set Settings) (*State, []Event, error) {
 	n := len(playerIDs)
 	if n < MinPlayers || n > MaxPlayers {
 		return nil, nil, ErrPlayerCount
 	}
-	quota := RacersPerPlayer(n)
-	if n*quota > len(Roster) {
-		return nil, nil, ErrPlayerCount
+	if err := set.Check(); err != nil {
+		return nil, nil, err
 	}
-	s := &State{Config: cfg, TotalRaces: quota, Picks: []Pick{}, Results: []RaceResult{}}
+	const quota = RacersPerPlayer
+	s := &State{Config: cfg, Settings: set, TotalRaces: quota, Picks: []Pick{}, Results: []RaceResult{}}
 	s.RNG, _ = rand.NewPCG(seed, seed^0x9e3779b97f4a7c15).MarshalBinary()
 	for _, id := range playerIDs {
 		s.Players = append(s.Players, Player{ID: id, Racers: []string{}, Used: []string{}})
 	}
 
-	pool := make([]string, len(Roster))
-	for i, r := range Roster {
-		pool[i] = r.ID
+	var pool []string
+	for _, r := range Roster {
+		if r.Pack == content.PackBase || slices.Contains(set.Packs, r.Pack) {
+			pool = append(pool, r.ID)
+		}
 	}
 	seats := append([]string(nil), playerIDs...)
 	s.withRand(func(r *rand.Rand) {
@@ -281,6 +243,9 @@ func (s *State) WaitingOn() []string {
 		}
 		return ids
 	case PhaseRacing:
+		if d := s.Race.Decision; d != nil {
+			return []string{d.PlayerID}
+		}
 		return []string{s.Active().PlayerID}
 	}
 	return nil
@@ -292,7 +257,7 @@ func (s *State) WaitingOn() []string {
 // every race so nobody always goes first.
 func (s *State) startRace(number int) []Event {
 	n := len(s.Players)
-	race := Race{Number: number}
+	race := Race{Number: number, Board: s.Race.Board}
 	for k := range n {
 		p := s.Players[(number-1+k)%n]
 		pick, _ := s.PickOf(p.ID)
@@ -301,7 +266,7 @@ func (s *State) startRace(number int) []Event {
 	s.Race = race
 	s.Picks = []Pick{}
 	s.Phase = PhaseRacing
-	return append([]Event{{Type: EvRaceStarted, Race: number}}, s.beginTurn()...)
+	return append([]Event{{Type: EvRaceStarted, Race: number, Board: race.Board}}, s.play(s.newStep(StepStart))...)
 }
 
 // Active returns the runner whose turn it is, or nil outside a race.
@@ -312,9 +277,27 @@ func (s *State) Active() *Runner {
 	return &s.Race.Runners[s.Race.Active]
 }
 
-func (s *State) endRace() []Event {
+// Board is the track of the current (or upcoming) race.
+func (s *State) Board() *content.Board { return content.BoardByID(s.Race.Board) }
+
+// drawBoard picks the board for race number.
+func (s *State) drawBoard(number int) string {
+	b := s.Settings.Boards
+	switch s.Settings.BoardMode {
+	case BoardModeRotate:
+		return b[(number-1)%len(b)]
+	case BoardModeRandom:
+		return s.randomOf(b)
+	}
+	return b[0]
+}
+
+// endRace scores the race. A racer that left it scores nothing, not even
+// its laurels.
+func (s *State) endRace() {
 	runners := append([]Runner(nil), s.Race.Runners...)
-	// Finishers by place, then everyone else by how far they got.
+	// Finishers by place, then the others by how far they got, then those
+	// that left the race.
 	sort.SliceStable(runners, func(i, j int) bool {
 		a, b := runners[i], runners[j]
 		if (a.Place == 0) != (b.Place == 0) {
@@ -323,28 +306,34 @@ func (s *State) endRace() []Event {
 		if a.Place != 0 {
 			return a.Place < b.Place
 		}
+		if a.Out != b.Out {
+			return b.Out
+		}
 		return a.Pos > b.Pos
 	})
-	result := RaceResult{Number: s.Race.Number}
+	result := RaceResult{Number: s.Race.Number, Board: s.Race.Board}
 	for _, r := range runners {
-		pts := s.pointsFor(r.Place)
-		result.Placings = append(result.Placings, Placing{PlayerID: r.PlayerID, RacerID: r.RacerID, Place: r.Place, Points: pts})
+		x := Placing{PlayerID: r.PlayerID, RacerID: r.RacerID, Place: r.Place, Points: s.pointsFor(r.Place), Laurels: r.Laurels, Out: r.Out}
+		if r.Out {
+			x.Laurels = 0
+		}
+		result.Placings = append(result.Placings, x)
 		p := s.player(r.PlayerID)
-		p.Score += pts
+		p.Score += x.Points + x.Laurels
 		if r.Place == 1 {
 			p.Firsts++
 		}
 	}
 	s.Results = append(s.Results, result)
-	events := []Event{{Type: EvRaceEnded, Race: s.Race.Number}}
+	s.emit(Event{Type: EvRaceEnded, Race: s.Race.Number})
 
 	if s.Race.Number >= s.TotalRaces {
 		s.Phase = PhaseMatchEnd
 		s.Winners = s.winners()
-		return append(events, Event{Type: EvMatchEnded, Winners: s.Winners})
+		s.emit(Event{Type: EvMatchEnded, Winners: s.Winners})
+		return
 	}
 	s.Phase = PhaseRaceEnd
-	return events
 }
 
 // winners: highest score; ties broken by most race wins; still tied = shared.

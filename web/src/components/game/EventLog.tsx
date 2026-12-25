@@ -1,37 +1,38 @@
-import type { GameEvent } from "@/lib/protocol";
-import { describe, type Lookup } from "@/lib/names";
+import type { CSSProperties } from "react";
+import type { MatchView } from "@/lib/protocol";
+import { describe, eventRacer, type Lookup } from "@/lib/names";
+import { seatColor } from "@/lib/seats";
 import type { Logged } from "@/lib/useRoom";
-import { Card } from "../ui";
+import { RacerFace } from "./RacerFace";
 
-/** Ability lines stand out from plain rolls. */
-const loud = new Set<GameEvent["type"]>(["ability", "tripped", "skipped", "finished", "revealed", "matchEnded"]);
-
-/** Newest first. The latest turn's lines are bold. */
-export function EventLog({ log, l }: { log: Logged[]; l: Lookup }) {
+/** The latest events, newest first. */
+export function EventLog({ log, match, l, limit, className = "" }: { log: Logged[]; match: MatchView; l: Lookup; limit: number; className?: string }) {
   const lines = log
-    .map((x) => ({ seq: x.seq, e: x.event, text: describe(x.event, l) }))
-    .filter((x): x is { seq: number; e: GameEvent; text: string } => x.text !== null)
+    .map((x) => ({ seq: x.seq, text: describe(x.event, l), racerId: eventRacer(x.event) }))
+    .filter((x) => x.text !== null)
     .reverse()
-    .slice(0, 12);
-  if (lines.length === 0) return null;
-  // The latest turn: everything back to (and including) the newest roll or turn start.
-  const start = lines.findIndex((x) => ["rolled", "skipped", "raceStarted", "pickStarted", "draftStarted", "drafted"].includes(x.e.type));
-  const latest = start < 0 ? 1 : start + 1;
+    .slice(0, limit);
   return (
-    <Card className="p-4">
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">What happened</h3>
-      <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto text-sm" aria-live="polite">
-        {lines.map((x, k) => (
+    <ul className={`flex flex-col gap-1.5 ${className}`} aria-live="polite" aria-label="Latest events">
+      {lines.map((x) => {
+        const owner = match.players.find((p) => x.racerId && p.racers.includes(x.racerId));
+        return (
           <li
             key={x.seq}
-            className={`animate-[slide-in_0.3s_ease-out] ${k < latest ? "font-semibold" : "text-muted"} ${
-              loud.has(x.e.type) ? "rounded-md bg-accent/10 px-1.5 -mx-1.5" : ""
-            }`}
+            className="flex min-h-10 shrink-0 animate-[slide-in_0.3s_ease-out] items-center gap-2 rounded-xl border-2 border-ink bg-white py-1 pr-2.5 pl-1.5 text-[13px] leading-tight font-bold"
           >
+            {x.racerId && (
+              <span
+                className="block size-7.5 shrink-0 overflow-hidden rounded-lg border-2 border-ink [outline-offset:-4.5px] outline-[2.5px] outline-(--seat)"
+                style={owner && ({ "--seat": seatColor(match, owner.id).color } as CSSProperties)}
+              >
+                <RacerFace racer={l.racer(x.racerId)} className="h-full w-full" />
+              </span>
+            )}
             {x.text}
           </li>
-        ))}
-      </ul>
-    </Card>
+        );
+      })}
+    </ul>
   );
 }

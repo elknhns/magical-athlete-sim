@@ -63,9 +63,9 @@ func indexOf(ids []string, id string) int {
 // one racer left has no choice, so it is locked in for them.
 func (s *State) startPicking(number int) []Event {
 	s.Phase = PhaseSecretPick
-	s.Race = Race{Number: number}
+	s.Race = Race{Number: number, Board: s.drawBoard(number)}
 	s.Picks = []Pick{}
-	events := []Event{{Type: EvPickStarted, Race: number}}
+	events := []Event{{Type: EvPickStarted, Race: number, Board: s.Race.Board}}
 	for _, p := range s.Players {
 		if left := p.unused(); len(left) == 1 {
 			s.Picks = append(s.Picks, Pick{PlayerID: p.ID, RacerID: left[0]})

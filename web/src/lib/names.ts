@@ -1,8 +1,10 @@
-import type { GameEvent, PlayerView, RacerInfo, RoomView } from "./protocol";
+import type { GameEvent, PlayerView, Racer, RoomView, TileKind } from "./protocol";
 
 export interface Lookup {
   player: (id: string) => string;
-  racer: (id: string) => RacerInfo;
+  /** The same without the bot's robot, for tight spots. */
+  shortPlayer: (id: string) => string;
+  racer: (id: string) => Racer;
 }
 
 export function lookup(room: RoomView): Lookup {
@@ -10,8 +12,14 @@ export function lookup(room: RoomView): Lookup {
   const racers = new Map((room.match?.roster ?? []).map((r) => [r.id, r]));
   return {
     player: (id) => players.get(id) ?? "Someone",
-    racer: (id) => racers.get(id) ?? { id, name: id, emoji: "❔", ability: "" },
+    shortPlayer: (id) => (id === room.youId ? "You" : (room.players.find((p) => p.id === id)?.name ?? "Someone")),
+    racer: (id) => racers.get(id) ?? { id, name: id, emoji: "❔", pack: "base", families: [], title: "", text: "" },
   };
+}
+
+/** The racer an event is about, whose face goes next to its line. */
+export function eventRacer(e: GameEvent): string | undefined {
+  return e.racerId;
 }
 
 /** A player's name as shown in the game: bots get a robot. */
@@ -19,87 +27,147 @@ export function displayName(p: PlayerView): string {
   return p.bot ? `🤖 ${p.name}` : p.name;
 }
 
-const DIE = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
-export const dieFace = (v: number) => DIE[v] ?? String(v);
-
 export function ordinal(n: number): string {
   const s = ["th", "st", "nd", "rd"];
   const v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
-/** One readable line per event; null for events not worth logging. */
+const spaces = (n: number) => `${n} ${n === 1 ? "space" : "spaces"}`;
+
+export const TILE_NAMES: Record<TileKind, string> = { tailwind: "tailwind", pitfall: "pitfall", laurel: "laurel", trip: "trip tile" };
+
+/** One readable line per event; null for events not worth logging. The racer's face goes beside it (see eventRacer). */
 export function describe(e: GameEvent, l: Lookup): string | null {
+  const player = l.player(e.playerId ?? "");
+  const name = e.racerId ? l.racer(e.racerId).name : "";
   switch (e.type) {
     case "draftStarted":
-      return "🐍 The snake draft begins!";
-    case "drafted": {
-      const r = l.racer(e.racerId);
-      return `${l.player(e.playerId)} drafted ${r.emoji} ${r.name}${e.auto ? " (auto)" : ""}`;
-    }
+      return "The snake draft begins!";
+    case "drafted":
+      return `${player} drafted ${name}${e.auto ? " (auto)" : ""}`;
     case "draftEnded":
       return "The draft is done.";
     case "pickStarted":
-      return `🤫 Choose your racer for race ${e.race}`;
+      return `Choose your racer for race ${e.race}`;
     case "picked":
-      return e.auto ? null : `${l.player(e.playerId)} locked in a racer`;
+      return e.auto ? null : `${player} locked in a racer`;
     case "revealed":
-      return `🎭 Reveal: ${e.picks.map((p) => `${l.racer(p.racerId).emoji} ${l.racer(p.racerId).name} (${l.player(p.playerId)})`).join(", ")}`;
+      return `Racing: ${(e.picks ?? []).map((p) => `${l.racer(p.racerId).name} (${l.player(p.playerId)})`).join(", ")}`;
     case "raceStarted":
-      return `🏁 Race ${e.race} begins!`;
+      return `Race ${e.race} begins!`;
     case "rolled": {
-      const r = l.racer(e.racerId);
-      return `${r.emoji} ${r.name} (${l.player(e.playerId)}) rolled ${e.value}${e.auto ? " (auto)" : ""}`;
+      const dice = e.dice && e.dice.length > 1 ? ` (${e.dice.join(" + ")})` : "";
+      return `${name} rolled ${e.value}${dice}${e.ability ? " from the box" : ""}${e.auto ? " (auto)" : ""}`;
     }
     case "moved":
-      return null; // the roll or ability line already says it
+    case "swapped":
+      return null; // the roll, tile or ability line already says it
     case "ability":
       return describeAbility(e, l);
-    case "tripped":
-      return `🎃 ${l.racer(e.racerId).name} trips on the Headless Horseman and will skip a turn`;
-    case "skipped":
-      return e.ability === "hare"
-        ? "🐇 The Hare is alone in front and takes a nap (turn skipped)"
-        : `💫 ${l.racer(e.racerId).name} is still dazed (turn skipped)`;
-    case "declined":
-      return `⏱ ${l.player(e.playerId)} didn't decide in time`;
-    case "finished": {
-      const r = l.racer(e.racerId);
-      return `🏆 ${r.name} finished ${ordinal(e.place)}${e.points ? ` (+${e.points})` : ""}`;
+    case "blocked": {
+      const by = l.racer(e.ability ?? "").name;
+      return e.target && e.target !== e.racerId ? `${name} protects ${l.racer(e.target).name} from ${by}` : `${name} shrugs off ${by}`;
     }
+    case "tile":
+      switch (e.tile) {
+        case "tailwind":
+          return `A tailwind blows ${name} forward ${spaces(e.value ?? 0)}`;
+        case "pitfall":
+          return `${name} falls back ${spaces(Math.abs(e.value ?? 0))}`;
+        case "laurel":
+          return `${name} picks up a laurel (+1 point)`;
+        default:
+          return `${name} lands on the trip tile`;
+      }
+    case "flipped":
+      return `${name} takes the corner and is now ${e.value ? "Rising" : "Falling"}`;
+    case "tripped":
+      return `${name} trips${e.ability && e.ability !== e.racerId ? ` (${l.racer(e.ability).name})` : ""} and will skip a turn`;
+    case "skipped":
+      switch (e.ability) {
+        case "hare":
+          return "The Hare is alone in front and takes a nap";
+        case "echo":
+          return "Echo has already moved this round";
+        default:
+          return `${name} gets back up (turn skipped)`;
+      }
+    case "declined":
+      return `${player} didn't decide in time`;
+    case "ferried":
+      return `Charon ferries ${name} out of the race`;
+    case "finished":
+      return `${name} finished ${ordinal(e.place ?? 0)}${e.points ? ` (+${e.points})` : ""}`;
     case "raceEnded":
       return `Race ${e.race} is over.`;
-    case "matchEnded":
-      return `👑 ${e.winners.map(l.player).join(" & ")} ${e.winners.length > 1 ? "share the win" : "wins"}!`;
+    case "matchEnded": {
+      const winners = e.winners ?? [];
+      return `${winners.map(l.player).join(" & ")} ${winners.length > 1 ? "share the win" : winners[0] && l.player(winners[0]) === "You" ? "win" : "wins"}!`;
+    }
   }
 }
 
-function describeAbility(e: Extract<GameEvent, { type: "ability" }>, l: Lookup): string {
-  const r = l.racer(e.racerId);
-  const t = e.target ? l.racer(e.target) : null;
-  const target = t ? `${t.emoji} ${t.name}` : "";
+function describeAbility(e: GameEvent, l: Lookup): string {
+  const r = l.racer(e.racerId ?? "");
+  const target = e.target ? l.racer(e.target).name : "";
+  const v = e.value ?? 0;
   switch (e.racerId) {
     case "medusa":
-      return `🐍 Medusa's gaze stops ${target} just past her`;
-    case "wukong":
-      return `🐒 Sun Wukong somersaults ${e.value} spaces!`;
+      return `Medusa turns ${target} to stone`;
     case "dracula":
-      return `🧛 Count Dracula feeds: ${e.value} more`;
+      return `Count Dracula flies to ${target}`;
     case "tortoise":
-      return `🐢 The Tortoise plods ${e.value}`;
+      return `The Tortoise plods ${v}`;
     case "cyclops":
-      return `👁️ Cyclops stomps! ${e.value === 1 ? "1 racer is" : `${e.value} racers are`} knocked back 2`;
+      return "Cyclops stomps!";
     case "robin":
-      return `🏹 Robin Hood robs ${target}: back 1 for them, 1 more for him`;
-    case "piper":
-      return `🐀 The Pied Piper lures ${target}`;
+      return `Robin Hood robs ${target}`;
+    case "horseman":
+      return `The Headless Horseman spooks ${target}`;
     case "kraken":
-      return `🐙 The Kraken drags ${target} back`;
+      return `The Kraken drags ${target} back`;
     case "leprechaun":
-      return `🍀 The Leprechaun rerolls the ${e.value}`;
+      return `The Leprechaun rerolls the ${v}`;
     case "babayaga":
-      return `🧙 ${target} rolled a 6: Baba Yaga's hut hops 2`;
+      return `${target} rolled a 6: Baba Yaga's hut hops 2`;
+    case "loki":
+      return `Loki swaps places with ${target}`;
+    case "echo":
+      return target ? `Echo repeats ${target}'s ${v}` : `Echo repeats the last roll: ${v}`;
+    case "icarus":
+      return `Icarus flew too high with ${v} and falls back 4`;
+    case "cassandra":
+      return `Cassandra curses ${target}: nobody believes in its ability`;
+    case "pandora":
+      return `Pandora opens the box for ${target}`;
+    case "atalanta":
+      return "Atalanta stops for a golden apple";
+    case "sphinx":
+      return `The same ${v} again: the Sphinx stops ${target}`;
+    case "charon":
+      return `Charon passes ${target}, who is in last place`;
+    case "eris":
+      return "Eris throws her apple: everyone else's order flips!";
+    case "hanuman":
+      return `Hanuman leaps to ${target}!`;
+    case "kancil":
+      return `Kancil jumps to ${target}`;
+    case "kidul":
+      return "Nyi Roro Kidul's wave pulls everyone behind her back 1";
+    case "kabayan":
+      return `${target} passes Si Kabayan: +1 on his next move`;
+    case "kumbakarna":
+      return `${target} wakes Kumbakarna`;
+    case "kuntilanak":
+      return `Kuntilanak laughs at ${target}`;
+    case "jonggrang":
+      return `A false dawn! Roro Jonggrang stops ${target} before the finish`;
+    case "arjuna":
+      return "Arjuna looses a rain of arrows";
+    case "naga":
+      return `Naga Basuki's coils slow ${target} by 1`;
     default:
-      return `${r.emoji} ${r.name} uses an ability`;
+      return v ? `${r.name} moves ${v}` : `${r.name}: ${r.title}!`;
   }
 }

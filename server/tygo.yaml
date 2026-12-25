@@ -1,0 +1,24 @@
+# TypeScript types for the web app. Don't run tygo by hand: `pnpm gen` in web/
+# also turns the groups of string constants into unions.
+packages:
+  - path: "github.com/mythmarathon/content"
+    output_path: "../web/src/lib/gen/content.ts"
+    include_files: ["types.go"]
+  - path: "github.com/mythmarathon/server/internal/engine"
+    output_path: "../web/src/lib/gen/engine.ts"
+    include_files: ["types.go"]
+    type_mappings: { content.Pack: "content.Pack", content.TileKind: "content.TileKind" }
+    frontmatter: |
+      import type * as content from "./content";
+  - path: "github.com/mythmarathon/server/internal/protocol"
+    output_path: "../web/src/lib/gen/protocol.ts"
+    type_mappings:
+      content.Racer: "content.Racer"
+      engine.Event: "engine.Event"
+      engine.Settings: "engine.Settings"
+      engine.Runner: "engine.Runner"
+      engine.RaceResult: "engine.RaceResult"
+      engine.Decision: "engine.Decision"
+    frontmatter: |
+      import type * as content from "./content";
+      import type * as engine from "./engine";

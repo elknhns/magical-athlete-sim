@@ -14,9 +14,9 @@ import (
 // the manager writes all rooms to a file (on shutdown and periodically) and
 // reads them back on start. Players' tabs reconnect on their own.
 
-// snapshotVersion changes whenever the format stops being readable by the
-// previous release; an unreadable snapshot is skipped, not fatal.
-const snapshotVersion = 1
+// snapshotVersion changes when a match can't be continued under new rules.
+// Rooms from an older version come back in their lobby, without the match.
+const snapshotVersion = 2
 
 // RestoreGrace is how long restored games wait before the server starts
 // playing for players who haven't reconnected yet.
@@ -32,6 +32,7 @@ type roomSnapshot struct {
 	Code     string           `json:"code"`
 	HostID   string           `json:"hostId"`
 	Players  []playerSnapshot `json:"players"`
+	Settings *engine.Settings `json:"settings,omitempty"`
 	Match    *engine.State    `json:"match,omitempty"`
 	LastSeen time.Time        `json:"lastSeen"`
 }
@@ -49,7 +50,8 @@ func (r *Room) snapshot() (roomSnapshot, bool) {
 	if r.closed || !r.hasHumansLocked() {
 		return roomSnapshot{}, false
 	}
-	s := roomSnapshot{Code: r.code, HostID: r.hostID, Match: r.match, LastSeen: r.lastSeen}
+	settings := r.settings
+	s := roomSnapshot{Code: r.code, HostID: r.hostID, Settings: &settings, Match: r.match, LastSeen: r.lastSeen}
 	for _, p := range r.players {
 		s.Players = append(s.Players, playerSnapshot{ID: p.id, Token: p.token, Name: p.name, Bot: p.bot})
 	}
@@ -105,7 +107,7 @@ func (m *Manager) LoadFrom(path string) (int, error) {
 	if err := json.Unmarshal(b, &file); err != nil {
 		return 0, err
 	}
-	if file.Version != snapshotVersion {
+	if file.Version < 1 || file.Version > snapshotVersion {
 		return 0, errors.New("snapshot from an incompatible version; skipped")
 	}
 	now := time.Now()
@@ -118,6 +120,9 @@ func (m *Manager) LoadFrom(path string) (int, error) {
 		}
 		if _, taken := m.rooms[s.Code]; taken {
 			continue
+		}
+		if file.Version < snapshotVersion {
+			s.Match = nil
 		}
 		r := newRoom(s.Code, m.cfg, m.remove)
 		r.restore(s, now)
@@ -132,6 +137,9 @@ func (r *Room) restore(s roomSnapshot, now time.Time) {
 	defer r.mu.Unlock()
 	r.hostID = s.HostID
 	r.match = s.Match
+	if s.Settings != nil && s.Settings.Check() == nil {
+		r.settings = *s.Settings
+	}
 	// Count the restart as activity so the janitor gives players time to return.
 	r.lastSeen = now
 	r.graceUntil = now.Add(RestoreGrace)

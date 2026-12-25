@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"reflect"
 	"testing"
+
+	"github.com/mythmarathon/content"
 )
 
 func ids(n int) []string {
@@ -16,7 +18,7 @@ func ids(n int) []string {
 
 func newMatch(t *testing.T, n int, seed uint64, cfg Config) *State {
 	t.Helper()
-	s, _, err := NewMatch(ids(n), seed, cfg)
+	s, _, err := NewMatch(ids(n), seed, cfg, DefaultSettings())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,16 +71,67 @@ func until(t *testing.T, s *State, phase Phase) []Event {
 func playOut(t *testing.T, s *State) []Event { return until(t, s, PhaseMatchEnd) }
 
 func TestPlayerCountAndRaces(t *testing.T) {
-	for n, want := range map[int]int{2: 4, 3: 4, 4: 3, 5: 2} {
+	for n := MinPlayers; n <= MaxPlayers; n++ {
 		s := newMatch(t, n, 7, DefaultConfig())
-		if s.TotalRaces != want || len(s.Draft.Order) != n*want || len(s.Draft.Pool) != len(Roster) {
+		if s.TotalRaces != 4 || len(s.Draft.Order) != n*4 || len(s.Draft.Pool) != 26 {
 			t.Errorf("%d players: races=%d picks=%d pool=%d", n, s.TotalRaces, len(s.Draft.Order), len(s.Draft.Pool))
 		}
 	}
 	for _, n := range []int{0, 1, 6} {
-		if _, _, err := NewMatch(ids(n), 1, DefaultConfig()); err != ErrPlayerCount {
+		if _, _, err := NewMatch(ids(n), 1, DefaultConfig(), DefaultSettings()); err != ErrPlayerCount {
 			t.Errorf("%d players: got %v", n, err)
 		}
+	}
+}
+
+func TestSettings(t *testing.T) {
+	s, _, err := NewMatch(ids(2), 1, DefaultConfig(), everything)
+	if err != nil || len(s.Draft.Pool) != len(Roster) {
+		t.Fatalf("the Nusantara pack should join the draft: %d racers, %v", len(s.Draft.Pool), err)
+	}
+	nusantara := []content.Pack{content.PackNusantara}
+	for name, bad := range map[string]Settings{
+		"mode":          {BoardMode: "all", Boards: []string{"sungai"}},
+		"no board":      {BoardMode: BoardModeOne},
+		"unknown board": {BoardMode: BoardModeOne, Boards: []string{"moon"}},
+		"same board":    {BoardMode: BoardModeRotate, Boards: []string{"sungai", "sungai"}},
+		"unknown pack":  {BoardMode: BoardModeOne, Boards: []string{"sungai"}, Packs: []content.Pack{"moon"}},
+		"same pack":     {BoardMode: BoardModeOne, Boards: []string{"sungai"}, Packs: append(nusantara, nusantara...)},
+	} {
+		if _, _, err := NewMatch(ids(2), 1, DefaultConfig(), bad); err != ErrSettings {
+			t.Errorf("%s: got %v", name, err)
+		}
+	}
+}
+
+func TestBoardsRotateAndAreDrawn(t *testing.T) {
+	boards := func(set Settings, seed uint64) (out []string) {
+		s, _, err := NewMatch(ids(2), seed, DefaultConfig(), set)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range playOut(t, s) {
+			if e.Type == EvPickStarted { // shown before anyone picks a racer
+				out = append(out, e.Board)
+			}
+		}
+		return out
+	}
+	two := []string{"sungai", "crossroads"}
+	if got := boards(Settings{BoardMode: BoardModeRotate, Boards: two}, 3); !reflect.DeepEqual(got, []string{"sungai", "crossroads", "sungai", "crossroads"}) {
+		t.Errorf("rotate: %v", got)
+	}
+	if got := boards(Settings{BoardMode: BoardModeOne, Boards: two}, 3); !reflect.DeepEqual(got, []string{"sungai", "sungai", "sungai", "sungai"}) {
+		t.Errorf("one: %v", got)
+	}
+	seen := map[string]bool{}
+	for seed := range uint64(20) {
+		for _, b := range boards(everything, seed) {
+			seen[b] = true
+		}
+	}
+	if len(seen) != 4 {
+		t.Errorf("random: only saw %v", seen)
 	}
 }
 
@@ -140,8 +193,8 @@ func TestDraftFillsEveryHandThenOpensSecretPick(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	for _, p := range s.Players {
-		if len(p.Racers) != 3 {
-			t.Fatalf("%s drafted %d, want 3", p.ID, len(p.Racers))
+		if len(p.Racers) != 4 {
+			t.Fatalf("%s drafted %d, want 4", p.ID, len(p.Racers))
 		}
 		for _, r := range p.Racers {
 			if seen[r] {
@@ -162,7 +215,7 @@ func TestAutoDraftTakesFromPool(t *testing.T) {
 	if err != nil || !ev[0].Auto || ev[0].PlayerID != drafter {
 		t.Fatalf("auto draft: %v %+v", err, ev)
 	}
-	if indexOf(s.Draft.Pool, ev[0].RacerID) >= 0 || len(s.Draft.Pool) != len(Roster)-1 {
+	if indexOf(s.Draft.Pool, ev[0].RacerID) >= 0 || len(s.Draft.Pool) != 25 {
 		t.Fatal("auto-drafted racer should leave the pool")
 	}
 }
@@ -299,9 +352,7 @@ func TestFirstMoverRotatesEachRace(t *testing.T) {
 }
 
 func TestRaceEndsAfterTwoFinishersWithPoints(t *testing.T) {
-	cfg := DefaultConfig()
-	cfg.TrackLength = 6
-	s := newMatch(t, 4, 3, cfg)
+	s := newMatch(t, 4, 3, DefaultConfig())
 	until(t, s, PhaseRaceEnd)
 	res := s.Results[0]
 	if len(res.Placings) != 4 || res.Placings[0].Points != 3 || res.Placings[1].Points != 1 {
@@ -316,7 +367,7 @@ func TestRaceEndsAfterTwoFinishersWithPoints(t *testing.T) {
 
 func TestFinishedRacersAreSkipped(t *testing.T) {
 	cfg := DefaultConfig()
-	cfg.TrackLength, cfg.FinishersPerRace = 4, 3
+	cfg.FinishersPerRace = 3
 	s := newMatch(t, 4, 8, cfg)
 	until(t, s, PhaseRacing)
 	for s.Phase == PhaseRacing {
@@ -333,7 +384,12 @@ func TestFullMatchUsesEveryRacerOnce(t *testing.T) {
 	if len(s.Results) != s.TotalRaces {
 		t.Fatalf("%d results for %d races", len(s.Results), s.TotalRaces)
 	}
-	total := 0
+	total, scored := 0, 0
+	for _, res := range s.Results {
+		for _, pl := range res.Placings {
+			scored += pl.Points + pl.Laurels
+		}
+	}
 	for _, p := range s.Players {
 		total += p.Score
 		raced := map[string]bool{}
@@ -348,8 +404,8 @@ func TestFullMatchUsesEveryRacerOnce(t *testing.T) {
 			t.Fatalf("%s raced %v, drafted %v", p.ID, raced, p.Racers)
 		}
 	}
-	if total != s.TotalRaces*4 {
-		t.Fatalf("total points %d", total)
+	if total != scored || scored < s.TotalRaces*3 {
+		t.Fatalf("players have %d points, the races gave %d", total, scored)
 	}
 	last := events[len(events)-1]
 	if last.Type != EvMatchEnded || !reflect.DeepEqual(last.Winners, s.Winners) || len(s.Winners) == 0 {

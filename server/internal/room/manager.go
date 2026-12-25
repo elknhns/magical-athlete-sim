@@ -27,6 +27,9 @@ type Config struct {
 	PickTimeout time.Duration
 	// TurnTimeout is how long a player has to roll before the server rolls for them.
 	TurnTimeout time.Duration
+	// AsideTimeout is how long a player has to answer a prompt during
+	// someone else's turn.
+	AsideTimeout time.Duration
 	// OfflineTurnTimeout replaces the timers above when everyone the game
 	// is waiting on is disconnected.
 	OfflineTurnTimeout time.Duration
@@ -34,6 +37,9 @@ type Config struct {
 	RaceEndDelay time.Duration
 	// BotDelay is how long a bot "thinks" before each move.
 	BotDelay time.Duration
+	// StepTime is how long clients show a token walking one space. Timers
+	// and bots wait until the last move has been shown; 0 means no waiting.
+	StepTime time.Duration
 	Engine   engine.Config
 	// Seed fixes the dice for tests; 0 means random.
 	Seed uint64
@@ -46,9 +52,11 @@ func DefaultConfig() Config {
 		DraftTimeout:       45 * time.Second,
 		PickTimeout:        30 * time.Second,
 		TurnTimeout:        20 * time.Second,
+		AsideTimeout:       8 * time.Second,
 		OfflineTurnTimeout: 2 * time.Second,
 		RaceEndDelay:       15 * time.Second,
-		BotDelay:           1500 * time.Millisecond,
+		BotDelay:           1200 * time.Millisecond,
+		StepTime:           500 * time.Millisecond,
 		Engine:             engine.DefaultConfig(),
 	}
 }

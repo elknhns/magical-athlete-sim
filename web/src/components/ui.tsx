@@ -1,45 +1,48 @@
+"use client";
+
 import Link from "next/link";
-import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode } from "react";
+import { useEffect, useRef, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react";
 import type { Timer } from "@/lib/useRoom";
+
+const BUTTONS = {
+  primary: "bg-accent text-white",
+  secondary: "bg-white text-ink",
+  danger: "bg-ember text-ink",
+};
 
 export function Button({
   variant = "primary",
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger" }) {
-  const styles = {
-    primary: "bg-accent text-accent-ink hover:brightness-110 shadow-sm",
-    secondary: "border border-line bg-card text-ink hover:bg-bg-deep",
-    ghost: "text-muted hover:text-ink hover:bg-bg-deep",
-    danger: "text-danger hover:bg-bg-deep",
-  }[variant];
-  return (
-    <button
-      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
-      {...props}
-    />
-  );
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof BUTTONS }) {
+  return <button type="button" className={`btn ${BUTTONS[variant]} ${className}`} {...props} />;
 }
 
 export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`w-full rounded-xl border border-line bg-card px-4 py-2.5 text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 ${className}`}
+      className={`min-h-12 w-full rounded-2xl border-[3px] border-ink bg-white px-4 text-ink placeholder:text-muted/70 focus:outline-4 focus:outline-offset-1 focus:outline-accent ${className}`}
       {...props}
     />
   );
 }
 
 export function Card({ children, className = "" }: { children?: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-line bg-card p-6 shadow-sm ${className}`}>{children}</section>;
+  return <section className={`panel p-4 ${className}`}>{children}</section>;
 }
 
+/** The column every screen but the race sits in. */
+export function Page({ children }: { children: ReactNode }) {
+  return <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3 p-4 pb-6">{children}</main>;
+}
+
+/** A page under the game's title. */
 export function Shell({ children }: { children: ReactNode }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-10 sm:py-16">
       <Link href="/" className="self-center text-center">
-        <h1 className="sign-text font-display text-5xl tracking-wide sm:text-6xl">Myth Marathon</h1>
-        <p className="mt-2 inline-block rounded-full bg-card/90 px-3 py-0.5 text-sm font-semibold text-muted shadow-sm">
+        <h1 className="sign-text font-title text-4xl sm:text-5xl">Myth Marathon</h1>
+        <p className="mt-3 inline-block rounded-full border-2 border-ink bg-white px-3 py-0.5 text-sm font-extrabold">
           Draft legends. Roll dice. Cheat a little.
         </p>
       </Link>
@@ -51,9 +54,29 @@ export function Shell({ children }: { children: ReactNode }) {
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="text-sm font-medium text-danger">
+    <p role="alert" className="rounded-xl border-2 border-ink bg-[#ffd9cc] px-3 py-2 text-sm font-bold text-ink">
       {children}
     </p>
+  );
+}
+
+/** Something over the screen: closes with Escape, its backdrop, or whatever is inside. */
+export function Modal({ label, onClose, className = "", children }: { label: string; onClose: () => void; className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={label}
+      onClose={onClose}
+      // The dialog has no padding, so a click on the element itself is on the backdrop.
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className={`m-auto bg-transparent text-ink backdrop:bg-ink/65 ${className}`}
+    >
+      {children}
+    </dialog>
   );
 }
 
@@ -62,35 +85,26 @@ export function ErrorText({ children }: { children: ReactNode }) {
  * The bar is pure CSS: it starts at the share of time left and runs down
  * over the time left. Without motion it can't drain, so only the seconds show.
  */
-export function TimerBar({
-  timer,
-  secondsLeft,
-  label,
-  urgent = false,
-}: {
-  timer: Timer | null;
-  secondsLeft: number | null;
-  /** Shown before the seconds, e.g. "Auto-roll in". */
-  label: string;
-  urgent?: boolean;
-}) {
+export function TimerBar({ timer, secondsLeft, label }: { timer: Timer | null; secondsLeft: number | null; /** After the seconds, e.g. "then you roll". */ label?: string }) {
   if (!timer || secondsLeft === null) return null;
+  const urgent = secondsLeft <= 5;
   return (
     <div className="flex items-center gap-2">
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg-deep motion-reduce:hidden" role="presentation">
+      <div className="h-3 flex-1 overflow-hidden rounded-full border-2 border-ink bg-mist motion-reduce:hidden" role="presentation">
         <div
           key={timer.deadline}
-          className={`h-full w-full origin-left rounded-full transition-colors ${urgent ? "bg-danger" : "bg-accent"}`}
+          className={`h-full w-full origin-left ${urgent ? "bg-ember" : "bg-gold"}`}
+          // More than the full time left means that it hasn't started yet.
           style={
             {
               "--from": Math.min(1, timer.leftMs / timer.fullMs),
-              animation: `drain ${timer.leftMs}ms linear forwards`,
+              animation: `drain ${Math.min(timer.leftMs, timer.fullMs)}ms linear ${Math.max(0, timer.leftMs - timer.fullMs)}ms both`,
             } as CSSProperties
           }
         />
       </div>
-      <span className={`shrink-0 text-xs tabular-nums ${urgent ? "font-semibold text-danger" : "text-muted"}`}>
-        {label} {secondsLeft}s
+      <span className="shrink-0 text-xs font-extrabold tabular-nums">
+        {Math.min(secondsLeft, Math.round(timer.fullMs / 1000))} s{label && `, ${label}`}
       </span>
     </div>
   );

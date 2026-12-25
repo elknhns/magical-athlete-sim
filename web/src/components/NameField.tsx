@@ -5,7 +5,7 @@ export const MAX_NAME = 16;
 export function NameField({ value, onChange, autoFocus }: { value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold text-muted">Your name</span>
+      <span className="text-sm font-extrabold">Your name</span>
       <Input
         value={value}
         onChange={(e) => onChange(e.target.value)}

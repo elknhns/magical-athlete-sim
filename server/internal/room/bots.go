@@ -55,7 +55,7 @@ func (r *Room) scheduleBotLocked() {
 	if botID == "" {
 		return
 	}
-	d := r.cfg.BotDelay
+	d := r.cfg.BotDelay + r.untilShownLocked()
 	if left := time.Until(r.graceUntil); left > 0 {
 		d = max(d, left) // after a restart, let the humans reconnect first
 	}
@@ -70,6 +70,7 @@ func (r *Room) scheduleBotLocked() {
 		if err != nil {
 			return
 		}
+		r.showLocked(events)
 		// Like a human's secret pick, a bot's pick keeps everyone else's
 		// deadline; any other move starts a fresh timer.
 		if r.match.Phase == engine.PhaseSecretPick {

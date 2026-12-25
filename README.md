@@ -2,7 +2,7 @@
 
 An online racing board game: draft creatures of myth, roll dice, and let their abilities wreck each other's races. See [PLAN.md](PLAN.md) for the full design.
 
-**Status: milestone 7.** Rooms, joining by code, the lobby, reconnecting, the snake draft, secret racer picks, all 12 racer abilities and full multi-race matches work, with step-by-step move animation, timer bars and a phone-friendly layout. The host can fill seats with bots, so you can also play alone. It ships as one Docker image for Fly.io, and games survive server restarts and deploys.
+**Status: milestone 12.** Rooms, joining by code, the lobby, reconnecting, the snake draft, secret racer picks, 26 base racers plus a 12-racer Nusantara pack, four boards with tiles and full multi-race matches work, with step-by-step move animation, timer bars and a phone-friendly layout. The host can fill seats with bots, so you can also play alone. It ships as one Docker image for Fly.io, and games survive server restarts and deploys.
 
 ## Run locally
 
@@ -41,21 +41,30 @@ cd server && go test -race ./...
 ```
 
 ```bash
+cd content && go test ./...
+```
+
+```bash
 cd web && pnpm lint && pnpm typecheck && pnpm build
 ```
+
+After changing a Go type that the website uses, run `cd web && pnpm gen` and commit `web/src/lib/gen`; CI checks that it is up to date.
 
 ## Layout
 
 | Path | What |
 |---|---|
+| `content` | What players read: `racers.json` and `boards/*.json`, with a Go module that checks and embeds them |
 | `server/cmd/server` | Entry point: HTTP + WebSocket on `$PORT` (default 8080) |
 | `server/internal/engine` | Rules engine: racer roster and abilities, draft, dice, turns, scoring, match flow, bot moves. Pure and seeded, no I/O |
 | `server/internal/room` | Rooms, seats, bots, host, kick/leave, reconnect grace, idle cleanup, turn timers, snapshots across restarts |
 | `server/internal/httpapi` | REST endpoints, WebSocket handler, CORS, serving the exported site |
-| `server/internal/protocol` | JSON message types (mirrored in `web/src/lib/protocol.ts`) |
+| `server/internal/protocol` | JSON message types (`web/src/lib/gen` is generated from them) |
 | `web/src/app` | Next.js pages: `/` and `/room?code=ABCD` (static export) |
-| `web/src/lib` | API client, WebSocket hook with auto-reconnect, event playback for animation, board geometry, guest seat storage |
-| `web/scripts/board-art.ts` | Draws the board art into `web/public/board/` (`pnpm board-art`); rerun after changing `web/src/lib/board.ts` or the track length |
+| `web/src/lib` | API client, WebSocket hook with auto-reconnect, event playback for animation, board layout, guest seat storage |
+| `web/scripts/gen-types.ts` | Generates `web/src/lib/gen` from the Go types with tygo (`pnpm gen`) |
+| `web/scripts/meadow-art.ts` | Draws the background, `web/public/board/meadow.svg` (`pnpm meadow-art`) |
+| `web/public/racers`, `web/src/lib/racerArt.ts` | Racer pictures, faces and card frame, exported from [`art/cards`](art/cards/README.md) by `web.py` |
 
 ## Server settings
 
@@ -94,12 +103,13 @@ Keep it to **one machine**: rooms live in that machine's memory. `fly.toml` turn
 ## How rooms behave
 
 - Rooms hold 2–5 players. Codes are 4 letters and case-insensitive, and skip I and O.
-- In the lobby the host can add bots to open seats (and remove them like any player), so one person plus a bot is enough to start. Bots draft strong racers first, pick racers at random, reroll a 1–3 with the Leprechaun, save Sun Wukong's double for a 4+ or a finish, and only lure a racer into a trap with the Pied Piper. They move after about 1.5 s. A room closes when no people are left in it, bots or not; bots never become host.
-- A match is 4 races for 2–3 players, 3 for 4 players and 2 for 5 players. Each race is on a 30-space track and ends when two racers finish; 1st gets 3 points, 2nd gets 1.
-- The match opens with a snake draft from the 12-racer pool: seat order is shuffled, and each round reverses direction. Everyone drafts as many racers as there are races. Each draft pick has a 45 s timer, after which the server picks for the player.
+- In the lobby the host can add bots to open seats (and remove them like any player), so one person plus a bot is enough to start. Bots draft strong racers first, pick racers at random and use simple rules for each ability. They move about a second after the last move has been shown. A room closes when no people are left in it, bots or not; bots never become host.
+- The host sets the boards (one, a rotation, or random) and whether the Nusantara pack joins the draft. Everyone in the lobby sees the settings.
+- A match is 4 races. Each ends when two racers finish; 1st gets 3 points, 2nd gets 1, and every laurel tile a racer moves onto gives 1 more.
+- The match opens with a snake draft: seat order is shuffled, and each round reverses direction. Everyone drafts 4 racers. Each draft pick has a 45 s timer, after which the server picks for the player.
 - Before each race everyone secretly picks one racer they haven't raced yet (30 s, shared timer). Picks stay hidden from other players until all are in, then they're revealed together. A player with only one racer left is locked in automatically.
-- Each turn has a 20 s timer, after which the server rolls for the player and takes the default for any ability prompt that turn. Ability prompts (Pied Piper's lure, Leprechaun's reroll, Sun Wukong's somersault) also have 20 s, and running out of time declines.
-- Every racer has an ability; the rules for how they interact are at the top of `server/internal/engine/turn.go`. When everyone the game is waiting on is disconnected, it acts for them after 2 s, so the game never stalls. The results screen moves on to the next race after 15 s, or when the host clicks.
+- Each turn has a 20 s timer, after which the server rolls for the player. Ability prompts also have 20 s, or 8 s during someone else's turn, and running out of time declines. Timers start when the last moves have been shown on screen (`pace.go`).
+- The rules for how abilities interact are in [docs/roster-v2.md](docs/roster-v2.md#rulings) and at the top of `server/internal/engine/turn.go`. When everyone the game is waiting on is disconnected, it acts for them after 2 s, so the game never stalls. The results screen moves on to the next race after 15 s, or when the host clicks.
 - After the match the host can take everyone back to the lobby for a rematch.
 - Each guest's seat token lives in `localStorage`, so a refresh rejoins the same seat. Opening the room in a second tab takes over the seat from the first tab.
 - In the lobby, a seat is released if its player stays disconnected for 60 s. After the game starts, seats are kept.
