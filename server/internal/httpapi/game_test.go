@@ -26,6 +26,13 @@ func TestDraftPickAndRollOverWebSocket(t *testing.T) {
 	conns := map[string]*websocket.Conn{host.PlayerID: dial(t, ts, host), guest.PlayerID: dial(t, ts, guest)}
 	ctx := context.Background()
 
+	// A socket opens just before the server seats it in the room. Its first
+	// state says it is seated; until then it would miss the start.
+	isState := func(m protocol.ServerMessage) bool { return m.Type == protocol.MsgState }
+	for _, c := range conns {
+		readUntil(t, c, isState)
+	}
+
 	send := func(who string, msg protocol.ClientMessage) map[string]protocol.ServerMessage {
 		t.Helper()
 		wsjson.Write(ctx, conns[who], msg)
@@ -62,7 +69,6 @@ func TestDraftPickAndRollOverWebSocket(t *testing.T) {
 
 	// Some racers are asked about their ability before they roll. Saying no
 	// may be the roll itself, or change nothing but the question.
-	isState := func(m protocol.ServerMessage) bool { return m.Type == protocol.MsgState }
 	for m := views[host.PlayerID].Room.Match; m.Decision != nil; m = views[host.PlayerID].Room.Match {
 		wsjson.Write(ctx, conns[m.Decision.PlayerID], protocol.ClientMessage{Type: protocol.MsgDecide})
 		for id, c := range conns {
