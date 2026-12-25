@@ -89,7 +89,7 @@ export function describe(e: GameEvent, l: Lookup): string | null {
           return `${name} lands on the trip tile`;
       }
     case "flipped":
-      return `${name} takes the corner and is now ${e.value ? "Rising" : "Falling"}`;
+      return `${name} is now ${e.value ? "Rising" : "Falling"}`;
     case "tripped":
       return `${name} trips${e.ability && e.ability !== e.racerId ? ` (${l.racer(e.ability).name})` : ""} and will skip a turn`;
     case "skipped":

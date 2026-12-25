@@ -57,8 +57,8 @@ function stateNote(run: Runner | undefined): string | null {
   switch (run?.racerId) {
     case "phaethon":
       return run.falling
-        ? "You're Falling: move your roll −1. Reaching the next corner flips you to Rising."
-        : "You're Rising: move your roll +2. Reaching the next corner flips you to Falling.";
+        ? "You're Falling: move your roll −1. The next corner flips you to Rising."
+        : "You're Rising: move your roll +2. The next corner flips you to Falling.";
     case "kabayan":
       return run.tokens ? `Up to 3 on your roll, and +${run.tokens} for the racers that passed you.` : null;
     case "arjuna":

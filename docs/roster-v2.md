@@ -53,7 +53,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 22 | **Morpheus** | *Sleep.* Whenever another racer rolls a 1, it moves 1, then trips. | passive, others' roll | implemented |
 | 23 | **Charon** | *Ferryman.* When I pass the racer alone in last place, it leaves the race and scores nothing. | own pass, elimination | implemented |
 | 24 | **Eris** | *Apple of Discord.* Once per race, at the start of my turn, I may flip the order of all other racers: first swaps with last, second with second-to-last, and so on. | decision, turn start, once per race | implemented |
-| 25 | **Phaethon** | *Sun Chariot.* Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip each time my move reaches a corner. | own move, board shape | implemented |
+| 25 | **Phaethon** | *Sun Chariot.* Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip at every corner, even when moved. | own move, board shape | implemented |
 | 26 | **Hanuman** | *Leap to Lanka.* Once per race, instead of rolling, I may leap straight to the race leader's space. | decision, roll replacement, once per race | implemented |
 
 ## Nusantara pack (27–38)
@@ -113,7 +113,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 |---|---|---|
 | **Trip marker** (shared) | Medusa, Headless Horseman, Pandora, Achilles, Morpheus, Kumbakarna, Kuntilanak, Arjuna, Trip tiles | Put it on a tripped racer; remove it when that racer's skipped turn ends. |
 | **Flipped racer card** | Eris, Hanuman, Roro Jonggrang | Turn the card face down once the once-per-race ability is used. |
-| **Two-sided racer card** | Phaethon | Rising on one side, Falling on the other; flip it each time his own move enters a corner. |
+| **Two-sided racer card** | Phaethon | Rising on one side, Falling on the other; flip it each time he reaches a corner or is moved back over one. If in doubt, count the corners from the start: even is Rising, odd is Falling. |
 | **Curse token** | Cassandra | Put it on the named racer; take it back at the start of her next turn. |
 | **Echo token** | Echo | Flip it to "used" when she moves; flip it back when the turn after hers starts. |
 | **+1 tokens** (shared) | Si Kabayan | Take one each time a racer passes him; spend them all on his next move. |
@@ -151,7 +151,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Dracula flying to Kumbakarna.** He is placed just ahead of Kumbakarna and trips.
 - **What a corner is.** A corner is one space where the track turns, as marked on the board. Naga Basuki's effect covers every corner on the board, wherever he is. A move that goes through two corners still loses only 1. Movement caused by abilities or tiles isn't affected. Check the move at its full length first; if it would go through or onto a corner, it is then 1 shorter, even if the shorter move stops before the corner.
 - **Hanuman's leap.** It's a roll replacement, so it counts as his main move: he passes the racers between his space and the leader's, and landing abilities on that space fire as normal. He can't use it while he is the leader.
-- **Phaethon's flip.** "Reaches" means his own move stops on a corner or goes through it. He flips once for every corner his own move enters, so a move through two corners flips him twice. Starting on a corner and moving off it doesn't count. Being pushed, pulled or swapped onto a corner doesn't count either.
+- **Phaethon's flip.** His direction follows his space: Rising with an even number of corners reached, Falling with an odd number. A corner counts as reached once he stands on it. It doesn't matter what moved him, so pushes, pulls, swaps and tiles count too, and being moved back off or over a corner flips him back. Cassandra's curse stops his roll bonus, but not the flip.
 - **Arjuna's range.** "Within 5 spaces ahead" means spaces 1 to 5 ahead of him, not his own space. If no racer is in range, he must roll. Range 5 is a starting value to tune in playtests.
 - **Atalanta vs. Morpheus.** When Atalanta rolls a 1, she doesn't move and still trips from Morpheus.
 - **The Horseman's scare.** Any move counts, including moves caused by abilities or tiles. Every other racer on the shared space trips. It doesn't work on the start space or the finish spots. If he lands on Achilles, both rules trip Achilles, once.
@@ -163,6 +163,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Eris's flip** sets off no tiles.
 - **Hermes** can't be ferried by Charon or stopped by the Sphinx.
 - **Leaps, flights and swaps** aren't the racer walking, so Naga Basuki doesn't slow them.
+- **Tripping before the roll.** A racer that trips during its own turn but before it rolls loses that roll, and the trip is then over. Only Pandora can: her box may move her onto a trip tile, Kumbakarna or the Horseman.
 - **Tripped racers stay down.** A tripped racer misses its next turn, and until then its own ability doesn't move it on others' turns either (Baba Yaga, Echo). Others' abilities and tiles can still move it.
 - **Echo.** Her repeat is a move of her own. If she trips after repeating a roll, her spent turn doesn't count as the missed one: she misses the turn after it. If nobody has rolled since she last moved, she rolls on her own turn, and nobody reacts to it.
 - **A ferried racer loses the laurels** it picked up in that race.

@@ -120,6 +120,9 @@ func (s *State) swap(by *Runner, moves []Move) {
 	e := event(EvSwapped, by)
 	e.Ability, e.Moves = by.RacerID, moves
 	s.emit(e)
+	for _, m := range moves {
+		s.turnSun(s.runner(m.RacerID))
+	}
 }
 
 // replaceRoll offers a the power it has instead of a normal roll. It

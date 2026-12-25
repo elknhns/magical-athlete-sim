@@ -88,7 +88,7 @@ export function ThrowButton({ children, onThrow, variant, className = "", hint }
     >
       {state === "held" && <span aria-hidden className="gauge" />}
       <span className="relative flex items-center gap-3">
-        <span className="text-[32px]">
+        <span className="flex text-[30px]">
           <Die value={5} motion={state === "held" ? "held" : undefined} />
         </span>
         <span className="flex flex-col items-start">

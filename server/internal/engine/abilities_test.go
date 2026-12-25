@@ -433,6 +433,26 @@ func TestPandora(t *testing.T) {
 	wantPos(t, s, map[string]int{"pandora": 2, plain: 5, "babayaga": 7})
 	roll(t, s)
 	wantPos(t, s, map[string]int{"pandora": 5})
+
+	// Tripping before she rolls costs her this turn's roll, and no other.
+	s = raceOn(t, "sungai", []int{6, 1, 3, 2}, nil, at{"pandora", 13}, at{plain, 5})
+	ev = decide(t, s, DecideBox, true, plain) // onto the trip tile on 15
+	wantPos(t, s, map[string]int{"pandora": 15})
+	wantTripped(t, s, false, "pandora")
+	if s.Active().RacerID != plain || count(ev, EvTripped, "pandora") != 1 || count(ev, EvSkipped, "pandora") != 1 {
+		t.Fatalf("she tripped, so she can't roll: %+v", ev)
+	}
+	roll(t, s)
+	decide(t, s, DecideBox, false, "")
+	roll(t, s)
+	wantPos(t, s, map[string]int{"pandora": 18})
+
+	// So does crossing the finish: there is nothing left to roll for.
+	s = race(t, []int{6}, at{"pandora", 28}, at{plain, 5}, at{plain2, 4})
+	decide(t, s, DecideBox, true, plain)
+	if s.runner("pandora").Place != 1 || s.Active().RacerID != plain {
+		t.Fatalf("a finished racer is asked to roll: %+v", s.Race)
+	}
 }
 
 func TestAchilles(t *testing.T) {
@@ -544,6 +564,27 @@ func TestPhaethon(t *testing.T) {
 	roll(t, s) // 5 → 11, through 7 and 9
 	if s.runner("phaethon").Falling {
 		t.Fatal("two corners flip him twice")
+	}
+
+	// His direction follows his space, whoever moves him.
+	s = race(t, nil, at{"eris", 1}, at{"phaethon", 3}, at{plain, 9})
+	ev = decide(t, s, DecideDiscord, true, "")
+	wantPos(t, s, map[string]int{"phaethon": 9})
+	if !s.runner("phaethon").Falling || count(ev, EvFlipped, "phaethon") != 1 {
+		t.Fatal("being swapped past a corner flips him")
+	}
+	s = raceOn(t, "meadow-run", []int{1}, falling, at{"cyclops", 5}, at{"phaethon", 6})
+	roll(t, s) // Cyclops lands on the corner and knocks him back off it
+	wantPos(t, s, map[string]int{"phaethon": 4})
+	if s.runner("phaethon").Falling {
+		t.Fatal("being pushed back off a corner flips him back")
+	}
+	cursed := func(s *State) { s.runner("phaethon").Cursed = true }
+	s = raceOn(t, "meadow-run", []int{4}, cursed, at{"phaethon", 4}, at{plain, 0})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"phaethon": 8}) // no bonus
+	if !s.runner("phaethon").Falling {
+		t.Fatal("a curse doesn't stop the flip")
 	}
 }
 
@@ -952,6 +993,12 @@ func TestRandomMatchesAlwaysFinish(t *testing.T) {
 						at[m.RacerID] = m.To
 					}
 				}
+			}
+			if a := s.Active(); a != nil && s.Race.Decision == nil && (a.Tripped || !a.racing()) {
+				t.Fatalf("seed %d: %s is to roll, but is tripped or out: %+v", seed, a.RacerID, a)
+			}
+			if r := s.runner("phaethon"); r != nil && r.racing() && r.Falling != (s.corners(0, r.Pos)%2 == 1) {
+				t.Fatalf("seed %d: phaethon on %d has Falling %v", seed, r.Pos, r.Falling)
 			}
 			for _, r := range s.Race.Runners {
 				if r.Pos != at[r.RacerID] || r.Pos < 0 || r.Pos > s.Board().Length {

@@ -79,7 +79,7 @@ RACERS = [
      "Once per race, at the start of my turn, I may flip the order of all other racers: first swaps with last, second with second-to-last, and so on.",
      "#ffb8dd", "#ffc857", "#8c1f7a", "#8ecb2c", "#ffb03a", "#6e155f"),
     (25, "Phaethon", "Sun Chariot",
-     "Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip each time my move reaches a corner.",
+     "Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip at every corner, even when moved.",
      "#9be0f2", "#a7d46f", "#b5341a", "#ffb81f", "#8fdcff", "#8a2410"),
     (26, "Hanuman", "Leap to Lanka",
      "Once per race, instead of rolling, I may leap straight to the race leader's space.",

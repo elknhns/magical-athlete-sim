@@ -35,6 +35,29 @@ function Flying({ from, to, size, delay, time = 0.75, lift = 0, turn = 0, spin =
 const angle = (a: Point, b: Point) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
 const around = (p: Point, degrees: number, r: number): Point => ({ x: p.x + r * Math.cos((degrees * Math.PI) / 180), y: p.y + r * Math.sin((degrees * Math.PI) / 180) });
 
+/** Seconds the reaching arm takes, and how much of that it spends growing. As fx-reach in globals.css. */
+const REACH = 0.95;
+const GROWING = 0.55;
+
+/** Suction cups along the outer edge of an arm that bends from a over b to c, each with the moment the arm's tip gets there. */
+function cupsAlong(a: Point, b: Point, c: Point, arm: number) {
+  const n = 60;
+  const points = Array.from({ length: n + 1 }, (_, i): Point => {
+    const [t, u] = [i / n, 1 - i / n];
+    return { x: u * u * a.x + 2 * u * t * b.x + t * t * c.x, y: u * u * a.y + 2 * u * t * b.y + t * t * c.y };
+  });
+  const run = [0];
+  for (let i = 1; i <= n; i++) run.push(run[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+  const count = Math.max(3, Math.round(run[n] / (arm * 0.62)));
+  return Array.from({ length: count }, (_, k) => {
+    const part = (k + 0.5) / count;
+    const i = Math.min(n - 1, Math.max(1, run.findIndex((r) => r >= part * run[n])));
+    const turn = angle(points[i - 1], points[i + 1]);
+    // The arm eases in and out, so its tip isn't at half the way at a quarter of the time.
+    return { ...around(points[i], turn - 90, arm * 0.4), turn, after: (REACH * GROWING * Math.acos(1 - 2 * part)) / Math.PI };
+  });
+}
+
 function Ring({ at, size, tone, delay }: { at: Point; size: number; tone: string; delay: number }) {
   return <span className="fx-ring" style={{ left: at.x, top: at.y, width: size, height: size, borderColor: tone, animationDelay: `${delay}s` }} />;
 }
@@ -92,8 +115,10 @@ export function BoardEffects({ event, pending, at, cell, width, height }: { even
       art = Array.from({ length: 7 }, (_, i) => {
         // Mostly upwards, so that the glyphs don't hide the racer.
         const way = -90 + (i - 3) * 36;
+        // These point the way they fly. A foot is drawn toes down, so it kicks outwards.
+        const heading = fx.glyph === "dash" ? way : fx.glyph === "foot" ? way - 90 : undefined;
         return (
-          <Flying key={i} from={from} to={around(from, way, cell * (1.5 + (i % 2) * 0.5))} size={big * 0.72} delay={start + (i % 3) * 0.08} turn={fx.glyph === "dash" ? way : 0} spin={fx.glyph === "dash" ? 0 : (i - 3) * 25}>
+          <Flying key={i} from={from} to={around(from, way, cell * (1.5 + (i % 2) * 0.5))} size={big * 0.72} delay={start + (i % 3) * 0.08} turn={heading ?? 0} spin={heading === undefined ? (i - 3) * 25 : 0}>
             {glyph}
           </Flying>
         );
@@ -154,6 +179,11 @@ export function BoardEffects({ event, pending, at, cell, width, height }: { even
           <svg key={i} className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${width} ${height}`} fill="none" strokeLinecap="round">
             <path className="fx-reach" d={d} pathLength={1} stroke={INK} strokeWidth={cell * 0.42} style={{ animationDelay: `${start}s` }} />
             <path className="fx-reach" d={d} pathLength={1} stroke={fx.tone} strokeWidth={cell * 0.42 - 5} style={{ animationDelay: `${start}s` }} />
+            {cupsAlong(from, bend, t, cell * 0.42).map((cup, k) => (
+              <g key={k} transform={`translate(${cup.x} ${cup.y}) rotate(${cup.turn})`}>
+                <ellipse className="fx-cup" rx={cell * 0.1} ry={cell * 0.07} fill="#fbeccb" stroke={INK} strokeWidth={2} style={{ animationDelay: `${start + cup.after}s`, animationDuration: `${REACH - cup.after}s` }} />
+              </g>
+            ))}
           </svg>
         );
       });

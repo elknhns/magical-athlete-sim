@@ -11,7 +11,8 @@ import (
 //  1. Start (startTurn): a tripped racer loses its turn, and so may the
 //     Hare. Until then it doesn't move itself on others' turns either. Then
 //     what happens "at the start of my turn", and the powers that replace
-//     the roll.
+//     the roll. A racer that trips here loses this turn's roll instead of
+//     its next turn.
 //  2. Roll (rollAndMove): the racer rolls and may change the roll. The
 //     others react to the final number. Then it moves.
 //  3. Move (finishMove): pass abilities, landing abilities, "after I move"
@@ -99,7 +100,13 @@ func (s *State) startTurn() {
 	a := s.Active()
 	s.Race.Bonus, s.Race.Double = s.startBonus(a)
 	s.startAbilities(a)
-	if s.raceOver() || s.replaceRoll(a) {
+	// Pandora's box may have tripped her or taken her over the finish.
+	down := a.Tripped && a.racing() && !s.raceOver()
+	if down {
+		a.Tripped = false
+		s.emit(event(EvSkipped, a))
+	}
+	if down || !a.racing() || s.raceOver() || s.replaceRoll(a) {
 		s.endTurn()
 	}
 }
@@ -282,14 +289,6 @@ func (s *State) finishMove(x *Runner, to int, h how, passes bool) {
 	if !moved {
 		return
 	}
-	if s.has(x, "phaethon") && s.corners(from, x.Pos)%2 == 1 {
-		x.Falling = !x.Falling
-		e := event(EvFlipped, x)
-		if !x.Falling {
-			e.Value = 1
-		}
-		s.emit(e)
-	}
 	if passes {
 		var passed []*Runner
 		for _, r := range ahead {
@@ -348,6 +347,7 @@ func (s *State) place(r *Runner, to int, h how) (woke *Runner, moved bool) {
 		r.Pos = to
 		moved = true
 		s.emit(e)
+		s.turnSun(r)
 	}
 	if r.Pos == finish {
 		s.Race.Finished++
@@ -363,6 +363,25 @@ func (s *State) place(r *Runner, to int, h how) (woke *Runner, moved bool) {
 		s.trip(r, woke)
 	}
 	return woke, moved
+}
+
+// turnSun keeps Phaethon's direction in step with his space, whatever moved
+// him there: he is Rising with an even number of corners reached, else
+// Falling. A curse stops his bonus, not this.
+func (s *State) turnSun(r *Runner) {
+	if r.RacerID != "phaethon" || r.Pos == s.Board().Length {
+		return
+	}
+	falling := s.corners(0, r.Pos)%2 == 1
+	if falling == r.Falling {
+		return
+	}
+	r.Falling = falling
+	e := event(EvFlipped, r)
+	if !falling {
+		e.Value = 1
+	}
+	s.emit(e)
 }
 
 // tile sets off the tile r rests on after a move that began on from.
