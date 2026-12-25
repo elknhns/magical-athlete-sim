@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mythmarathon/content"
 	"github.com/mythmarathon/server/internal/engine"
 	"github.com/mythmarathon/server/internal/protocol"
 )
@@ -61,7 +62,7 @@ func move(t *testing.T, r *Room, host string) {
 	case engine.PhaseRacing:
 		who, msg = m.Active().PlayerID, protocol.ClientMessage{Type: protocol.MsgRoll}
 		if d := m.Race.Decision; d != nil {
-			msg = protocol.ClientMessage{Type: protocol.MsgDecide, Use: true, RacerID: append(d.Targets, "")[0]}
+			who, msg = d.PlayerID, protocol.ClientMessage{Type: protocol.MsgDecide, Use: true, RacerID: append(d.Targets, "")[0]}
 		}
 	case engine.PhaseRaceEnd:
 		who, msg = host, protocol.ClientMessage{Type: protocol.MsgNextRace}
@@ -121,10 +122,10 @@ func TestStartOpensDraftAndOnlyDrafterPicks(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := hc.lastState(t)
-	if v.Phase != protocol.PhaseDraft || v.Match.Draft == nil || len(v.Match.Draft.Pool) != 12 || len(v.Match.Draft.Order) != 8 {
-		t.Fatalf("expected an 8-pick draft from 12 racers: %+v", v.Match)
+	if v.Phase != protocol.PhaseDraft || v.Match.Draft == nil || len(v.Match.Draft.Pool) != 26 || len(v.Match.Draft.Order) != 8 {
+		t.Fatalf("expected an 8-pick draft from 26 racers: %+v", v.Match)
 	}
-	if v.Match.TimeLeftMs <= 0 || v.Match.TimerMs != time.Hour.Milliseconds() || len(v.Match.Roster) != 12 {
+	if v.Match.TimeLeftMs <= 0 || v.Match.TimerMs != time.Hour.Milliseconds() || len(v.Match.Roster) != 38 {
 		t.Fatal("draft needs a visible timer (time left and full length) and the full roster")
 	}
 	if v.Match.Runners == nil {
@@ -309,4 +310,62 @@ func TestReconnectingPlayerGetsFullTimer(t *testing.T) {
 	if c.sawEvent(func(e engine.Event) bool { return e.Type == engine.EvDrafted }) {
 		t.Fatal("a reconnected player must not be auto-drafted on the short offline timer")
 	}
+}
+
+func TestHostChoosesTheSettings(t *testing.T) {
+	r, host, guest, hc, gc := twoPlayerRoom(t, slowCfg())
+	if v := gc.lastState(t); v.Settings.BoardMode != engine.BoardModeOne || len(v.Settings.Boards) != 1 {
+		t.Fatalf("defaults: %+v", v.Settings)
+	}
+	set := engine.Settings{BoardMode: engine.BoardModeRotate, Boards: []string{"sungai", "crossroads"}, Packs: []content.Pack{content.PackNusantara}}
+	msg := protocol.ClientMessage{Type: protocol.MsgSettings, Settings: &set}
+	if err := r.Handle(guest.PlayerID, msg); err != ErrNotHost {
+		t.Fatalf("guest: %v", err)
+	}
+	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgSettings, Settings: &engine.Settings{}}); err != engine.ErrSettings {
+		t.Fatalf("nonsense: %v", err)
+	}
+	if err := r.Handle(host.PlayerID, msg); err != nil {
+		t.Fatal(err)
+	}
+	if v := gc.lastState(t); v.Settings.BoardMode != engine.BoardModeRotate || len(v.Settings.Packs) != 1 {
+		t.Fatalf("everyone should see the choice: %+v", v.Settings)
+	}
+	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
+	if v := hc.lastState(t); len(v.Match.Draft.Pool) != 38 {
+		t.Fatalf("the pack should be in the draft: %d", len(v.Match.Draft.Pool))
+	}
+	if err := r.Handle(host.PlayerID, msg); err != ErrNotInLobby {
+		t.Fatalf("mid-match: %v", err)
+	}
+	playUntil(t, r, host.PlayerID, protocol.PhaseSecretPick)
+	if v := gc.lastState(t); v.Match.Board != "sungai" {
+		t.Fatalf("the board shows before the pick: %q", v.Match.Board)
+	}
+}
+
+func TestPromptsOnSomeoneElsesTurnAreShort(t *testing.T) {
+	cfg := slowCfg()
+	cfg.AsideTimeout = 30 * time.Minute
+	r, host, _, hc, _ := twoPlayerRoom(t, cfg)
+	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
+	playUntil(t, r, host.PlayerID, protocol.PhaseRacing)
+	active := r.match.Active().PlayerID
+	other := r.match.Players[0].ID
+	if other == active {
+		other = r.match.Players[1].ID
+	}
+	check := func(player string, want time.Duration) {
+		t.Helper()
+		r.mu.Lock()
+		r.match.Race.Decision = &engine.Decision{PlayerID: player, Kind: engine.DecideEcho}
+		r.scheduleLocked()
+		r.broadcastLocked(nil)
+		r.mu.Unlock()
+		if got := hc.lastState(t).Match.TimerMs; got != want.Milliseconds() {
+			t.Errorf("timer %d ms, want %v", got, want)
+		}
+	}
+	check(other, 30*time.Minute)
+	check(active, time.Hour)
 }

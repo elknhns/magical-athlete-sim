@@ -1,99 +1,148 @@
-import type { RoomView } from "@/lib/protocol";
+"use client";
+
+import { useMemo, useState } from "react";
+import { layoutBoard } from "@/lib/board";
+import { boardById, cornersOf } from "@/lib/content";
+import type { Board, ClientMessage, RoomView, TileKind } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import type { Timer } from "@/lib/useRoom";
-import { Card, TimerBar } from "../ui";
+import { Button, Card, TimerBar } from "../ui";
+import { BoardArt, TileIcon } from "./BoardArt";
 import { PlayingCard } from "./PlayingCard";
-import { RacerCard } from "./RacerCard";
-import { RacerTag } from "./RacerFace";
+import { Portrait } from "./Portrait";
+
+const LEGEND: Record<TileKind, string> = {
+  tailwind: "Tailwind: forward",
+  pitfall: "Pitfall: back",
+  laurel: "Laurel: +1 point",
+  trip: "Trip: skip a turn",
+};
+
+function NextBoard({ board }: { board: Board }) {
+  const layout = useMemo(() => layoutBoard(board, false), [board]);
+  const kinds = [...new Map(board.spaces.flatMap((s) => (s.tile ? [[s.tile.kind, s.tile] as const] : []))).values()];
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="font-title text-lg">Next: {board.name}</h2>
+        <span className="shrink-0 text-xs font-extrabold text-muted">
+          {board.length - 1} spaces, {cornersOf(board)} corners
+        </span>
+      </div>
+      <BoardArt board={board} layout={layout} className="mx-auto max-h-60 w-full" />
+      {kinds.length > 0 && (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-extrabold">
+          {kinds.map((t) => (
+            <li key={t.kind} className="flex items-center gap-1.5">
+              <TileIcon tile={t} />
+              {LEGEND[t.kind]}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 
 export function SecretPick({
   room,
   l,
   secondsLeft,
   timer,
+  send,
   onCard,
 }: {
   room: RoomView;
   l: Lookup;
   secondsLeft: number | null;
   timer: Timer | null;
+  send: (m: ClientMessage) => void;
   onCard: (racerId: string) => void;
 }) {
   const match = room.match!;
+  const [chosen, setChosen] = useState<string | null>(null);
   const picked = new Set(match.picked ?? []);
   const me = match.players.find((p) => p.id === room.youId);
-  const available = me ? me.racers.filter((id) => !me.used.includes(id)) : [];
   const locked = match.yourPick;
-  const waitingFor = match.players.filter((p) => !picked.has(p.id));
+  const raceOf = new Map(match.results.flatMap((r) => r.placings.map((p) => [p.racerId, r.number] as const)));
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="flex flex-col gap-2 p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-display text-2xl">
-            Secret pick <span className="text-muted">for race {match.race}</span>
-          </h2>
-        </div>
-        <TimerBar timer={timer} secondsLeft={secondsLeft} label="Time left:" urgent={!locked && secondsLeft !== null && secondsLeft <= 10} />
-        <p className="text-muted">
-          Everyone secretly chooses one of their racers. Picks are revealed together when the last player locks in.
-        </p>
-        <ul className="flex flex-wrap gap-2">
-          {match.players.map((p) => (
-            <li
-              key={p.id}
-              className={`rounded-full border px-3 py-1 text-sm ${
-                picked.has(p.id) ? "border-ok/50 text-ok" : "border-line text-muted"
-              }`}
-            >
-              {picked.has(p.id) ? "✓" : "…"} {l.player(p.id)}
-            </li>
-          ))}
-        </ul>
-      </Card>
+    <>
+      <header className="flex flex-col gap-2">
+        <h1 className="sign-text font-title text-3xl">
+          Race {match.race} of {match.totalRaces}
+        </h1>
+        <Card className="px-3! py-2!">
+          <TimerBar timer={timer} secondsLeft={secondsLeft} label={locked ? "then the rest get a random racer" : "then a random racer"} />
+        </Card>
+      </header>
 
-      <Card className="flex flex-col gap-2 p-4">
-        {locked ? (
-          <>
-            <h3 className="font-display text-xl">Locked in 🤫</h3>
-            <div className="mx-auto w-full max-w-[260px]">
-              <PlayingCard racer={l.racer(locked)} />
-            </div>
-            <p className="text-sm text-muted">
-              Waiting for {waitingFor.map((p) => l.player(p.id)).join(", ")}…
-              {secondsLeft !== null && ` The server picks for them in ${secondsLeft}s.`}
-            </p>
-          </>
-        ) : (
-          <>
-            <h3 className="font-display text-xl">Choose your racer</h3>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {available.map((id) => (
-                <RacerCard key={id} racer={l.racer(id)} onClick={() => onCard(id)} />
-              ))}
-            </div>
-            {secondsLeft !== null && (
-              <p className="text-xs text-muted">If you don’t choose in {secondsLeft}s, one is picked at random.</p>
-            )}
-          </>
-        )}
-      </Card>
+      <NextBoard board={boardById(match.board)} />
 
-      <Card className="flex flex-col gap-2 p-4">
-        <h3 className="font-display text-xl">What they have left</h3>
-        <ul className="flex flex-col gap-1.5 text-sm">
+      {locked ? (
+        <Card className="flex flex-col items-center gap-3">
+          <h2 className="font-title text-xl">Locked in</h2>
+          <div className="w-full max-w-60">
+            <PlayingCard racer={l.racer(locked)} />
+          </div>
+        </Card>
+      ) : (
+        <section className="flex flex-col gap-2.5" aria-label="Your racers left">
+          <h2 className="sign-text font-title text-xl">Pick in secret</h2>
+          {me?.racers.map((id) => {
+            const r = l.racer(id);
+            const raced = me.used.includes(id);
+            const selected = chosen === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                disabled={raced}
+                aria-pressed={selected}
+                onClick={() => setChosen(id)}
+                className={`flex items-center gap-3 rounded-2xl border-[3px] border-ink px-3 py-2 text-left ${
+                  selected ? "bg-cream outline-4 outline-offset-2 outline-accent" : raced ? "bg-white/70" : "bg-white"
+                } ${raced ? "" : "cursor-pointer"}`}
+              >
+                <Portrait racer={r} className={`size-14 ${raced ? "opacity-50" : ""}`} />
+                <span className="min-w-0">
+                  <span className="block font-title text-lg leading-tight">{r.name}</span>
+                  <span className="block text-[13px] leading-snug font-semibold">{raced ? `Raced in race ${raceOf.get(id)}` : r.text}</span>
+                </span>
+              </button>
+            );
+          })}
+        </section>
+      )}
+
+      <Card>
+        <h2 className="mb-2 font-title text-lg">What they have left</h2>
+        <ul className="flex flex-col gap-2">
           {match.players
             .filter((p) => p.id !== room.youId)
             .map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-semibold">{l.player(p.id)}:</span>
+              <li key={p.id} className="flex items-center gap-2 text-sm font-extrabold">
+                <span className="min-w-0 flex-1 truncate">{l.player(p.id)}</span>
                 {p.racers
                   .filter((id) => !p.used.includes(id))
-                  .map((id) => <RacerTag key={id} racer={l.racer(id)} />)}
+                  .map((id) => (
+                    <button key={id} type="button" onClick={() => onCard(id)} aria-label={l.racer(id).name} className="cursor-pointer">
+                      <Portrait racer={l.racer(id)} className="size-9" />
+                    </button>
+                  ))}
+                <span className={`chip ${picked.has(p.id) ? "bg-mint" : "border-dashed"}`}>{picked.has(p.id) ? "Ready" : "Picking"}</span>
               </li>
             ))}
         </ul>
       </Card>
-    </div>
+
+      {!locked && (
+        <div className="sticky bottom-3 mt-auto">
+          <Button onClick={() => chosen && send({ type: "secretPick", racerId: chosen })} disabled={!chosen} className="min-h-14 w-full text-lg">
+            {chosen ? `Lock in ${l.racer(chosen).name}` : "Choose a racer"}
+          </Button>
+        </div>
+      )}
+    </>
   );
 }

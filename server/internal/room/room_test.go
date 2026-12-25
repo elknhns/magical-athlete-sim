@@ -267,5 +267,6 @@ func TestJanitorRemovesIdleRooms(t *testing.T) {
 func testCfg(lobbyGrace, idleTTL time.Duration) Config {
 	c := DefaultConfig()
 	c.LobbyGrace, c.IdleTTL = lobbyGrace, idleTTL
+	c.StepTime = 0 // no clients to wait for
 	return c
 }

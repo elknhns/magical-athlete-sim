@@ -1,6 +1,7 @@
 package room
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -102,5 +103,26 @@ func TestLoadSkipsMissingAndStaleSnapshots(t *testing.T) {
 	}
 	if n, _ := NewManager(cfg).LoadFrom(path); n != 0 {
 		t.Fatalf("stale room restored")
+	}
+}
+
+func TestOlderSnapshotReturnsToTheLobby(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rooms.json")
+	old := `{"version":1,"savedAt":"2026-12-01T00:00:00Z","rooms":[{"code":"ABCD","hostId":"p1","lastSeen":"` + time.Now().Format(time.RFC3339) + `",
+		"players":[{"id":"p1","token":"t1","name":"Host"},{"id":"p2","token":"t2","name":"Cog","bot":true}],
+		"match":{"config":{"TrackLength":30},"phase":"racing","race":{"number":1,"runners":[],"decision":{"kind":"lure"}}}}]}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m := NewManager(slowCfg())
+	if n, err := m.LoadFrom(path); err != nil || n != 1 {
+		t.Fatalf("restored %d, err %v", n, err)
+	}
+	r, _ := m.Get("ABCD")
+	if phase(r) != protocol.PhaseLobby || r.Summary().PlayerCount != 2 {
+		t.Fatalf("phase %s", phase(r))
+	}
+	if err := r.Handle("p1", protocol.ClientMessage{Type: protocol.MsgStart}); err != nil {
+		t.Fatalf("the room should be playable: %v", err)
 	}
 }

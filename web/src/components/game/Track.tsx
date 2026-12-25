@@ -1,184 +1,165 @@
 "use client";
 
-import { useMemo, type CSSProperties } from "react";
-import type { ClientMessage, MatchView, RunnerView } from "@/lib/protocol";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { CELL, layoutBoard, shapeAt, standAt } from "@/lib/board";
+import { boardById } from "@/lib/content";
+import type { Decision, MatchView, Runner } from "@/lib/protocol";
 import { ordinal, type Lookup } from "@/lib/names";
-import { boardLayout, crowdOffsets } from "@/lib/board";
 import { seatColor } from "@/lib/seats";
-import { useOrientation } from "@/lib/useOrientation";
 import { useSteppedPositions } from "@/lib/useSteppedPositions";
+import { BoardArt, MARGIN } from "./BoardArt";
 import { RacerFace } from "./RacerFace";
 
-/** Token size in board units (the board art is 1200 × 720 or 720 × 1200). */
-const TOKEN = 60;
+/** A space's side on screen, at most, and a token's, at least, in pixels. */
+const MAX_CELL = 72;
+const MIN_TOKEN = 27;
+
+/** The element's size, live. */
+function useSize() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const watch = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return { ref, size };
+}
 
 /**
- * The race board: one shared U-shaped track drawn over the board art, with
- * every racer's token on its space. Racers on the same space crowd
- * together. The board turns with the screen. Tap a token to see its card.
+ * The race board with every racer's token on its space, as big as fits. A
+ * board that fits better standing upright is turned. Tap a token to see its
+ * card, or to choose it when your ability asks for a racer.
  */
 export function Track({
   match,
   runners,
+  leaping,
   settled,
   l,
   onCard,
-  callout,
-  lure,
-  send,
+  decision,
+  onChoose,
 }: {
   match: MatchView;
   /** The positions to draw (mid-animation they lag the server). */
-  runners: RunnerView[];
+  runners: Runner[];
+  leaping: Set<string>;
   /** Every event has played out, so the board shows the server's turn. */
   settled: boolean;
   l: Lookup;
   onCard: (racerId: string) => void;
-  /** The latest ability to announce over the board. */
-  callout?: { seq: number; text: string; racerId?: string };
-  /** You're the Pied Piper and may lure one of these racers. */
-  lure?: string[];
-  send: (m: ClientMessage) => void;
+  /** The open prompt: its targets glow, and a ghost shows where the racer would land. */
+  decision?: Decision;
+  /** Set while you may choose one of the prompt's targets. */
+  onChoose?: (racerId: string) => void;
 }) {
-  const orientation = useOrientation();
-  const board = useMemo(() => boardLayout(orientation, match.trackLength), [orientation, match.trackLength]);
-  const { pos, walking } = useSteppedPositions(runners);
+  const board = boardById(match.board);
+  const { ref, size } = useSize();
+  const layouts = useMemo(() => [layoutBoard(board, false), layoutBoard(board, true)], [board]);
+  const { pos, walking } = useSteppedPositions(runners, leaping);
 
-  // Who is drawn on each space, in a stable order.
-  const bySpace = new Map<number, RunnerView[]>();
+  // Pixels per unit of the drawing, both ways round. The board stands the way
+  // that shows it bigger, and only turns again if that makes a real difference.
+  const units = layouts.map((b) => Math.min(size.w / (b.cols * CELL + 2 * MARGIN), size.h / (b.rows * CELL + 2 * MARGIN), MAX_CELL / CELL));
+  const [turned, setTurned] = useState<number | null>(null);
+  const way = turned === null ? (units[1] > units[0] ? 1 : 0) : units[1 - turned] > units[turned] * 1.3 ? 1 - turned : turned;
+  if (size.w > 0 && way !== turned) setTurned(way);
+  const layout = layouts[way];
+  const unit = units[way];
+  const width = (layout.cols * CELL + 2 * MARGIN) * unit;
+  const height = (layout.rows * CELL + 2 * MARGIN) * unit;
+  const px = (v: number) => (v + MARGIN) * unit;
+
+  // Who is drawn on each spot, in a stable order. A racer that has just
+  // reached the finish takes the next free place.
+  const placed = runners.filter((r) => r.place > 0).length;
+  const spots = new Map<string, Runner[]>();
   for (const run of runners) {
-    const s = Math.min(Math.max(pos.get(run.racerId) ?? run.pos, 0), board.spaces.length - 1);
-    bySpace.set(s, [...(bySpace.get(s) ?? []), run]);
+    if (run.out) continue;
+    const at = pos.get(run.racerId) ?? run.pos;
+    const key = `${at}:${at >= board.length ? run.place || placed + 1 : 0}`;
+    spots.set(key, [...(spots.get(key) ?? []), run]);
   }
 
-  const { width: W, height: H } = board;
-  // As big as fits: the page width (wider than the column in landscape) and the screen height.
-  const size =
-    orientation === "landscape"
-      ? `min(1100px, calc(100vw - 1.5rem), calc((100svh - 1.5rem) * ${W / H}))`
-      : `min(100%, calc((100svh - 1.5rem) * ${W / H}))`;
-  const frame: CSSProperties = {
-    width: size,
-    aspectRatio: `${W} / ${H}`,
-    containerType: "inline-size",
-    // Centre on the page, even when wider than the column it sits in.
-    marginLeft: orientation === "landscape" ? `calc(50% - ${size} / 2)` : "auto",
-    marginRight: orientation === "landscape" ? undefined : "auto",
+  const token = (run: Runner, x: number, y: number, scale: number, ghost = false) => {
+    const racer = l.racer(run.racerId);
+    const at = pos.get(run.racerId) ?? run.pos;
+    const target = !ghost && (decision?.targets?.includes(run.racerId) ?? false);
+    const choose = target && onChoose;
+    const active = settled && walking.size === 0 && run.racerId === match.activeRacerId;
+    const state = [
+      active && "active",
+      target && "target",
+      walking.has(run.racerId) && "walking",
+      leaping.has(run.racerId) && "leaping",
+      run.tripped && "tripped",
+      ghost && "ghost",
+    ];
+    const style = {
+      left: px(x),
+      top: px(y),
+      fontSize: Math.max(MIN_TOKEN, CELL * unit * 0.94) * scale * (active ? 1.15 : 1),
+      zIndex: ghost ? 5 : walking.has(run.racerId) || leaping.has(run.racerId) ? 40 : target ? 35 : active ? 30 : 10,
+      "--seat": seatColor(match, run.playerId).color,
+    } as CSSProperties;
+    const face = (
+      <span className="disc">
+        <RacerFace racer={racer} />
+      </span>
+    );
+    const cls = `token ${state.filter(Boolean).join(" ")}`;
+    if (ghost) {
+      return (
+        <span key="ghost" aria-hidden className={cls} style={style}>
+          {face}
+        </span>
+      );
+    }
+    const where = run.place > 0 ? `finished ${ordinal(run.place)}` : at === 0 ? "at the start" : `on space ${at}`;
+    return (
+      <button
+        key={run.racerId}
+        type="button"
+        className={cls}
+        style={style}
+        onClick={() => (choose ? onChoose(run.racerId) : onCard(run.racerId))}
+        aria-label={`${choose ? "Choose " : ""}${racer.name} (${l.player(run.playerId)}), ${where}${run.tripped ? ", tripped" : ""}`}
+      >
+        {face}
+        {run.racerId === "phaethon" && !run.tripped && (
+          <span className="badge">
+            <svg aria-hidden viewBox="0 0 10 10" className={`size-[80%] ${run.falling ? "rotate-180" : ""}`}>
+              <path d="M5 9V1.5M1.8 4.6L5 1.4 8.2 4.6" fill="none" stroke="#141414" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+        )}
+      </button>
+    );
   };
-  const pct = (v: number, of: number) => `${(v / of) * 100}%`;
-  const cq = (units: number) => `${(units / W) * 100}cqw`;
+
+  const decider = decision?.to !== undefined ? runners.find((r) => r.racerId === (decision.kind === "dawn" ? decision.targets?.[0] : decision.racerId)) : undefined;
+  const ghostAt = decider && standAt(shapeAt(layout, decision!.to!, 1), 0, 1);
 
   return (
-    <section aria-label="Race board" className="flex flex-col gap-2">
-      <div className="relative select-none drop-shadow-md" style={frame}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG; the image optimizer isn't available in a static export */}
-        <img src={`/board/${orientation}.svg`} alt="" className="absolute inset-0 h-full w-full" draggable={false} />
-
-        {[...bySpace].flatMap(([space, here]) => {
-          const at = board.spaces[space];
-          // Racers sharing a space shrink a little so they all fit on it.
-          const size = TOKEN * (here.length === 1 ? 1 : here.length === 2 ? 0.86 : 0.74);
-          const offsets = crowdOffsets(here.length, at, size * 0.62);
-          return here.map((run, i) => {
-            const r = l.racer(run.racerId);
-            const isMoving = walking.has(run.racerId);
-            const lurable = lure?.includes(run.racerId) ?? false;
-            // Until the last turn has played out, the server's turn is someone else's moment.
-            const active = settled && walking.size === 0 && run.racerId === match.activeRacerId;
-            const x = at.x + offsets[i].x;
-            const y = at.y + offsets[i].y;
-            return (
-              <button
-                key={run.racerId}
-                type="button"
-                onClick={() =>
-                  lurable ? send({ type: "decide", use: true, racerId: run.racerId }) : onCard(run.racerId)
-                }
-                aria-label={`${lurable ? "Lure " : ""}${r.name} (${l.player(run.playerId)}) on space ${pos.get(run.racerId) ?? run.pos}`}
-                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-[left,top] duration-[450ms] ease-in-out focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
-                style={{
-                  left: pct(x, W),
-                  top: pct(y, H),
-                  width: cq(size),
-                  height: cq(size),
-                  zIndex: isMoving ? 40 : lurable || active ? 30 : run.place > 0 ? 20 : 10 + i,
-                }}
-              >
-                <span
-                  className={`flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_3px_0_rgba(43,26,63,0.45)] transition-transform duration-200 ${
-                    isMoving ? "scale-125 animate-[hop_0.5s_ease-in-out_infinite]" : ""
-                  } ${active ? "scale-110 animate-[wiggle_0.9s_ease-in-out_infinite,glow_1.4s_ease-in-out_infinite]" : ""} ${
-                    lurable ? "cursor-pointer animate-[glow_1s_ease-in-out_infinite] ring-4 ring-[#ffd23f]" : ""
-                  }`}
-                  style={{
-                    border: `${cq(size / 12)} solid ${seatColor(match, run.playerId).color}`,
-                    outline: `${cq(2.5)} solid #2b1a3f`,
-                    fontSize: cq(size * 0.48),
-                    lineHeight: 1,
-                  }}
-                >
-                  <RacerFace racer={r} className="h-full w-full" />
-                </span>
-                {run.tripped && (
-                  <span className="absolute -top-[30%] -right-[25%]" style={{ fontSize: cq(22) }} title="Tripped: skips the next turn">
-                    💫
-                  </span>
-                )}
-                {run.place > 0 && (
-                  <span
-                    className="absolute -top-[22%] -left-[30%] rounded-full border-2 border-[#2b1a3f] bg-gold px-1 font-bold whitespace-nowrap text-[#2b1a3f]"
-                    style={{ fontSize: cq(15) }}
-                  >
-                    {ordinal(run.place)}
-                  </span>
-                )}
-              </button>
-            );
-          });
-        })}
-
-        {lure && (
-          <div
-            className="absolute top-[3%] left-1/2 z-50 w-[min(92%,26rem)] -translate-x-1/2 animate-[pop_0.4s_ease-out] rounded-2xl border-4 border-[#2b1a3f] bg-[#fff7d6] p-3 text-center text-[#2b1a3f] shadow-[0_5px_0_#2b1a3f]"
-            role="dialog"
-            aria-label="Pied Piper's lure"
-          >
-            <p className="font-display text-lg leading-tight sm:text-xl">Lure a racer onto your space!</p>
-            <p className="text-xs sm:text-sm">Tap a glowing racer, or:</p>
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
-              {lure.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => send({ type: "decide", use: true, racerId: id })}
-                  className="flex items-center gap-1.5 rounded-xl border-2 border-[#2b1a3f] bg-[#ffd23f] px-3 py-1 text-sm font-bold"
-                >
-                  <RacerFace racer={l.racer(id)} className="h-7 w-7 rounded-md border-2 border-[#141414]" />
-                  {l.racer(id).name}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => send({ type: "decide", use: false })}
-                className="rounded-xl border-2 border-[#2b1a3f] bg-white px-3 py-1 text-sm font-bold"
-              >
-                No thanks
-              </button>
-            </div>
-          </div>
-        )}
-
-        {callout?.text && !lure && (
-          <div
-            key={callout.seq}
-            className="pointer-events-none absolute top-[4%] left-1/2 z-50 flex w-max max-w-[90%] items-center gap-[0.4em] -translate-x-1/2 animate-[callout_2.6s_ease-out_forwards] rounded-2xl border-4 border-[#2b1a3f] bg-[#fff7d6] px-4 py-2 text-center font-display text-[#2b1a3f] shadow-[0_5px_0_#2b1a3f]"
-            style={{ fontSize: cq(30) }}
-            role="status"
-          >
-            {callout.racerId && <RacerFace racer={l.racer(callout.racerId)} className="h-[1.7em] w-[1.7em] shrink-0 rounded-[0.35em] border-2 border-[#141414]" />}
-            {callout.text}
-          </div>
-        )}
+    <section ref={ref} aria-label={`${board.name}: ${board.length} spaces to the finish`} className="race-board flex items-center justify-center">
+      <div className="relative shrink-0 select-none" style={{ width, height }}>
+        <BoardArt board={board} layout={layout} className="absolute inset-0 h-full w-full" />
+        {/* Tokens are drawn in the racers' own order, so that a move is a transition and not a new element. */}
+        {unit > 0 &&
+          runners.map((run) => {
+            for (const [key, here] of spots) {
+              const i = here.indexOf(run);
+              if (i < 0) continue;
+              const [at, place] = key.split(":").map(Number);
+              const p = standAt(shapeAt(layout, at, place), i, here.length);
+              return token(run, p.x, p.y, p.scale);
+            }
+            return null;
+          })}
+        {unit > 0 && decider && ghostAt && token(decider, ghostAt.x, ghostAt.y, 0.9, true)}
       </div>
     </section>
   );

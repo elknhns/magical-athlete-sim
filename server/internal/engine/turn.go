@@ -1,60 +1,44 @@
 package engine
 
-// A turn, in order:
-//
-//  1. Turn start: a tripped racer skips its turn, and so does the Hare in
-//     sole 1st place. The Pied Piper may lure a racer (prompt).
-//  2. Roll: the Tortoise moves a fixed amount instead. Any roll of a 6 by
-//     someone else makes Baba Yaga hop. The Leprechaun may reroll and Sun
-//     Wukong may double (prompts).
-//  3. Main move: Medusa stops racers passing her. Dracula and Robin Hood
-//     get their bonuses from the racers they passed.
-//  4. Landing: the Headless Horseman trips, the Kraken drags.
-//  5. Cyclops stomps the racers on his space.
-//
-// Only the main move counts as passing. Moves caused by abilities never
-// trigger pass abilities, and each sets off landing triggers once, so a
-// chain of abilities always ends.
+import (
+	"slices"
 
-// DecisionKind says which ability is asking.
-type DecisionKind string
-
-const (
-	DecideLure   DecisionKind = "lure"   // Pied Piper: pull one of Targets, or not
-	DecideReroll DecisionKind = "reroll" // Leprechaun: reroll Roll, or keep it
-	DecideDouble DecisionKind = "double" // Sun Wukong: move double Roll, or not
+	"github.com/mythmarathon/content"
 )
 
-// Decision is an open ability prompt for the active player. Declining is
-// always allowed, and is what happens on a timeout.
-type Decision struct {
-	PlayerID string       `json:"playerId"`
-	RacerID  string       `json:"racerId"`
-	Kind     DecisionKind `json:"kind"`
-	Targets  []string     `json:"targets,omitempty"` // lure: racers in reach
-	Roll     int          `json:"roll,omitempty"`    // reroll, double: the roll so far
-}
+// A turn, in order:
+//
+//  1. Start (startTurn): a tripped racer loses its turn, and so may the
+//     Hare. Then what happens "at the start of my turn", and the powers
+//     that replace the roll.
+//  2. Roll (rollAndMove): the racer rolls and may change the roll. The
+//     others react to the final number. Then it moves.
+//  3. Move (finishMove): pass abilities, landing abilities, "after I move"
+//     abilities, and last the tile on the space where the racer rests.
+//
+// Only a racer's own move counts as passing. A move caused by an ability or
+// a tile sets off landing abilities, and an ability's move sets off a tile,
+// but a tile's move never sets off another tile, and each landing ability
+// works once per move, so a chain always ends. When several abilities
+// apply, their owners go in turn order from the active racer.
 
-const lureReach = 3
-
-// Roll takes the active player's turn: roll the die (or make the
-// Tortoise's fixed move) and resolve it, unless a roll prompt opens.
+// Roll takes the active player's turn, once no prompt is open.
 func (s *State) Roll(playerID string) ([]Event, error) {
 	a := s.Active()
 	if a == nil {
 		return nil, ErrWrongPhase
 	}
-	if a.PlayerID != playerID {
-		return nil, ErrNotYourTurn
-	}
 	if s.Race.Decision != nil {
 		return nil, ErrDecide
 	}
-	return s.roll(false), nil
+	if a.PlayerID != playerID {
+		return nil, ErrNotYourTurn
+	}
+	return s.play(s.newStep(StepRoll)), nil
 }
 
 // Decide answers the open prompt. use=false declines; target is the racer
-// to lure.
+// picked, for prompts that need one.
 func (s *State) Decide(playerID string, use bool, target string) ([]Event, error) {
 	d := s.Race.Decision
 	if s.Phase != PhaseRacing || d == nil {
@@ -63,296 +47,362 @@ func (s *State) Decide(playerID string, use bool, target string) ([]Event, error
 	if d.PlayerID != playerID {
 		return nil, ErrNotYourTurn
 	}
-	if use && d.Kind == DecideLure && indexOf(d.Targets, target) < 0 {
+	if !use || !d.Choose {
+		target = ""
+	} else if !slices.Contains(d.Targets, target) {
 		return nil, ErrBadTarget
 	}
-	return s.decide(use, target), nil
+	return s.answer(Answer{Use: use, Target: target}, false), nil
 }
 
-// AutoAct plays for the active player when their time runs out: decline
-// the open prompt, or roll and take the defaults for the whole turn.
+// AutoAct plays for whoever's time ran out: it declines the open prompt,
+// or rolls for the active player and declines what comes up on the way.
 func (s *State) AutoAct() ([]Event, error) {
 	if s.Phase != PhaseRacing {
 		return nil, ErrWrongPhase
 	}
 	if d := s.Race.Decision; d != nil {
 		ev := []Event{{Type: EvDeclined, PlayerID: d.PlayerID, RacerID: d.RacerID, Auto: true}}
-		return append(ev, s.decide(false, "")...), nil
+		return append(ev, s.answer(Answer{}, d.PlayerID == s.Active().PlayerID)...), nil
 	}
-	return s.roll(true), nil
+	p := s.newStep(StepRoll)
+	p.Auto = true
+	return s.play(p), nil
 }
 
-func (s *State) roll(auto bool) []Event {
-	a := s.Active()
-	if a.RacerID == "tortoise" {
-		steps := 3
-		if s.soleLast(a) {
-			steps = 5
-		}
-		ev := []Event{{Type: EvAbility, PlayerID: a.PlayerID, RacerID: a.RacerID, Value: steps, Auto: auto}}
-		return append(ev, s.mainMove(steps)...)
-	}
-
-	v := s.rollDie()
-	ev := []Event{{Type: EvRolled, PlayerID: a.PlayerID, RacerID: a.RacerID, Value: v, Auto: auto}}
-	ev = append(ev, s.onRolled(a, v)...)
-	if s.raceOver() {
-		return append(ev, s.endRace()...)
-	}
-
-	kind := DecisionKind("")
-	switch {
-	case a.RacerID == "leprechaun":
-		kind = DecideReroll
-	case a.RacerID == "wukong" && !a.UsedOnce:
-		kind = DecideDouble
-	}
-	if kind == "" || auto {
-		return append(ev, s.mainMove(s.steps(a, v))...)
-	}
-	s.Race.Roll = v
-	s.Race.Decision = &Decision{PlayerID: a.PlayerID, RacerID: a.RacerID, Kind: kind, Roll: v}
-	return ev
-}
-
-func (s *State) decide(use bool, target string) []Event {
-	d := *s.Race.Decision
-	s.Race.Decision = nil
-	a := s.Active()
-	roll := s.Race.Roll
-	s.Race.Roll = 0
-
-	switch d.Kind {
-	case DecideLure:
-		if !use {
-			return nil
-		}
-		t := s.runner(target)
-		ev := []Event{{Type: EvAbility, PlayerID: a.PlayerID, RacerID: a.RacerID, Target: t.RacerID}}
-		return append(ev, s.shift(t, a.Pos-t.Pos, a.RacerID)...)
-
-	case DecideReroll:
-		if !use {
-			return s.mainMove(s.steps(a, roll))
-		}
-		v := s.rollDie()
-		ev := []Event{
-			{Type: EvAbility, PlayerID: a.PlayerID, RacerID: a.RacerID, Value: roll},
-			{Type: EvRolled, PlayerID: a.PlayerID, RacerID: a.RacerID, Value: v},
-		}
-		ev = append(ev, s.onRolled(a, v)...)
-		if s.raceOver() {
-			return append(ev, s.endRace()...)
-		}
-		return append(ev, s.mainMove(s.steps(a, v))...)
-
-	default: // DecideDouble
-		if !use {
-			return s.mainMove(roll)
-		}
-		a.UsedOnce = true
-		ev := []Event{{Type: EvAbility, PlayerID: a.PlayerID, RacerID: a.RacerID, Value: roll * 2}}
-		return append(ev, s.mainMove(roll*2)...)
-	}
-}
-
-// steps is how far a roll moves the racer.
-func (s *State) steps(a *Runner, roll int) int {
-	if a.RacerID == "hare" {
-		return roll + 2
-	}
-	return roll
-}
-
-// onRolled: Baba Yaga hops 2 whenever someone else rolls a 6.
-func (s *State) onRolled(roller *Runner, v int) []Event {
-	if v != 6 {
-		return nil
-	}
-	b := s.racing("babayaga")
-	if b == nil || b == roller {
-		return nil
-	}
-	ev := []Event{{Type: EvAbility, PlayerID: b.PlayerID, RacerID: b.RacerID, Target: roller.RacerID}}
-	return append(ev, s.shift(b, 2, b.RacerID)...)
-}
-
-// mainMove moves the active racer on its own turn, resolves everything that
-// follows, and ends the turn.
-func (s *State) mainMove(steps int) []Event {
-	a := s.Active()
-	from := a.Pos
-	to := min(from+steps, s.Config.TrackLength)
-
-	var stoppedBy *Runner
-	if m := s.racing("medusa"); m != nil && m != a && from < m.Pos && m.Pos+1 < to {
-		to, stoppedBy = m.Pos+1, m
-	}
-	// The leader is whoever else is furthest ahead before the move.
-	var passed []*Runner
-	leaderPos := -1
-	for _, r := range s.others(a) {
-		if from < r.Pos && r.Pos < to {
-			passed = append(passed, r)
-		}
-		leaderPos = max(leaderPos, r.Pos)
-	}
-
-	ev := s.place(a, to)
-	if stoppedBy != nil {
-		ev = append(ev, Event{Type: EvAbility, PlayerID: stoppedBy.PlayerID, RacerID: stoppedBy.RacerID, Target: a.RacerID})
-	}
-
-	bonus := 0
-	switch a.RacerID {
-	case "dracula":
-		if len(passed) > 0 {
-			bonus = len(passed)
-			ev = append(ev, Event{Type: EvAbility, PlayerID: a.PlayerID, RacerID: a.RacerID, Value: bonus})
-		}
-	case "robin":
-		for _, r := range passed {
-			if r.Pos == leaderPos {
-				ev = append(ev, Event{Type: EvAbility, PlayerID: a.PlayerID, RacerID: a.RacerID, Target: r.RacerID})
-				ev = append(ev, s.shift(r, -1, a.RacerID)...)
-				bonus = 1
-				break
-			}
-		}
-	}
-	if bonus > 0 && a.Place == 0 && !s.raceOver() {
-		ev = append(ev, s.place(a, min(a.Pos+bonus, s.Config.TrackLength))...)
-	}
-	ev = append(ev, s.land(a)...)
-
-	if a.RacerID == "cyclops" && a.Place == 0 && !s.raceOver() {
-		var victims []*Runner
-		for _, r := range s.others(a) {
-			if r.Pos == a.Pos {
-				victims = append(victims, r)
-			}
-		}
-		if len(victims) > 0 {
-			ev = append(ev, Event{Type: EvAbility, PlayerID: a.PlayerID, RacerID: a.RacerID, Value: len(victims)})
-			for _, r := range victims {
-				ev = append(ev, s.shift(r, -2, a.RacerID)...)
-			}
-		}
-	}
-	return append(ev, s.endTurn()...)
-}
-
-// shift is a move caused by an ability (by): no passing, but it lands.
-func (s *State) shift(r *Runner, delta int, by string) []Event {
-	if r.Place != 0 || s.raceOver() {
-		return nil
-	}
-	to := max(0, min(r.Pos+delta, s.Config.TrackLength))
-	if to == r.Pos {
-		return nil
-	}
-	ev := s.place(r, to)
-	ev[0].Ability = by
-	return append(ev, s.land(r)...)
-}
-
-// place puts r on space to and records a finish.
-func (s *State) place(r *Runner, to int) []Event {
-	from := r.Pos
-	r.Pos = to
-	ev := []Event{{Type: EvMoved, PlayerID: r.PlayerID, RacerID: r.RacerID, From: from, To: to}}
-	if r.Pos >= s.Config.TrackLength && r.Place == 0 {
-		s.Race.Finished++
-		r.Place = s.Race.Finished
-		ev = append(ev, Event{Type: EvFinished, PlayerID: r.PlayerID, RacerID: r.RacerID, Place: r.Place, Points: s.pointsFor(r.Place)})
-	}
-	return ev
-}
-
-// land resolves landing triggers for x, owners in turn order from the
-// active racer.
-func (s *State) land(x *Runner) []Event {
-	if x.Place != 0 || s.raceOver() {
-		return nil
-	}
-	var ev []Event
-	n := len(s.Race.Runners)
-	for k := range n {
-		o := &s.Race.Runners[(s.Race.Active+k)%n]
-		if o == x || o.Place != 0 {
-			continue
-		}
-		switch o.RacerID {
-		case "horseman":
-			if x.Pos == o.Pos && !x.Tripped {
-				x.Tripped = true
-				ev = append(ev, Event{Type: EvTripped, PlayerID: x.PlayerID, RacerID: x.RacerID, Ability: o.RacerID})
-			}
-		case "kraken":
-			if x.Pos == o.Pos+1 {
-				ev = append(ev, Event{Type: EvAbility, PlayerID: o.PlayerID, RacerID: o.RacerID, Target: x.RacerID})
-				moved := s.place(x, o.Pos)
-				moved[0].Ability = o.RacerID
-				ev = append(ev, moved...)
-				// Landing on the Kraken's own space can't set it off again.
-				return append(ev, s.land(x)...)
-			}
-		}
-	}
-	return ev
-}
-
-func (s *State) endTurn() []Event {
-	if s.raceOver() {
-		return s.endRace()
-	}
-	s.advanceTurn()
-	return s.beginTurn()
-}
-
-// beginTurn skips turns that are lost, then opens the Pied Piper's prompt.
-func (s *State) beginTurn() []Event {
-	var ev []Event
+// startTurn opens the active racer's turn. Lost turns are skipped here.
+func (s *State) startTurn() {
 	for range 4 * len(s.Race.Runners) {
 		a := s.Active()
-		switch {
-		case a.Tripped:
-			a.Tripped = false
-			ev = append(ev, Event{Type: EvSkipped, PlayerID: a.PlayerID, RacerID: a.RacerID, Ability: "horseman"})
-		case a.RacerID == "hare" && s.soleFirst(a):
-			ev = append(ev, Event{Type: EvSkipped, PlayerID: a.PlayerID, RacerID: a.RacerID, Ability: "hare"})
-		default:
-			if a.RacerID == "piper" {
-				var targets []string
-				for _, r := range s.others(a) {
-					if r.Pos < a.Pos && r.Pos >= a.Pos-lureReach {
-						targets = append(targets, r.RacerID)
-					}
-				}
-				if len(targets) > 0 {
-					s.Race.Decision = &Decision{PlayerID: a.PlayerID, RacerID: a.RacerID, Kind: DecideLure, Targets: targets}
-				}
-			}
-			return ev
+		if a.RacerID == "cassandra" {
+			s.liftCurse()
 		}
-		s.advanceTurn()
+		if a.Tripped {
+			a.Tripped = false
+			s.emit(event(EvSkipped, a))
+		} else if s.has(a, "hare") && s.soleFirst(a) || s.has(a, "echo") && a.Echoed {
+			e := event(EvSkipped, a)
+			e.Ability = a.RacerID
+			s.emit(e)
+		} else {
+			break
+		}
+		s.passTurn()
 	}
-	return ev
+	a := s.Active()
+	s.Race.Bonus, s.Race.Double = s.startBonus(a)
+	s.startAbilities(a)
+	if s.raceOver() || s.replaceRoll(a) {
+		s.endTurn()
+	}
 }
 
-func (s *State) advanceTurn() {
+// endTurn ends the race, or starts the next racer's turn as a new step.
+func (s *State) endTurn() {
+	if s.raceOver() {
+		s.endRace()
+		return
+	}
+	s.passTurn()
+	s.step = s.newStep(StepStart)
+	s.startTurn()
+}
+
+func (s *State) passTurn() {
+	s.Active().Echoed = false // Echo's round ends with her own turn
 	n := len(s.Race.Runners)
 	for k := 1; k <= n; k++ {
 		i := (s.Race.Active + k) % n
-		if s.Race.Runners[i].Place == 0 {
+		if s.Race.Runners[i].racing() {
 			s.Race.Active = i
 			return
 		}
 	}
 }
 
+// rollAndMove is the active racer's own move, with this many dice.
+func (s *State) rollAndMove(dice int) {
+	a := s.Active()
+	a.Resting = false
+	if s.has(a, "tortoise") {
+		steps := 3 + s.Race.Bonus
+		s.emit(ability(a, nil, steps))
+		s.walk(a, steps)
+		return
+	}
+	if s.has(a, "echo") {
+		// With no new roll to repeat she has to roll after all, or she
+		// could be stuck in front of a pitfall for good. Nobody reacts.
+		steps := s.Race.LastRoll
+		if steps == 0 || s.Race.Repeated {
+			steps = s.rollFor(a, 1)
+		} else {
+			s.emit(ability(a, nil, steps))
+		}
+		s.Race.Repeated = true
+		s.walk(a, steps)
+		return
+	}
+
+	v := s.rollFor(a, dice)
+	if s.has(a, "leprechaun") && s.ask(prompt(a, DecideReroll, Decision{Roll: v})).Use {
+		s.emit(ability(a, nil, v))
+		v = s.rollFor(a, dice)
+	}
+	prev := s.Race.LastRoll
+	s.Race.LastRoll, s.Race.Repeated = v, false
+	s.othersReact(a, v)
+	if s.raceOver() {
+		return
+	}
+
+	asleep := s.owner("morpheus", a)
+	if v != 1 || asleep != nil && !s.canTrip(asleep, a) {
+		asleep = nil
+	}
+	if x := s.owner("sphinx", a); x != nil && prev == v && s.canStop(x, a) {
+		s.emit(ability(x, a, v))
+	} else if asleep != nil {
+		if !s.has(a, "atalanta") {
+			s.walk(a, 1)
+		}
+	} else {
+		s.moveByRoll(a, v, dice)
+	}
+	if asleep != nil {
+		s.trip(a, asleep)
+	}
+}
+
+// rollFor rolls for a's move. Sun Wukong adds another die after every 6.
+func (s *State) rollFor(a *Runner, dice int) int {
+	e := event(EvRolled, a)
+	e.Auto = s.step.Auto
+	for k := 0; k < dice || s.has(a, "wukong") && e.Dice[k-1] == 6; k++ {
+		v := s.rollDie()
+		e.Dice = append(e.Dice, v)
+		e.Value += v
+	}
+	s.emit(e)
+	return e.Value
+}
+
+// moveByRoll moves a for a roll of v that nothing interfered with.
+func (s *State) moveByRoll(a *Runner, v, dice int) {
+	steps := v
+	switch {
+	case s.has(a, "icarus") && dice == 2 && v >= 10:
+		s.emit(ability(a, nil, v))
+		s.shift(a, -4, a)
+		return
+	case s.has(a, "dracula") && v <= 2:
+		if near := s.nearestAhead(a); near != nil && s.ask(prompt(a, DecideBat, Decision{Roll: v, Targets: []string{near.RacerID}, To: near.Pos})).Use {
+			s.emit(ability(a, near, 0))
+			s.finishMove(a, near.Pos, how{by: a, leap: true}, false)
+			return
+		}
+	case s.has(a, "hare"):
+		steps += 2
+	case s.has(a, "achilles"):
+		steps++
+	case s.has(a, "atalanta"):
+		if v == 1 {
+			s.emit(ability(a, nil, 0))
+			return
+		}
+		steps++
+	case s.has(a, "phaethon"):
+		if a.Falling {
+			steps = max(1, steps-1)
+		} else {
+			steps += 2
+		}
+	case s.has(a, "kabayan"):
+		steps = min(steps, 3) + a.Tokens
+		a.Tokens = 0
+	}
+	if s.Race.Double {
+		steps *= 2
+	}
+	steps += s.Race.Bonus
+	if s.Race.Double || s.Race.Bonus > 0 {
+		s.emit(ability(a, nil, steps))
+	}
+	s.walk(a, steps)
+}
+
+// reach is where x gets to by walking this many spaces, and who slows it.
+func (s *State) reach(x *Runner, steps int) (to int, slowedBy *Runner) {
+	if naga := s.owner("naga", x); naga != nil && steps > 1 && !s.sheltered(x) && s.corners(x.Pos, x.Pos+steps) > 0 {
+		steps--
+		slowedBy = naga
+	}
+	return min(x.Pos+steps, s.Board().Length), slowedBy
+}
+
+// corners counts the corners a walk enters.
+func (s *State) corners(from, to int) (n int) {
+	for p := from + 1; p <= to; p++ {
+		if s.Board().IsCorner(p) {
+			n++
+		}
+	}
+	return n
+}
+
+// walk is x's own move along the track.
+func (s *State) walk(x *Runner, steps int) {
+	to, slowedBy := s.reach(x, steps)
+	if slowedBy != nil {
+		s.emit(ability(slowedBy, x, 0))
+	}
+	s.finishMove(x, to, how{}, true)
+}
+
+// finishMove makes x's own move to a space and everything that follows.
+func (s *State) finishMove(x *Runner, to int, h how, passes bool) {
+	from := x.Pos
+	leader := s.leader(x)
+	ahead := s.others(x)
+	leaderPos := -1
+	if leader != nil {
+		leaderPos = leader.Pos
+	}
+	woke, moved := s.place(x, to, h)
+	if !moved {
+		return
+	}
+	if s.has(x, "phaethon") && s.corners(from, x.Pos)%2 == 1 {
+		x.Falling = !x.Falling
+		e := event(EvFlipped, x)
+		if !x.Falling {
+			e.Value = 1
+		}
+		s.emit(e)
+	}
+	if passes {
+		var passed []*Runner
+		for _, r := range ahead {
+			if from < r.Pos && r.Pos < x.Pos && r != woke {
+				passed = append(passed, r)
+			}
+		}
+		s.pass(x, passed, leaderPos)
+	}
+	s.land(x)
+	s.afterMove(x)
+	s.tile(x, from)
+}
+
+// how says what caused a move.
+type how struct {
+	by   *Runner // an ability
+	tile content.TileKind
+	leap bool
+}
+
+// shift moves r because of by's ability: no passing, but it lands.
+func (s *State) shift(r *Runner, delta int, by *Runner) {
+	if delta < 0 && r != by && !s.canPushBack(by, r) {
+		return
+	}
+	from := r.Pos
+	if _, moved := s.place(r, r.Pos+delta, how{by: by}); moved {
+		s.land(r)
+		s.tile(r, from)
+	}
+}
+
+// place puts r on a space, or where Kumbakarna or Roro Jonggrang sends it
+// instead, and records a finish. It reports whether r moved, and whether
+// it woke Kumbakarna.
+func (s *State) place(r *Runner, to int, h how) (woke *Runner, moved bool) {
+	if !r.racing() || s.raceOver() {
+		return nil, false
+	}
+	finish := s.Board().Length
+	to = max(0, min(to, finish))
+	if k := s.owner("kumbakarna", r); k != nil && to > 0 && k.Pos == to && to != r.Pos && !s.shelteredAt(to, r) {
+		woke = k
+		to++
+	}
+	if to == finish && s.falseDawn(r) {
+		to = finish - 1
+	}
+	if to != r.Pos {
+		e := event(EvMoved, r)
+		e.From, e.To, e.Leap, e.Tile = r.Pos, to, h.leap, h.tile
+		if h.by != nil {
+			e.Ability = h.by.RacerID
+		}
+		r.Pos = to
+		moved = true
+		s.emit(e)
+	}
+	if r.Pos == finish {
+		s.Race.Finished++
+		r.Place = s.Race.Finished
+		e := event(EvFinished, r)
+		e.Place, e.Points = r.Place, s.pointsFor(r.Place)
+		s.emit(e)
+		if r.RacerID == "cassandra" {
+			s.liftCurse()
+		}
+	} else if woke != nil {
+		s.emit(ability(woke, r, 0))
+		s.trip(r, woke)
+	}
+	return woke, moved
+}
+
+// tile sets off the tile r rests on after a move that began on from.
+func (s *State) tile(r *Runner, from int) {
+	if !r.racing() || s.raceOver() {
+		return
+	}
+	space := s.Board().At(r.Pos)
+	if space == nil || space.Tile == nil {
+		return
+	}
+	t := *space.Tile
+	if t.Kind == content.TileLaurel && r.Pos == from {
+		return // it never left
+	}
+	e := event(EvTile, r)
+	e.Tile = t.Kind
+	switch t.Kind {
+	case content.TileLaurel:
+		r.Laurels++
+		e.Value = 1
+		s.emit(e)
+	case content.TileTrip:
+		s.emit(e)
+		if !r.Tripped {
+			r.Tripped = true
+			e := event(EvTripped, r)
+			e.Tile = t.Kind
+			s.emit(e)
+		}
+	default:
+		e.Value = t.N
+		if t.Kind == content.TilePitfall {
+			e.Value = -t.N
+		}
+		s.emit(e)
+		if _, moved := s.place(r, r.Pos+e.Value, how{tile: t.Kind}); moved {
+			s.land(r)
+		}
+	}
+}
+
+func (r *Runner) racing() bool { return r.Place == 0 && !r.Out }
+
+// raceOver: enough racers finished, or nobody is left on the track.
 func (s *State) raceOver() bool {
-	return s.Race.Finished >= s.Config.FinishersPerRace || s.Race.Finished == len(s.Race.Runners)
+	if s.Race.Finished >= s.Config.FinishersPerRace {
+		return true
+	}
+	return !slices.ContainsFunc(s.Race.Runners, func(r Runner) bool { return r.racing() })
 }
 
 func (s *State) pointsFor(place int) int {
@@ -362,20 +412,18 @@ func (s *State) pointsFor(place int) int {
 	return 0
 }
 
-// runner finds a racer in the current race.
-func (s *State) runner(racerID string) *Runner {
-	for i := range s.Race.Runners {
-		if s.Race.Runners[i].RacerID == racerID {
-			return &s.Race.Runners[i]
-		}
-	}
-	return nil
+// has reports whether x is this racer, still racing, with its ability working.
+func (s *State) has(x *Runner, racerID string) bool {
+	return x.RacerID == racerID && x.racing() && !x.Cursed
 }
 
-// racing is runner, but only while that racer hasn't finished.
-func (s *State) racing(racerID string) *Runner {
-	if r := s.runner(racerID); r != nil && r.Place == 0 {
-		return r
+// owner is the racer whose ability this is, if it is working and could
+// apply to x, which is any racer but itself.
+func (s *State) owner(racerID string, x *Runner) *Runner {
+	for i := range s.Race.Runners {
+		if r := &s.Race.Runners[i]; r != x && s.has(r, racerID) {
+			return r
+		}
 	}
 	return nil
 }
@@ -386,29 +434,100 @@ func (s *State) others(x *Runner) []*Runner {
 	n := len(s.Race.Runners)
 	for k := range n {
 		r := &s.Race.Runners[(s.Race.Active+k)%n]
-		if r != x && r.Place == 0 {
+		if r != x && r.racing() {
 			out = append(out, r)
 		}
 	}
 	return out
 }
 
-// soleFirst: strictly ahead of every other racer, finished ones included.
-func (s *State) soleFirst(x *Runner) bool {
-	for _, r := range s.Race.Runners {
-		if r.RacerID != x.RacerID && r.Pos >= x.Pos {
-			return false
+// within: the other racers that are lo to hi spaces ahead of x (behind it,
+// if negative).
+func (s *State) within(x *Runner, lo, hi int) []*Runner {
+	var out []*Runner
+	for _, r := range s.others(x) {
+		if d := r.Pos - x.Pos; lo <= d && d <= hi {
+			out = append(out, r)
 		}
 	}
-	return len(s.Race.Runners) > 1
+	return out
+}
+
+// leader is whoever else is furthest ahead on the track.
+func (s *State) leader(x *Runner) (best *Runner) {
+	for _, r := range s.others(x) {
+		if best == nil || r.Pos > best.Pos {
+			best = r
+		}
+	}
+	return best
+}
+
+func (s *State) nearestAhead(x *Runner) (best *Runner) {
+	for _, r := range s.others(x) {
+		if r.Pos > x.Pos && (best == nil || r.Pos < best.Pos) {
+			best = r
+		}
+	}
+	return best
+}
+
+// soleFirst: strictly ahead of every other racer, finished ones included.
+func (s *State) soleFirst(x *Runner) bool {
+	return s.alone(x, func(r Runner) bool { return r.Pos < x.Pos })
 }
 
 // soleLast: strictly behind every other racer, finished ones included.
 func (s *State) soleLast(x *Runner) bool {
+	return s.alone(x, func(r Runner) bool { return r.Pos > x.Pos })
+}
+
+func (s *State) alone(x *Runner, than func(Runner) bool) bool {
+	n := 0
 	for _, r := range s.Race.Runners {
-		if r.RacerID != x.RacerID && r.Pos <= x.Pos {
+		if r.RacerID == x.RacerID || r.Out {
+			continue
+		}
+		if !than(r) {
 			return false
 		}
+		n++
 	}
-	return len(s.Race.Runners) > 1
+	return n > 0
+}
+
+func event(t EventType, r *Runner) Event {
+	return Event{Type: t, PlayerID: r.PlayerID, RacerID: r.RacerID}
+}
+
+func ability(r, target *Runner, value int) Event {
+	e := event(EvAbility, r)
+	e.Value = value
+	if target != nil {
+		e.Target = target.RacerID
+	}
+	return e
+}
+
+func prompt(r *Runner, kind DecisionKind, d Decision) Decision {
+	d.PlayerID, d.RacerID, d.Kind = r.PlayerID, r.RacerID, kind
+	return d
+}
+
+func idsOf(rs []*Runner) []string {
+	var ids []string
+	for _, r := range rs {
+		ids = append(ids, r.RacerID)
+	}
+	return ids
+}
+
+// runner finds a racer in the current race.
+func (s *State) runner(racerID string) *Runner {
+	for i := range s.Race.Runners {
+		if s.Race.Runners[i].RacerID == racerID {
+			return &s.Race.Runners[i]
+		}
+	}
+	return nil
 }

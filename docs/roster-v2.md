@@ -1,6 +1,6 @@
-# Roster v2: proposal
+# Roster v2
 
-Status: **draft**. Racers 1–12 are implemented today, some of them with the old abilities listed in [PLAN.md §3](../PLAN.md#3-starting-roster-12-racers). This document lists the full roster as it would stand, old and new.
+Status: **implemented**. Names and ability texts are in [`content/racers.json`](../content/racers.json), behaviour in `server/internal/engine/abilities.go`.
 
 Two sets:
 
@@ -29,32 +29,32 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 
 | # | Racer | Ability | Trigger type | Status |
 |---|---|---|---|---|
-| 1 | **Medusa** | *Stone Gaze.* At the start of my turn, I may turn one racer within 2 spaces ahead of me to stone: it trips. | decision, turn start | changes v1 |
-| 2 | **Sun Wukong** | *Cloud Somersault.* Whenever I roll a 6, I roll again and add it to my move, for as long as I keep rolling 6s. | own roll | changes v1 |
-| 3 | **Count Dracula** | *Bat Form.* When I roll a 1 or 2, I may instead fly straight to the space of the nearest racer ahead of me. | decision, roll | changes v1 |
+| 1 | **Medusa** | *Stone Gaze.* At the start of my turn, I may turn one racer within 2 spaces ahead of me to stone: it trips. | decision, turn start | implemented |
+| 2 | **Sun Wukong** | *Cloud Somersault.* Whenever I roll a 6, I roll again and add it to my move, for as long as I keep rolling 6s. | own roll | implemented |
+| 3 | **Count Dracula** | *Bat Form.* When I roll a 1 or 2, I may instead fly straight to the space of the nearest racer ahead of me. | decision, roll | implemented |
 | 4 | **The Hare** | *Overconfident.* I move my roll +2, but I skip my turn if I'm alone in 1st place when it starts. | turn start | implemented |
-| 5 | **The Tortoise** | *Slow and Steady.* I never roll. I always move exactly 3, or 5 if I'm in last place when my turn starts. | roll replacement | implemented |
+| 5 | **The Tortoise** | *Slow and Steady.* I never roll. I always move exactly 3, or 5 if I'm alone in last place when my turn starts. | roll replacement | implemented |
 | 6 | **Cyclops** | *Stomp.* After I move, every other racer on my space is knocked back 2. | own landing | implemented |
 | 7 | **Robin Hood** | *Rob the Rich.* When I pass the race leader, it moves back 1 and I move forward 1. | own pass | implemented |
-| 8 | **Pied Piper** | *Parade.* I move my roll +1 for every racer within 3 spaces behind me when my turn starts. | turn start | changes v1 |
-| 9 | **Headless Horseman** | *Spooky.* Whenever another racer ends its move on my space, or I end my move on its space, it trips. | landing, mine and others' | changes v1 |
+| 8 | **Pied Piper** | *Parade.* I move my roll +1 for every racer within 3 spaces behind me when my turn starts. | turn start | implemented |
+| 9 | **Headless Horseman** | *Spooky.* Whenever another racer ends its move on my space, or I end my move on its space, it trips. | landing, mine and others' | implemented |
 | 10 | **Kraken** | *Tentacles.* When another racer ends its move exactly 1 space ahead of me, I drag it back onto my space. | others' landing | implemented |
 | 11 | **Leprechaun** | *Luck o' the Irish.* Once per turn, I may reroll, and I must keep the second roll. | decision, roll | implemented |
 | 12 | **Baba Yaga** | *Chicken-Leg Hut.* Whenever another racer rolls a 6, I move 2. | others' roll | implemented |
-| 13 | **Loki** | *Shapeshifter's Trick.* After I move, I may swap places with a racer on the space directly ahead of me. | decision, own landing | new |
-| 14 | **Echo** | *Repeat.* I never roll. Once per round, right after another racer rolls, I may move that number. If I haven't moved by my turn, I move the last roll. | decision, others' roll | new |
-| 15 | **Icarus** | *Too Close to the Sun.* I may roll 2 dice instead of 1. If they add up to 10 or more, I fall and move back 4 instead. | decision, roll | new |
-| 16 | **Cassandra** | *Curse of Disbelief.* At the start of my turn, I name another racer. Its ability does nothing until my next turn starts. | decision, turn start | new |
-| 17 | **Hermes** | *Winged Sandals.* Other racers' abilities can't stop me, trip me or move me back. | immunity | new |
-| 18 | **Pandora** | *The Box.* At the start of my turn, I may make another racer roll a die. On a 1 it trips; on a 6 I move 2. | decision, turn start | new |
-| 19 | **Achilles** | *Swift-Footed.* I move my roll +1. Whenever another racer ends its move on my space, I trip. | own move + others' landing | new |
-| 20 | **Atalanta** | *Golden Apples.* I move my roll +1. But if I roll a 1, a golden apple distracts me and I don't move. | own roll | new |
-| 21 | **Sphinx** | *Riddle.* Whenever another racer rolls the same number as the roll just before it, it doesn't move. | passive, others' roll | new |
-| 22 | **Morpheus** | *Sleep.* Whenever another racer rolls a 1, it moves 1, then trips. | passive, others' roll | new |
-| 23 | **Charon** | *Ferryman.* When I pass the racer alone in last place, it leaves the race and scores nothing. | own pass, elimination | new |
-| 24 | **Eris** | *Apple of Discord.* Once per race, at the start of my turn, I may flip the order of all other racers: first swaps with last, second with second-to-last, and so on. | decision, turn start, once per race | new |
-| 25 | **Phaethon** | *Sun Chariot.* Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip each time my move reaches a corner. | own move, board shape | new |
-| 26 | **Hanuman** | *Leap to Lanka.* Once per race, instead of rolling, I may leap straight to the race leader's space. | decision, roll replacement, once per race | new |
+| 13 | **Loki** | *Shapeshifter's Trick.* After I move, I may swap places with a racer on the space directly ahead of me. | decision, own landing | implemented |
+| 14 | **Echo** | *Repeat.* I never roll. Once per round, right after another racer rolls, I may move that number. If I haven't moved by my turn, I move the last roll. | decision, others' roll | implemented |
+| 15 | **Icarus** | *Too Close to the Sun.* I may roll 2 dice instead of 1. If they add up to 10 or more, I fall and move back 4 instead. | decision, roll | implemented |
+| 16 | **Cassandra** | *Curse of Disbelief.* At the start of my turn, I name another racer. Its ability does nothing until my next turn starts. | decision, turn start | implemented |
+| 17 | **Hermes** | *Winged Sandals.* Other racers' abilities can't stop me, trip me or move me back. | immunity | implemented |
+| 18 | **Pandora** | *The Box.* At the start of my turn, I may make another racer roll a die. On a 1 it trips; on a 6 I move 2. | decision, turn start | implemented |
+| 19 | **Achilles** | *Swift-Footed.* I move my roll +1. Whenever another racer ends its move on my space, I trip. | own move + others' landing | implemented |
+| 20 | **Atalanta** | *Golden Apples.* I move my roll +1. But if I roll a 1, a golden apple distracts me and I don't move. | own roll | implemented |
+| 21 | **Sphinx** | *Riddle.* Whenever another racer rolls the same number as the roll just before it, it doesn't move. | passive, others' roll | implemented |
+| 22 | **Morpheus** | *Sleep.* Whenever another racer rolls a 1, it moves 1, then trips. | passive, others' roll | implemented |
+| 23 | **Charon** | *Ferryman.* When I pass the racer alone in last place, it leaves the race and scores nothing. | own pass, elimination | implemented |
+| 24 | **Eris** | *Apple of Discord.* Once per race, at the start of my turn, I may flip the order of all other racers: first swaps with last, second with second-to-last, and so on. | decision, turn start, once per race | implemented |
+| 25 | **Phaethon** | *Sun Chariot.* Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip each time my move reaches a corner. | own move, board shape | implemented |
+| 26 | **Hanuman** | *Leap to Lanka.* Once per race, instead of rolling, I may leap straight to the race leader's space. | decision, roll replacement, once per race | implemented |
 
 ## Nusantara pack (27–38)
 
@@ -62,7 +62,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 |---|---|---|---|
 | 27 | **Kancil** | *Cerdik.* Instead of rolling, I may jump to the space of any racer up to 4 spaces ahead of me. This doesn't count as passing. | decision, roll replacement |
 | 28 | **Nyi Roro Kidul** | *Ombak Selatan.* At the start of my turn, every racer behind me moves back 1. | turn start, global |
-| 29 | **Gatotkaca** | *Otot Kawat Tulang Besi.* Other racers can't move me back. I move my roll +1 if I'm in last place when my turn starts. | immunity + turn start |
+| 29 | **Gatotkaca** | *Otot Kawat Tulang Besi.* Other racers can't move me back. I move my roll +1 if I'm alone in last place when my turn starts. | immunity + turn start |
 | 30 | **Buto Ijo** | *Lapar.* I move +1 for every racer within 3 spaces ahead of me when my turn starts. | turn start |
 | 31 | **Garuda** | *Langit Terbuka.* I move double my roll if no other racer is within 2 spaces of me when my turn starts. | turn start |
 | 32 | **Barong** | *Penjaga.* Racers on my space, me included, can't be affected by other racers' abilities. | aura |
@@ -70,7 +70,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 34 | **Kumbakarna** | *Raksasa Tidur.* No other racer can end its move on my space. A racer that would is placed on the space just ahead of me, and trips for waking me. | others' landing, space exclusion |
 | 35 | **Kuntilanak** | *Tawa Seram.* A racer that passes me and ends its move within 2 spaces ahead of me trips. | others' pass |
 | 36 | **Roro Jonggrang** | *Fajar Palsu.* Once per race, when another racer would cross the finish line, I may stop it on the last space before the finish. | decision, others' finish, once per race |
-| 37 | **Arjuna** | *Hujan Panah.* Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I don't move this turn. | decision, roll replacement |
+| 37 | **Arjuna** | *Hujan Panah.* Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I don't move this turn. Not two turns in a row. | decision, roll replacement |
 | 38 | **Naga Basuki** | *Melingkar.* Any other racer whose own move goes through or onto a corner moves 1 less (at least 1). | passive, others' move, board shape |
 
 Dropped from the first draft: **Minotaur, Phoenix, Timun Mas, Leak.** Their effects needed tiles or markers on the board, and didn't fit the game.
@@ -133,10 +133,10 @@ What each racer needs on the table in a physical edition. Racers not listed need
 | Stopping a finish | Roro Jonggrang | An `OnWouldFinish` hook that runs before a racer is marked finished and can change where it ends up. |
 | Moving many racers at once | Eris | One ability move that places several racers in a single step, shown to clients as one event. |
 | Removing a racer from the race | Charon | An `Eliminated` racer status, a new end-of-race rule, and an event the clients can animate. |
-| Board zones in the rules | Phaethon, Naga Basuki | The server reads each space's zone from the board file. Boards become shared data; see [boards.md §6](boards.md#6-what-has-to-change). |
+| Board zones in the rules | Phaethon, Naga Basuki | The server reads each space's zone from the board file. Boards become shared data; see [boards.md §6](boards.md#6-what-had-to-change). |
 | Turning expansions on and off | Nusantara pack | Racers carry a `Pack` field. The room settings pick which packs go into the draft pool. |
 
-## Rulings to settle
+## Rulings
 
 - **What "roll" means.** For Echo, Sphinx, Morpheus and Baba Yaga, a roll is the final number a racer rolls for its move: after Leprechaun's reroll, and including Sun Wukong's extra dice, but before modifiers like the Hare's +2. Pandora's forced roll counts only for Baba Yaga.
 - **Echo's round.** It runs from the start of the turn after Echo's to the end of Echo's own turn.
@@ -156,3 +156,15 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Atalanta vs. Morpheus.** When Atalanta rolls a 1, she doesn't move and still trips from Morpheus.
 - **The Horseman's scare.** Any move counts, including moves caused by abilities or tiles. Every other racer on the shared space trips. It doesn't work on the start space or the finish spots. If he lands on Achilles, both rules trip Achilles, once.
 - **Tiles and immunity.** Tiles belong to the board, so Hermes, Gatotkaca and Barong's aura don't protect against them.
+- **What a total roll is.** Sun Wukong's extra dice and Icarus's two dice count together as one roll. Baba Yaga reacts only when that total is 6.
+- **Morpheus.** The racer moves exactly 1, so Dracula can't fly on a 1 while Morpheus is racing.
+- **The start space.** Landing abilities do nothing there, except that the Kraken can still drag a racer back onto it.
+- **The Kraken drags a racer once per move**, so two abilities can't pull the same racer to and fro.
+- **Eris's flip** sets off no tiles.
+- **Hermes** can't be ferried by Charon or stopped by the Sphinx.
+- **Leaps, flights and swaps** aren't the racer walking, so Naga Basuki doesn't slow them.
+- **Echo.** Her repeat is a move of her own. She can't repeat while she is tripped. If nobody has rolled since she last moved, she rolls on her own turn, and nobody reacts to it.
+- **A ferried racer loses the laurels** it picked up in that race.
+- **Cassandra's curse** also ends when she finishes or leaves the race.
+- **Arjuna** can't shoot two turns in a row. Without that, a race could stand still for ever.
+- **The Tortoise and Gatotkaca** need to be *alone* in last place for their bonus.

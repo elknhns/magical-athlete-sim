@@ -23,6 +23,11 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
+      - name: Content tests
+        working-directory: content
+        run: |
+          go vet ./...
+          go test ./...
       - name: Server tests
         working-directory: server
         run: |
@@ -41,6 +46,8 @@ jobs:
         working-directory: web
         run: |
           pnpm install --frozen-lockfile
+          pnpm gen
+          git diff --exit-code src/lib/gen || { echo "::error::Run pnpm gen in web/ and commit src/lib/gen."; exit 1; }
           pnpm typecheck
           pnpm lint
           pnpm build

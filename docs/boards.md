@@ -1,6 +1,6 @@
-# Boards: proposal
+# Boards
 
-Status: **draft**, not implemented. Today the game has one board: a 30-space U with curved bends and no tiles, drawn from hard-coded geometry in `web/src/lib/board.ts`. This document plans for many boards, with different shapes and with tiles that do things.
+Status: **implemented**, except the print edition. The boards are in [`content/boards`](../content/boards), and `content/content.go` checks the rules below.
 
 Companion to [roster-v2.md](roster-v2.md), whose board-shape racers (Phaethon, Naga Basuki) must work on every board here.
 
@@ -35,7 +35,7 @@ Rules for every board:
 |---|---|
 | **Laurel** | A racer that moves onto a laurel scores +1 point for its player. Staying on it, for example by moving 0, doesn't score again. |
 | **Tailwind +n** | A racer that ends a move here moves forward n (1–3). |
-| **Pitfall −n** | A racer that ends a move here moves back n (1–3). |
+| **Pitfall −n** | A racer that ends a move here moves back n (1 or 2). Never 3: the Tortoise always moves 3, so he could fall back to the same space for ever. |
 | **Trip** | A racer that ends a move here trips. |
 
 How tiles resolve:
@@ -82,9 +82,9 @@ A tile's art fills its whole space and is cropped by the space's edges. The blac
 | Board | Shape | Length | Corners | Tiles | Character |
 |---|---|---|---|---|---|
 | **Meadow Run** | U | 30 | 2 | none | The current board. Plain, for learning the racers. |
-| **Serpent Path** | S, three legs | 33 | 4 | Tailwind +2 on 5 and +3 on 30, pitfall −2 on 15, laurel on 20, trip on the corner at 25 | More corners, so corner racers shine. |
-| **Crossroads** | Path that crosses over itself once | 32 | 3 | Pitfalls near the crossing, 1 laurel | Tight racing around the crossing, where the pitfalls are. |
-| **Sungai** (Nusantara) | River that zigzags | 36 | 6 | Rapids (tailwind), whirlpools (pitfall), trip tiles, 3 laurels | Busy and swingy. The home board for the Nusantara pack. |
+| **Serpent Path** | S, three legs | 34 | 4 | Tailwind +2 on 5 and +3 on 30, pitfall −2 on 15, laurel on 20, trip on the corner at 25 | More corners, so corner racers shine. |
+| **Crossroads** | Path that crosses over itself once | 32 | 3 | Pitfall −2 on 5, 25 and 30, laurel on 20. Spaces 3 and 27 share the crossing | Tight racing around the crossing, where the pitfalls are. |
+| **Sungai** (Nusantara) | River that zigzags | 36 | 6 | Tailwind +2 on 5 and +3 on 25, pitfall −2 on 30, trip on 15, laurels on 10, 20 and 35 | Busy and swingy. The home board for the Nusantara pack. |
 
 In a physical edition, two boards share one double-sided printed board.
 
@@ -98,7 +98,7 @@ A room setting the host picks in the lobby:
 
 The board for the next race is shown before the secret pick, so players can choose racers that suit it.
 
-## 6. What has to change
+## 6. What had to change
 
 | Area | Change |
 |---|---|

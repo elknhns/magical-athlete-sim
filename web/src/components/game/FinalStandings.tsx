@@ -1,92 +1,75 @@
+import { boardById } from "@/lib/content";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import { ordinal, type Lookup } from "@/lib/names";
+import { seatColor } from "@/lib/seats";
 import { Button, Card } from "../ui";
-import { RacerFace } from "./RacerFace";
+import { Portrait } from "./Portrait";
+import { Standings } from "./Standings";
 
-export function FinalStandings({
-  room,
-  l,
-  isHost,
-  send,
-}: {
-  room: RoomView;
-  l: Lookup;
-  isHost: boolean;
-  send: (m: ClientMessage) => void;
-}) {
+export function FinalStandings({ room, l, send, onCard }: { room: RoomView; l: Lookup; send: (m: ClientMessage) => void; onCard: (racerId: string) => void }) {
   const match = room.match!;
-  const winners = new Set(match.winners ?? []);
-  const standings = [...match.players].sort((a, b) => b.score - a.score || b.firsts - a.firsts);
-  const youWon = winners.has(room.youId);
-
-  // Rank shares a number on a full tie (same score and same race wins).
-  const ranked = standings.map((p) => ({
-    ...p,
-    rank: 1 + standings.findIndex((q) => q.score === p.score && q.firsts === p.firsts),
-  }));
+  const winners = match.winners ?? [];
+  const youWon = winners.includes(room.youId);
+  const shared = winners.length > 1;
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="flex flex-col items-center gap-2 text-center">
-        <p className="text-5xl">👑</p>
-        <h2 className="font-display text-3xl text-gold">
-          {youWon
-            ? winners.size > 1
-              ? "You share the crown!"
-              : "You win!"
-            : `${[...winners].map(l.player).join(" & ")} ${winners.size > 1 ? "share the win" : "wins"}!`}
-        </h2>
+    <>
+      <header className="flex flex-col items-center gap-2 pt-2 text-center">
+        <svg aria-hidden width="84" height="55" viewBox="0 0 40 26">
+          <path d="M3 23L6 5L14 14L20 2L26 14L34 5L37 23Z" fill="#ffd23f" stroke="#141414" strokeWidth="2.4" strokeLinejoin="round" />
+        </svg>
+        <h1 className="sign-text font-title text-4xl leading-tight">
+          {youWon ? (shared ? "You share the crown!" : "You win!") : `${winners.map(l.shortPlayer).join(" & ")} ${shared ? "share the win" : "wins"}!`}
+        </h1>
+        <ul className="flex gap-2" aria-label="The winner's racers">
+          {match.players
+            .filter((p) => winners.includes(p.id))
+            .flatMap((p) => p.racers.map((id) => ({ id, seat: seatColor(match, p.id).color })))
+            .map(({ id, seat }) => (
+              <li key={id}>
+                <button type="button" onClick={() => onCard(id)} aria-label={l.racer(id).name} className="cursor-pointer">
+                  <Portrait racer={l.racer(id)} seat={seat} className={shared ? "size-9" : "size-16"} />
+                </button>
+              </li>
+            ))}
+        </ul>
+      </header>
+
+      <Card className="px-2.5!">
+        <Standings room={room} l={l} caption="Final standings" />
+        <p className="px-1.5 pt-2 text-xs font-bold text-muted">Ties are broken by most races won.</p>
       </Card>
 
-      <Card className="flex flex-col gap-2 p-4">
-        <h3 className="font-display text-xl">Final standings</h3>
-        <ol className="flex flex-col gap-1.5">
-          {ranked.map((p) => (
-            <li
-              key={p.id}
-              className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${
-                winners.has(p.id) ? "border-gold bg-gold/10" : "border-line"
-              }`}
-            >
-              <span className="w-9 font-display text-lg">{ordinal(p.rank)}</span>
-              <span className="flex-1 font-semibold">{l.player(p.id)}</span>
-              <span className="text-xs text-muted">
-                {p.firsts} {p.firsts === 1 ? "win" : "wins"}
-              </span>
-              <span className="w-8 text-right font-display text-xl text-gold">{p.score}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="text-xs text-muted">Ties are broken by most races won.</p>
-      </Card>
-
-      <Card className="flex flex-col gap-2 p-4">
-        <h3 className="font-display text-xl">Race by race</h3>
-        <ul className="flex flex-col gap-1 text-sm">
+      <Card>
+        <h2 className="mb-2 font-title text-lg">Race by race</h2>
+        <ol className="flex flex-col gap-2 text-[13px] font-extrabold">
           {match.results.map((res) => (
             <li key={res.number} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-semibold">Race {res.number}:</span>
+              <span className="w-26">
+                {res.number}. {boardById(res.board).name}
+              </span>
               {res.placings
                 .filter((p) => p.place > 0)
                 .map((p) => (
-                  <span key={p.racerId} className="flex items-center gap-1" title={l.racer(p.racerId).name}>
+                  <span key={p.racerId} className="flex items-center gap-1.5">
                     {ordinal(p.place)}
-                    <RacerFace racer={l.racer(p.racerId)} className="h-6 w-6 rounded-md border-[1.5px] border-[#141414]" />
-                    <span className="sr-only">{l.racer(p.racerId).name}</span> {l.player(p.playerId)}
+                    <Portrait racer={l.racer(p.racerId)} className="size-8" />
+                    <span className="sr-only">{l.racer(p.racerId).name},</span>
+                    {l.shortPlayer(p.playerId)}
                   </span>
                 ))}
             </li>
           ))}
-        </ul>
+        </ol>
       </Card>
 
-      {isHost ? (
-        <Button onClick={() => send({ type: "backToLobby" })} className="py-3 text-lg">
-          Back to lobby for a rematch
+      {room.youId === room.hostId ? (
+        <Button onClick={() => send({ type: "backToLobby" })} className="min-h-14 text-lg">
+          Back to the lobby for a rematch
         </Button>
       ) : (
-        <p className="text-center text-muted">The host can start a rematch.</p>
+        <Card className="text-center font-bold">The host can start a rematch.</Card>
       )}
-    </div>
+    </>
   );
 }

@@ -60,6 +60,19 @@ func TestDraftPickAndRollOverWebSocket(t *testing.T) {
 		}
 	}
 
+	// Some racers are asked about their ability before they roll. Saying no
+	// may be the roll itself, or change nothing but the question.
+	isState := func(m protocol.ServerMessage) bool { return m.Type == protocol.MsgState }
+	for m := views[host.PlayerID].Room.Match; m.Decision != nil; m = views[host.PlayerID].Room.Match {
+		wsjson.Write(ctx, conns[m.Decision.PlayerID], protocol.ClientMessage{Type: protocol.MsgDecide})
+		for id, c := range conns {
+			views[id] = readUntil(t, c, isState)
+		}
+		if len(views[host.PlayerID].Events) > 0 {
+			return
+		}
+	}
+
 	active := views[host.PlayerID].Room.Match.ActivePlayerID
 	for _, m := range send(active, protocol.ClientMessage{Type: protocol.MsgRoll}) {
 		// A roll, or the Tortoise's fixed move.

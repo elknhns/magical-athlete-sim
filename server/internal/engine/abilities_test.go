@@ -3,8 +3,14 @@ package engine
 import (
 	"encoding/json"
 	"math/rand/v2"
+	"os"
 	"reflect"
+	"slices"
+	"strconv"
+	"strings"
 	"testing"
+
+	"github.com/mythmarathon/content"
 )
 
 type at struct {
@@ -12,20 +18,28 @@ type at struct {
 	pos   int
 }
 
-// race sets up the last race of a match: player A runs the first racer, B
-// the second, and so on, in that turn order and at those spaces. Rolls come
-// from dice before the RNG.
+// race sets up the last race of a match on Meadow Run (no tiles; corners on
+// 6 and 24): player A runs the first racer, B the second, and so on, in that
+// turn order and at those spaces. Rolls come from dice before the RNG.
 func race(t *testing.T, dice []int, runners ...at) *State {
 	t.Helper()
-	s := &State{Config: DefaultConfig(), Phase: PhaseRacing, TotalRaces: 1, Picks: []Pick{}, Results: []RaceResult{}, dice: dice}
+	return raceOn(t, "meadow-run", dice, nil, runners...)
+}
+
+func raceOn(t *testing.T, board string, dice []int, before func(*State), runners ...at) *State {
+	t.Helper()
+	s := &State{Config: DefaultConfig(), Settings: DefaultSettings(), Phase: PhaseRacing, TotalRaces: 1, Picks: []Pick{}, Results: []RaceResult{}, dice: dice}
 	s.RNG, _ = rand.NewPCG(1, 2).MarshalBinary()
-	s.Race.Number = 1
+	s.Race.Number, s.Race.Board = 1, board
 	for i, r := range runners {
 		id := string(rune('A' + i))
 		s.Players = append(s.Players, Player{ID: id, Racers: []string{r.racer}, Used: []string{r.racer}})
 		s.Race.Runners = append(s.Race.Runners, Runner{RacerID: r.racer, PlayerID: id, Pos: r.pos})
 	}
-	s.beginTurn()
+	if before != nil {
+		before(s)
+	}
+	s.play(s.newStep(StepStart))
 	return s
 }
 
@@ -40,13 +54,25 @@ func roll(t *testing.T, s *State) []Event {
 	return ev
 }
 
-func decide(t *testing.T, s *State, use bool, target string) []Event {
+// decide answers the open prompt, which must be of this kind.
+func decide(t *testing.T, s *State, kind DecisionKind, use bool, target string) []Event {
 	t.Helper()
-	ev, err := s.Decide(s.Active().PlayerID, use, target)
+	d := s.Race.Decision
+	if d == nil || d.Kind != kind {
+		t.Fatalf("want a %s prompt, got %+v", kind, d)
+	}
+	ev, err := s.Decide(d.PlayerID, use, target)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return ev
+}
+
+func noPrompt(t *testing.T, s *State) {
+	t.Helper()
+	if s.Race.Decision != nil {
+		t.Fatalf("unexpected prompt %+v", s.Race.Decision)
+	}
 }
 
 func wantPos(t *testing.T, s *State, want map[string]int) {
@@ -58,64 +84,88 @@ func wantPos(t *testing.T, s *State, want map[string]int) {
 	}
 }
 
-func fired(ev []Event, racer string) bool {
-	for _, e := range ev {
-		if e.Type == EvAbility && e.RacerID == racer {
-			return true
+func wantTripped(t *testing.T, s *State, want bool, racers ...string) {
+	t.Helper()
+	for _, r := range racers {
+		if s.runner(r).Tripped != want {
+			t.Errorf("%s tripped: %v, want %v", r, !want, want)
 		}
 	}
-	return false
 }
 
-func activeRacer(s *State) string { return s.Active().RacerID }
-
-// ---- One racer at a time ----
-
-func TestMedusaStopsPassers(t *testing.T) {
-	s := race(t, []int{6}, at{"babayaga", 0}, at{"medusa", 3})
-	ev := roll(t, s)
-	wantPos(t, s, map[string]int{"babayaga": 4})
-	if !fired(ev, "medusa") {
-		t.Fatal("Medusa should report stopping Baba Yaga")
+func count(ev []Event, typ EventType, racer string) (n int) {
+	for _, e := range ev {
+		if e.Type == typ && e.RacerID == racer {
+			n++
+		}
 	}
-
-	s = race(t, []int{3}, at{"babayaga", 0}, at{"medusa", 3})
-	if ev := roll(t, s); fired(ev, "medusa") || pos(s, "babayaga") != 3 {
-		t.Fatal("landing on Medusa isn't passing her")
-	}
+	return n
 }
 
-func TestMedusaIgnoresAbilityMoves(t *testing.T) {
-	s := race(t, nil, at{"piper", 3}, at{"medusa", 1}, at{"babayaga", 0})
-	decide(t, s, true, "babayaga")
-	wantPos(t, s, map[string]int{"babayaga": 3})
-}
+func fired(ev []Event, racer string) bool   { return count(ev, EvAbility, racer) > 0 }
+func blocked(ev []Event, racer string) bool { return count(ev, EvBlocked, racer) > 0 }
+func activeRacer(s *State) string           { return s.Active().RacerID }
 
-func TestWukongDoublesOncePerRace(t *testing.T) {
-	s := race(t, []int{4, 1, 5}, at{"wukong", 0}, at{"babayaga", 20})
-	roll(t, s)
-	if d := s.Race.Decision; d == nil || d.Kind != DecideDouble || d.Roll != 4 {
-		t.Fatalf("want a double prompt, got %+v", d)
+// Plain racers for company: a roll of 2 to 5 is just that for Sun Wukong,
+// and for Robin Hood too unless he passes the leader.
+const (
+	plain  = "wukong"
+	plain2 = "robin"
+)
+
+// ---- Base set, one racer at a time ----
+
+func TestMedusa(t *testing.T) {
+	s := race(t, []int{3}, at{"medusa", 5}, at{plain, 7}, at{plain2, 8}, at{"hare", 5})
+	if d := s.Race.Decision; d == nil || !reflect.DeepEqual(d.Targets, []string{plain}) || !d.Choose {
+		t.Fatalf("only the racer 1-2 ahead is in range: %+v", d)
 	}
 	if _, err := s.Roll("A"); err != ErrDecide {
 		t.Fatalf("rolling past a prompt: %v", err)
 	}
-	decide(t, s, true, "")
-	wantPos(t, s, map[string]int{"wukong": 8})
-	roll(t, s) // Baba Yaga
-	roll(t, s)
-	if s.Race.Decision != nil {
-		t.Fatal("the somersault is once per race")
+	if _, err := s.Decide("A", true, plain2); err != ErrBadTarget {
+		t.Fatalf("out of range: %v", err)
 	}
-	wantPos(t, s, map[string]int{"wukong": 13})
+	if _, err := s.Decide("B", false, ""); err != ErrNotYourTurn {
+		t.Fatalf("someone else's prompt: %v", err)
+	}
+	decide(t, s, DecideStone, true, plain)
+	wantTripped(t, s, true, plain)
+	noPrompt(t, s)
+	ev := roll(t, s)
+	wantPos(t, s, map[string]int{"medusa": 8})
+	if count(ev, EvSkipped, plain) != 1 || activeRacer(s) != plain2 {
+		t.Fatalf("the stoned racer loses its turn: %+v", ev)
+	}
 }
 
-func TestDraculaGainsPerRacerPassed(t *testing.T) {
-	s := race(t, []int{5}, at{"dracula", 0}, at{"cyclops", 2}, at{"piper", 3}, at{"kraken", 5})
+func TestWukongKeepsRollingSixes(t *testing.T) {
+	s := race(t, []int{6, 6, 2}, at{"wukong", 0}, at{plain, 20})
+	ev := roll(t, s)
+	wantPos(t, s, map[string]int{"wukong": 14})
+	if e := ev[0]; e.Value != 14 || !reflect.DeepEqual(e.Dice, []int{6, 6, 2}) {
+		t.Fatalf("one roll with three dice: %+v", e)
+	}
+}
+
+func TestDracula(t *testing.T) {
+	s := race(t, []int{2, 3, 3, 2}, at{"dracula", 0}, at{plain, 9}, at{plain2, 14})
 	roll(t, s)
-	// Passed Cyclops and the Piper, not the Kraken he landed on. Moving
-	// 2 more takes him past the Kraken, but bonus moves don't pass.
-	wantPos(t, s, map[string]int{"dracula": 7})
+	if d := s.Race.Decision; d == nil || d.To != 9 || d.Roll != 2 {
+		t.Fatalf("he may fly to the nearest racer: %+v", d)
+	}
+	decide(t, s, DecideBat, true, "")
+	wantPos(t, s, map[string]int{"dracula": 9})
+
+	s = race(t, []int{3}, at{"dracula", 0}, at{plain, 9})
+	roll(t, s)
+	noPrompt(t, s)
+	wantPos(t, s, map[string]int{"dracula": 3})
+
+	s = race(t, []int{1}, at{"dracula", 9}, at{plain, 9})
+	roll(t, s)
+	noPrompt(t, s) // nobody ahead
+	wantPos(t, s, map[string]int{"dracula": 10})
 }
 
 func TestHareMovesExtraButSkipsWhenAloneInFront(t *testing.T) {
@@ -124,115 +174,101 @@ func TestHareMovesExtraButSkipsWhenAloneInFront(t *testing.T) {
 	wantPos(t, s, map[string]int{"hare": 5}) // tied for 1st: not alone
 	roll(t, s)
 	if activeRacer(s) != "hare" {
-		t.Fatal("a tie for 1st shouldn't skip the Hare")
+		t.Fatal("6 against 5: the Hare isn't in front")
 	}
 	roll(t, s) // 5 → 9
 	ev := roll(t, s)
 	last := ev[len(ev)-1]
-	if last.Type != EvSkipped || last.RacerID != "hare" || activeRacer(s) != "babayaga" {
+	if last.Type != EvSkipped || last.RacerID != "hare" || last.Ability != "hare" || activeRacer(s) != "babayaga" {
 		t.Fatalf("the Hare alone in 1st should skip: %+v", ev)
 	}
 }
 
 func TestTortoiseNeverRolls(t *testing.T) {
-	s := race(t, nil, at{"tortoise", 0}, at{"babayaga", 0})
-	ev := roll(t, s)
-	if ev[0].Type != EvAbility || ev[0].Value != 3 {
+	s := race(t, nil, at{"tortoise", 0}, at{plain, 0})
+	if ev := roll(t, s); ev[0].Type != EvAbility || ev[0].Value != 3 {
 		t.Fatalf("tied for last: moves 3, got %+v", ev)
 	}
-	s = race(t, nil, at{"tortoise", 2}, at{"babayaga", 5})
+	s = race(t, nil, at{"tortoise", 2}, at{plain, 5})
 	roll(t, s)
 	wantPos(t, s, map[string]int{"tortoise": 7})
-	if s.RNG == nil || len(s.dice) != 0 {
-		t.Fatal("unexpected state")
-	}
 }
 
 func TestCyclopsStompsHisSpace(t *testing.T) {
-	s := race(t, []int{4}, at{"cyclops", 0}, at{"piper", 4}, at{"babayaga", 4}, at{"medusa", 9})
+	s := race(t, []int{4}, at{"cyclops", 0}, at{"piper", 4}, at{plain, 4}, at{"medusa", 9})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"cyclops": 4, "piper": 2, "babayaga": 2, "medusa": 9})
-
-	s = race(t, []int{1}, at{"cyclops", 0}, at{"piper", 1})
+	wantPos(t, s, map[string]int{"cyclops": 4, "piper": 2, plain: 2, "medusa": 9})
+	s = race(t, []int{1}, at{"cyclops", 0}, at{plain, 1})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"piper": 0})
+	wantPos(t, s, map[string]int{plain: 0})
 }
 
 func TestRobinRobsTheLeader(t *testing.T) {
-	s := race(t, []int{5}, at{"robin", 0}, at{"piper", 2}, at{"babayaga", 4})
+	s := race(t, []int{5}, at{"robin", 0}, at{"wukong", 2}, at{"babayaga", 4})
 	ev := roll(t, s)
-	wantPos(t, s, map[string]int{"robin": 6, "babayaga": 3, "piper": 2})
+	wantPos(t, s, map[string]int{"robin": 6, "babayaga": 3, "wukong": 2})
 	if !fired(ev, "robin") {
 		t.Fatal("Robin should report the robbery")
 	}
-
-	s = race(t, []int{3}, at{"robin", 0}, at{"piper", 2}, at{"babayaga", 4})
+	s = race(t, []int{3}, at{"robin", 0}, at{"wukong", 2}, at{"babayaga", 4})
 	roll(t, s)
 	wantPos(t, s, map[string]int{"robin": 3, "babayaga": 4})
 }
 
-func TestPiperLuresWithinReach(t *testing.T) {
-	s := race(t, []int{1}, at{"piper", 5}, at{"babayaga", 2}, at{"cyclops", 1}, at{"medusa", 6})
-	d := s.Race.Decision
-	if d == nil || d.Kind != DecideLure || !reflect.DeepEqual(d.Targets, []string{"babayaga"}) {
-		t.Fatalf("only Baba Yaga is in reach: %+v", d)
-	}
-	if _, err := s.Roll("A"); err != ErrDecide {
-		t.Fatalf("roll before answering: %v", err)
-	}
-	if _, err := s.Decide("A", true, "cyclops"); err != ErrBadTarget {
-		t.Fatalf("out of reach: %v", err)
-	}
-	if _, err := s.Decide("B", false, ""); err != ErrNotYourTurn {
-		t.Fatalf("someone else's prompt: %v", err)
-	}
-	decide(t, s, true, "babayaga")
-	wantPos(t, s, map[string]int{"babayaga": 5})
+func TestPiperParades(t *testing.T) {
+	// 7 and 9 are within 3 behind; 6 is too far, 10 is his own space.
+	s := race(t, []int{2}, at{"piper", 10}, at{plain, 7}, at{plain2, 9}, at{"hare", 6}, at{"medusa", 10})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"piper": 6})
-
-	s = race(t, nil, at{"piper", 0}, at{"babayaga", 0})
-	if s.Race.Decision != nil {
-		t.Fatal("nobody behind: no prompt")
-	}
+	wantPos(t, s, map[string]int{"piper": 14})
 }
 
-func TestHorsemanTripsLanders(t *testing.T) {
-	s := race(t, []int{3, 2}, at{"babayaga", 0}, at{"horseman", 3})
+func TestHorseman(t *testing.T) {
+	s := race(t, []int{3, 2}, at{plain, 0}, at{"horseman", 3})
+	roll(t, s)
+	wantTripped(t, s, true, plain)
+	roll(t, s) // the Horseman moves on; Robin loses his turn
+	if activeRacer(s) != "horseman" {
+		t.Fatal("the tripped racer should skip once")
+	}
+	wantTripped(t, s, false, plain)
+
+	s = race(t, []int{3}, at{"horseman", 0}, at{plain, 3}, at{plain2, 3})
 	ev := roll(t, s)
-	if ev[len(ev)-1].Type != EvTripped || !s.runner("babayaga").Tripped {
-		t.Fatalf("Baba Yaga should trip: %+v", ev)
+	if count(ev, EvTripped, plain) != 1 || count(ev, EvTripped, plain2) != 1 {
+		t.Fatal("he scares the racers he lands on")
 	}
-	ev = roll(t, s) // Horseman moves on; Baba Yaga loses her turn
-	if activeRacer(s) != "horseman" || s.runner("babayaga").Tripped {
-		t.Fatalf("Baba Yaga should skip once: %+v", ev)
-	}
+
+	// Not on the start space.
+	s = race(t, []int{3}, at{"cyclops", 0}, at{plain, 3}, at{"horseman", 0})
+	s.runner(plain).Pos = 2
+	roll(t, s)
+	wantTripped(t, s, false, plain)
 }
 
 func TestKrakenDragsBack(t *testing.T) {
-	s := race(t, []int{4}, at{"babayaga", 0}, at{"kraken", 3})
+	s := race(t, []int{4}, at{plain, 0}, at{"kraken", 3})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"babayaga": 3})
-
-	s = race(t, []int{5}, at{"babayaga", 0}, at{"kraken", 3})
+	wantPos(t, s, map[string]int{plain: 3})
+	s = race(t, []int{5}, at{plain, 0}, at{"kraken", 3})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"babayaga": 5})
+	wantPos(t, s, map[string]int{plain: 5})
 }
 
 func TestLeprechaunRerollsOnce(t *testing.T) {
-	s := race(t, []int{2, 5, 1, 3}, at{"leprechaun", 0}, at{"babayaga", 10})
-	roll(t, s)
-	if d := s.Race.Decision; d == nil || d.Kind != DecideReroll || d.Roll != 2 {
-		t.Fatalf("want a reroll prompt, got %+v", d)
+	s := race(t, []int{2, 5, 1, 3}, at{"leprechaun", 0}, at{plain, 10})
+	ev := roll(t, s)
+	if len(ev) != 1 || ev[0].Type != EvRolled {
+		t.Fatalf("the roll should show before the prompt: %+v", ev)
 	}
-	decide(t, s, true, "")
-	if s.Race.Decision != nil {
-		t.Fatal("the second roll must be kept")
+	ev = decide(t, s, DecideReroll, true, "")
+	if count(ev, EvRolled, "leprechaun") != 1 {
+		t.Fatalf("the first roll was already sent: %+v", ev)
 	}
+	noPrompt(t, s) // the second roll must be kept
 	wantPos(t, s, map[string]int{"leprechaun": 5})
-	roll(t, s) // Baba Yaga
 	roll(t, s)
-	decide(t, s, false, "")
+	roll(t, s)
+	decide(t, s, DecideReroll, false, "")
 	wantPos(t, s, map[string]int{"leprechaun": 8})
 }
 
@@ -242,40 +278,526 @@ func TestBabaYagaHopsOnOthersSixes(t *testing.T) {
 	wantPos(t, s, map[string]int{"cyclops": 6, "babayaga": 2})
 	roll(t, s)
 	wantPos(t, s, map[string]int{"babayaga": 8}) // not on her own 6
+
+	s = race(t, []int{6, 3}, at{"leprechaun", 0}, at{"babayaga", 0})
+	roll(t, s)
+	decide(t, s, DecideReroll, true, "")
+	wantPos(t, s, map[string]int{"babayaga": 0}) // only the final roll counts
+}
+
+func TestLokiSwapsAhead(t *testing.T) {
+	s := race(t, []int{3}, at{"loki", 0}, at{plain, 4}, at{plain2, 3})
+	roll(t, s)
+	if d := s.Race.Decision; d == nil || !reflect.DeepEqual(d.Targets, []string{plain}) {
+		t.Fatalf("directly ahead only: %+v", d)
+	}
+	wantPos(t, s, map[string]int{"loki": 3}) // everyone sees where he is while he decides
+	ev := decide(t, s, DecideSwap, true, plain)
+	wantPos(t, s, map[string]int{"loki": 4, plain: 3})
+	if count(ev, EvMoved, "loki") != 0 || count(ev, EvSwapped, "loki") != 1 {
+		t.Fatalf("one swap, and no repeat of the walk: %+v", ev)
+	}
+}
+
+func TestEcho(t *testing.T) {
+	// Out of turn, before the roller moves.
+	s := race(t, []int{5, 4, 2}, at{plain, 0}, at{plain2, 10}, at{"echo", 0})
+	roll(t, s)
+	d := s.Race.Decision
+	if d == nil || d.PlayerID != "C" || d.Roll != 5 || d.To != 5 || s.WaitingOn()[0] != "C" {
+		t.Fatalf("Echo's player should be asked: %+v", d)
+	}
+	wantPos(t, s, map[string]int{plain: 0})
+	decide(t, s, DecideEcho, true, "")
+	wantPos(t, s, map[string]int{plain: 5, "echo": 5})
+	ev := roll(t, s) // once per round: no prompt, and her own turn is spent
+	if s.Race.Decision != nil || count(ev, EvSkipped, "echo") != 1 || activeRacer(s) != plain {
+		t.Fatalf("Echo already moved this round: %+v", ev)
+	}
+	roll(t, s)
+	decide(t, s, DecideEcho, false, "") // a new round
+
+	// Otherwise she moves the last roll on her turn.
+	s = race(t, []int{4}, at{plain, 0}, at{"echo", 0})
+	roll(t, s)
+	decide(t, s, DecideEcho, false, "")
+	ev = roll(t, s)
+	wantPos(t, s, map[string]int{"echo": 4})
+	if count(ev, EvRolled, "echo") != 0 {
+		t.Fatal("Echo never rolls")
+	}
+
+	// Nothing to repeat: she rolls, and it doesn't count as a roll.
+	s = race(t, []int{4}, at{"echo", 0}, at{"tortoise", 0})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"echo": 4})
+	if s.Race.LastRoll != 0 {
+		t.Fatal("nobody reacts to her own roll")
+	}
+}
+
+func TestIcarus(t *testing.T) {
+	s := race(t, []int{4, 5}, at{"icarus", 8}, at{plain, 20})
+	decide(t, s, DecideDice, true, "")
+	wantPos(t, s, map[string]int{"icarus": 17})
+	s = race(t, []int{5, 5}, at{"icarus", 8}, at{plain, 20})
+	decide(t, s, DecideDice, true, "")
+	wantPos(t, s, map[string]int{"icarus": 4})
+	s = race(t, []int{5}, at{"icarus", 8}, at{plain, 20})
+	decide(t, s, DecideDice, false, "") // rolls one die straight away
+	wantPos(t, s, map[string]int{"icarus": 13})
+}
+
+func TestCassandra(t *testing.T) {
+	s := race(t, []int{2, 3, 2}, at{"cassandra", 0}, at{"hare", 10}, at{"tortoise", 10})
+	decide(t, s, DecideCurse, true, "hare")
+	roll(t, s)
+	roll(t, s)
+	wantPos(t, s, map[string]int{"hare": 13}) // a plain 3
+	roll(t, s)
+	if s.runner("hare").Cursed {
+		t.Fatal("the curse lifts when her next turn starts")
+	}
+
+	// Her tripped turn still starts.
+	s = raceOn(t, "meadow-run", nil, func(s *State) { s.runner("cassandra").Tripped, s.runner("hare").Cursed = true, true },
+		at{"cassandra", 0}, at{"hare", 3}, at{plain, 9})
+	if s.runner("hare").Cursed || activeRacer(s) != "hare" {
+		t.Fatal("skipped turn should lift the curse")
+	}
+}
+
+func TestHermesCantBeStoppedTrippedOrPushedBack(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		dice  []int
+		field []at
+		want  int
+	}{
+		{"horseman", []int{3}, []at{{"hermes", 0}, {"horseman", 3}}, 3},
+		{"kraken", []int{4}, []at{{"hermes", 0}, {"kraken", 3}}, 4},
+		{"sphinx", []int{2, 2}, []at{{plain, 9}, {"hermes", 0}, {"sphinx", 9}}, 2},
+		{"morpheus", []int{1}, []at{{"hermes", 0}, {"morpheus", 9}}, 1},
+		{"kuntilanak", []int{4}, []at{{"hermes", 0}, {"kuntilanak", 3}}, 4},
+		{"cyclops", []int{3}, []at{{"cyclops", 0}, {"hermes", 3}}, 3},
+	} {
+		s := race(t, tc.dice, tc.field...)
+		var ev []Event
+		for range tc.dice {
+			ev = append(ev, roll(t, s)...)
+		}
+		if h := s.runner("hermes"); h.Pos != tc.want || h.Tripped {
+			t.Errorf("%s: Hermes on %d, tripped %v (%+v)", tc.name, h.Pos, h.Tripped, ev)
+		}
+	}
+	// He can't even be picked.
+	s := race(t, nil, at{"medusa", 5}, at{"hermes", 6})
+	noPrompt(t, s)
+	s = race(t, nil, at{"arjuna", 5}, at{"hermes", 6})
+	noPrompt(t, s)
+	s = race(t, []int{2}, at{"loki", 0}, at{"hermes", 3})
+	roll(t, s)
+	noPrompt(t, s)
+}
+
+func TestPandora(t *testing.T) {
+	s := race(t, []int{1, 3}, at{"pandora", 0}, at{plain, 5}, at{"babayaga", 5})
+	ev := decide(t, s, DecideBox, true, plain)
+	wantTripped(t, s, true, plain)
+	if s.Race.LastRoll != 0 || ev[1].Ability != "pandora" {
+		t.Fatal("a forced roll isn't a roll for a move")
+	}
+	s = race(t, []int{6, 3}, at{"pandora", 0}, at{plain, 5}, at{"babayaga", 5})
+	decide(t, s, DecideBox, true, plain)
+	wantPos(t, s, map[string]int{"pandora": 2, plain: 5, "babayaga": 7})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"pandora": 5})
+}
+
+func TestAchilles(t *testing.T) {
+	s := race(t, []int{3, 4}, at{"achilles", 0}, at{plain, 0})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"achilles": 4})
+	ev := roll(t, s)
+	if count(ev, EvTripped, "achilles") != 1 || s.runner(plain).Tripped {
+		t.Fatalf("landing on Achilles trips Achilles: %+v", ev)
+	}
+}
+
+func TestAtalanta(t *testing.T) {
+	s := race(t, []int{3}, at{"atalanta", 0}, at{plain, 0})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"atalanta": 4})
+	s = race(t, []int{1}, at{"atalanta", 0}, at{plain, 0})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"atalanta": 0})
+}
+
+func TestSphinx(t *testing.T) {
+	s := race(t, []int{4, 4, 4}, at{plain, 0}, at{plain2, 0}, at{"sphinx", 0})
+	roll(t, s)
+	ev := roll(t, s)
+	wantPos(t, s, map[string]int{plain: 4, plain2: 0})
+	if !fired(ev, "sphinx") {
+		t.Fatal("the riddle should show")
+	}
+	roll(t, s)
+	wantPos(t, s, map[string]int{"sphinx": 4}) // not her own rolls
+}
+
+func TestMorpheus(t *testing.T) {
+	s := race(t, []int{1, 2}, at{"hare", 0}, at{"morpheus", 9})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"hare": 1}) // exactly 1, whatever its ability adds
+	wantTripped(t, s, true, "hare")
+
+	s = race(t, []int{1}, at{"atalanta", 0}, at{"morpheus", 9})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"atalanta": 0})
+	wantTripped(t, s, true, "atalanta")
+
+	// With the Sphinx: rolled the same 1, so it doesn't move, and sleeps.
+	s = race(t, []int{1, 1}, at{plain, 0}, at{plain2, 0}, at{"morpheus", 9}, at{"sphinx", 9})
+	roll(t, s)
+	roll(t, s)
+	wantPos(t, s, map[string]int{plain2: 0})
+	wantTripped(t, s, true, plain2)
+}
+
+func TestCharon(t *testing.T) {
+	s := race(t, []int{4, 3}, at{"charon", 0}, at{plain, 2}, at{plain2, 9})
+	ev := roll(t, s)
+	if !s.runner(plain).Out || count(ev, EvFerried, plain) != 1 || activeRacer(s) != plain2 {
+		t.Fatalf("the racer alone in last leaves the race: %+v", ev)
+	}
+	// Two in last place: neither is alone.
+	s = race(t, []int{4}, at{"charon", 0}, at{plain, 2}, at{plain2, 2})
+	roll(t, s)
+	if s.runner(plain).Out || s.runner(plain2).Out {
+		t.Fatal("nobody was alone in last place")
+	}
+	// The last one on the track still has to finish, and nobody is 2nd.
+	s = raceOn(t, "meadow-run", []int{4, 6}, func(s *State) { s.runner(plain).Laurels = 2 }, at{"charon", 23}, at{plain, 25})
+	roll(t, s)
+	if s.Phase != PhaseRacing {
+		t.Fatal("Charon still has to finish")
+	}
+	roll(t, s)
+	want := []Placing{{PlayerID: "A", RacerID: "charon", Place: 1, Points: 3}, {PlayerID: "B", RacerID: plain, Out: true}}
+	if s.Phase != PhaseMatchEnd || !reflect.DeepEqual(s.Results[0].Placings, want) {
+		t.Fatalf("got %+v", s.Results)
+	}
+}
+
+func TestEris(t *testing.T) {
+	s := race(t, []int{2}, at{"eris", 1}, at{plain, 12}, at{plain2, 7}, at{"horseman", 5}, at{"medusa", 9})
+	ev := decide(t, s, DecideDiscord, true, "")
+	wantPos(t, s, map[string]int{"eris": 1, plain: 5, "medusa": 7, plain2: 9, "horseman": 12})
+	if count(ev, EvSwapped, "eris") != 1 || !s.runner("eris").UsedOnce {
+		t.Fatalf("one event, once per race: %+v", ev)
+	}
+	// Protected racers are left out of the flip.
+	s = race(t, nil, at{"eris", 1}, at{"hermes", 14}, at{"gatotkaca", 12}, at{plain, 9}, at{plain2, 4})
+	decide(t, s, DecideDiscord, true, "")
+	wantPos(t, s, map[string]int{"hermes": 14, "gatotkaca": 12, plain: 4, plain2: 9})
+}
+
+func TestPhaethon(t *testing.T) {
+	s := race(t, []int{4, 2, 5}, at{"phaethon", 0}, at{plain, 0})
+	ev := roll(t, s) // Rising: 6, onto the corner
+	wantPos(t, s, map[string]int{"phaethon": 6})
+	if !s.runner("phaethon").Falling || count(ev, EvFlipped, "phaethon") != 1 {
+		t.Fatal("reaching a corner flips him")
+	}
+	roll(t, s)
+	roll(t, s) // Falling: 4, off the corner
+	wantPos(t, s, map[string]int{"phaethon": 10})
+	if !s.runner("phaethon").Falling {
+		t.Fatal("leaving a corner doesn't flip him")
+	}
+	falling := func(s *State) { s.runner("phaethon").Falling = true }
+	s = raceOn(t, "meadow-run", []int{1}, falling, at{"phaethon", 9}, at{plain, 0})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"phaethon": 10}) // at least 1
+	s = raceOn(t, "sungai", []int{4}, nil, at{"phaethon", 5}, at{plain, 0})
+	roll(t, s) // 5 → 11, through 7 and 9
+	if s.runner("phaethon").Falling {
+		t.Fatal("two corners flip him twice")
+	}
+}
+
+func TestHanuman(t *testing.T) {
+	s := race(t, []int{3, 3, 3}, at{"hanuman", 0}, at{plain, 12}, at{"kabayan", 5})
+	decide(t, s, DecideLeap, true, "")
+	wantPos(t, s, map[string]int{"hanuman": 12})
+	if s.runner("kabayan").Tokens != 1 {
+		t.Fatal("his leap passes the racers in between")
+	}
+	roll(t, s)
+	roll(t, s)
+	noPrompt(t, s) // once per race
+	s = race(t, []int{3}, at{"hanuman", 12}, at{plain, 12})
+	noPrompt(t, s) // nobody to leap to
+	s = race(t, []int{3}, at{"hanuman", 0}, at{plain, 12})
+	decide(t, s, DecideLeap, false, "") // rolls instead
+	wantPos(t, s, map[string]int{"hanuman": 3})
+}
+
+// ---- Nusantara ----
+
+func TestKancil(t *testing.T) {
+	s := race(t, nil, at{"kancil", 5}, at{plain, 9}, at{"kabayan", 6}, at{plain2, 10})
+	if d := s.Race.Decision; d == nil || !reflect.DeepEqual(d.Targets, []string{plain, "kabayan"}) {
+		t.Fatalf("up to 4 ahead: %+v", d)
+	}
+	decide(t, s, DecideJump, true, plain)
+	wantPos(t, s, map[string]int{"kancil": 9})
+	if s.runner("kabayan").Tokens != 0 {
+		t.Fatal("a jump doesn't pass")
+	}
+}
+
+func TestKidulsTide(t *testing.T) {
+	s := race(t, nil, at{plain, 9}, at{"kidul", 7}, at{"hermes", 5}, at{plain2, 6}, at{"hare", 0})
+	s.dice = []int{2}
+	ev := roll(t, s)
+	wantPos(t, s, map[string]int{plain: 11, "hermes": 5, plain2: 5, "hare": 0})
+	if !blocked(ev, "hermes") {
+		t.Fatal("Hermes stays put")
+	}
+}
+
+func TestGatotkaca(t *testing.T) {
+	s := race(t, []int{3}, at{"gatotkaca", 2}, at{plain, 9})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"gatotkaca": 6})
+	s = race(t, []int{3}, at{"cyclops", 0}, at{"gatotkaca", 3})
+	if ev := roll(t, s); !blocked(ev, "gatotkaca") {
+		t.Fatal("he can't be moved back")
+	}
+	wantPos(t, s, map[string]int{"gatotkaca": 3})
+}
+
+func TestButoIjoAndGaruda(t *testing.T) {
+	s := race(t, []int{2}, at{"butoijo", 5}, at{plain, 6}, at{plain2, 8}, at{"hare", 9}, at{"medusa", 5})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"butoijo": 9})
+	s = race(t, []int{4}, at{"garuda", 5}, at{plain, 8}, at{plain2, 2})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"garuda": 13})
+	s = race(t, []int{4}, at{"garuda", 5}, at{plain, 7})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"garuda": 9})
+}
+
+func TestBarongShelters(t *testing.T) {
+	s := race(t, []int{3}, at{"cyclops", 0}, at{plain, 3}, at{"barong", 3})
+	ev := roll(t, s)
+	wantPos(t, s, map[string]int{plain: 3, "barong": 3})
+	if !blocked(ev, "barong") {
+		t.Fatal("the Barong should be seen protecting")
+	}
+	s = race(t, nil, at{"cassandra", 0}, at{"barong", 3}, at{plain, 3})
+	noPrompt(t, s) // nobody to curse
+	s = race(t, []int{3}, at{plain, 0}, at{"horseman", 3}, at{"barong", 3})
+	roll(t, s)
+	wantTripped(t, s, false, plain)
+	// A racer's own flaw isn't somebody else's ability.
+	s = race(t, []int{3}, at{plain, 0}, at{"achilles", 3}, at{"barong", 3})
+	if ev := roll(t, s); count(ev, EvTripped, "achilles") != 1 {
+		t.Fatal("Achilles still trips")
+	}
+}
+
+func TestKabayan(t *testing.T) {
+	s := race(t, []int{4, 5, 6}, at{plain, 0}, at{plain2, 0}, at{"kabayan", 1})
+	roll(t, s)
+	roll(t, s)
+	if s.runner("kabayan").Tokens != 2 {
+		t.Fatal("two racers passed him")
+	}
+	roll(t, s)
+	wantPos(t, s, map[string]int{"kabayan": 6}) // 3 + 2
+	if s.runner("kabayan").Tokens != 0 {
+		t.Fatal("tokens are spent")
+	}
+}
+
+func TestKumbakarna(t *testing.T) {
+	s := race(t, []int{3}, at{plain, 0}, at{"kumbakarna", 3})
+	ev := roll(t, s)
+	wantPos(t, s, map[string]int{plain: 4})
+	wantTripped(t, s, true, plain)
+	if count(ev, EvMoved, plain) != 1 {
+		t.Fatalf("straight to the space ahead: %+v", ev)
+	}
+	s = race(t, []int{3}, at{"hermes", 0}, at{"kumbakarna", 3})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"hermes": 4})
+	wantTripped(t, s, false, "hermes")
+	s = race(t, []int{1}, at{"dracula", 0}, at{"kumbakarna", 3})
+	roll(t, s)
+	decide(t, s, DecideBat, true, "")
+	wantPos(t, s, map[string]int{"dracula": 4})
+	wantTripped(t, s, true, "dracula")
+}
+
+func TestKuntilanak(t *testing.T) {
+	s := race(t, []int{5}, at{plain2, 0}, at{"kuntilanak", 3})
+	roll(t, s)
+	wantTripped(t, s, true, plain2)
+	s = race(t, []int{5}, at{plain2, 0}, at{"kuntilanak", 2})
+	roll(t, s)
+	wantTripped(t, s, false, plain2)
+}
+
+func TestJonggrang(t *testing.T) {
+	s := race(t, []int{5, 2, 5}, at{plain2, 27}, at{"jonggrang", 0})
+	roll(t, s)
+	if d := s.Race.Decision; d == nil || d.PlayerID != "B" || d.To != 29 || s.runner(plain2).Place != 0 {
+		t.Fatalf("she should be asked before it finishes: %+v", d)
+	}
+	decide(t, s, DecideDawn, true, "")
+	wantPos(t, s, map[string]int{plain2: 29})
+	roll(t, s)
+	roll(t, s)
+	noPrompt(t, s)
+	if s.runner(plain2).Place != 1 {
+		t.Fatal("once per race")
+	}
+	s = race(t, []int{5}, at{"hermes", 27}, at{"jonggrang", 0})
+	roll(t, s)
+	if s.runner("hermes").Place != 1 {
+		t.Fatal("Hermes can't be stopped")
+	}
+}
+
+func TestArjuna(t *testing.T) {
+	s := race(t, []int{3, 2, 4}, at{"arjuna", 5}, at{plain, 10}, at{plain2, 5}, at{"hare", 11})
+	if d := s.Race.Decision; d == nil || !reflect.DeepEqual(d.Targets, []string{plain}) {
+		t.Fatalf("1 to 5 ahead: %+v", d)
+	}
+	decide(t, s, DecideVolley, true, "")
+	wantPos(t, s, map[string]int{"arjuna": 5})
+	if activeRacer(s) != plain2 {
+		t.Fatal("shooting is his whole turn, and Robin lost his")
+	}
+	roll(t, s) // wukong; the Hare is alone in front and skips
+	noPrompt(t, s)
+	if activeRacer(s) != "arjuna" {
+		t.Fatalf("active %s", activeRacer(s))
+	}
+	roll(t, s)
+	if s.runner("arjuna").Resting {
+		t.Fatal("after a roll he may shoot again")
+	}
+}
+
+func TestNagaBasuki(t *testing.T) {
+	s := race(t, []int{4, 2, 4}, at{plain, 3}, at{plain2, 5}, at{"naga", 12})
+	roll(t, s)
+	wantPos(t, s, map[string]int{plain: 6}) // through the corner on 6
+	roll(t, s)
+	wantPos(t, s, map[string]int{plain2: 6})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"naga": 16})
+	s = race(t, []int{1}, at{plain, 5}, at{"naga", 12})
+	roll(t, s)
+	wantPos(t, s, map[string]int{plain: 6}) // at least 1
+}
+
+// ---- Tiles, on Serpent Path: +2 on 5, -2 on 15, laurel on 20, trip on 25, +3 on 30 ----
+
+func TestTiles(t *testing.T) {
+	s := raceOn(t, "serpent-path", []int{5}, nil, at{plain, 0}, at{plain2, 0})
+	ev := roll(t, s)
+	wantPos(t, s, map[string]int{plain: 7})
+	if count(ev, EvTile, plain) != 1 || ev[len(ev)-1].Tile != content.TileTailwind {
+		t.Fatalf("a tailwind: %+v", ev)
+	}
+	s = raceOn(t, "serpent-path", []int{5, 3, 5}, nil, at{"hermes", 10}, at{plain2, 0}, at{plain, 15})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"hermes": 13}) // tiles ignore immunity
+	roll(t, s)
+	roll(t, s)
+	if s.runner(plain).Laurels != 1 {
+		t.Fatal("a laurel for landing on 20")
+	}
+	s = raceOn(t, "serpent-path", []int{5}, nil, at{plain, 20}, at{plain2, 0})
+	roll(t, s)
+	wantTripped(t, s, true, plain)
+}
+
+func TestTilesComeAfterLandingAbilitiesAndDontChain(t *testing.T) {
+	// Blown from 5 to 7, right in front of the Kraken on 6: dragged to 6.
+	s := raceOn(t, "serpent-path", []int{5}, nil, at{plain2, 0}, at{"kraken", 6})
+	roll(t, s)
+	wantPos(t, s, map[string]int{plain2: 6})
+	// Dragged off the tile before it fires.
+	s = raceOn(t, "serpent-path", []int{5}, nil, at{plain, 0}, at{"kraken", 4})
+	roll(t, s)
+	wantPos(t, s, map[string]int{plain: 4})
+	// Stomped onto a pitfall: 17 → 15 → 13.
+	s = raceOn(t, "serpent-path", []int{3}, nil, at{"cyclops", 14}, at{plain, 17})
+	roll(t, s)
+	wantPos(t, s, map[string]int{plain: 13})
+	// Dragged onto a tailwind that blows it on: 6 → 5 → 7.
+	s = raceOn(t, "serpent-path", []int{4}, nil, at{"hare", 0}, at{"kraken", 5})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"hare": 7})
+}
+
+func TestLaurelsScore(t *testing.T) {
+	s := raceOn(t, "serpent-path", []int{5, 5}, func(s *State) { s.runner(plain).Laurels = 1 }, at{plain, 33}, at{"tortoise", 32}, at{"hare", 4})
+	roll(t, s)
+	roll(t, s)
+	want := []Placing{{"A", plain, 1, 3, 1, false}, {"B", "tortoise", 2, 1, 0, false}, {"C", "hare", 0, 0, 0, false}}
+	if !reflect.DeepEqual(s.Results[0].Placings, want) || s.Players[0].Score != 4 || s.Results[0].Board != "serpent-path" {
+		t.Fatalf("got %+v", s.Results[0])
+	}
 }
 
 // ---- Interactions ----
 
 func TestKrakenDragsOntoHorseman(t *testing.T) {
-	s := race(t, []int{4}, at{"babayaga", 0}, at{"kraken", 3}, at{"horseman", 3})
+	s := race(t, []int{4}, at{plain, 0}, at{"kraken", 3}, at{"horseman", 3})
 	roll(t, s)
-	if pos(s, "babayaga") != 3 || !s.runner("babayaga").Tripped {
-		t.Fatal("dragged onto the Horseman's space should trip")
-	}
+	wantPos(t, s, map[string]int{plain: 3})
+	wantTripped(t, s, true, plain)
+}
+
+func TestKrakenAndKumbakarnaTogetherEnd(t *testing.T) {
+	// Dragged onto the sleeper, so straight back to the space ahead.
+	s := race(t, []int{4}, at{plain, 0}, at{"kraken", 3}, at{"kumbakarna", 3})
+	roll(t, s)
+	wantPos(t, s, map[string]int{plain: 4})
+	wantTripped(t, s, true, plain)
 }
 
 func TestStompIntoTentacles(t *testing.T) {
-	s := race(t, []int{5}, at{"cyclops", 0}, at{"babayaga", 5}, at{"kraken", 2})
+	s := race(t, []int{5}, at{"cyclops", 0}, at{plain, 5}, at{"kraken", 2})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"babayaga": 2}) // knocked to 3, dragged to 2
+	wantPos(t, s, map[string]int{plain: 2}) // knocked to 3, dragged to 2
 }
 
-func TestRobbedLeaderFallsToKraken(t *testing.T) {
-	s := race(t, []int{5}, at{"robin", 0}, at{"babayaga", 4}, at{"kraken", 2})
-	roll(t, s)
-	wantPos(t, s, map[string]int{"robin": 6, "babayaga": 2})
-}
-
-func TestDraculaStoppedByMedusaStillFeeds(t *testing.T) {
-	s := race(t, []int{5}, at{"dracula", 0}, at{"cyclops", 1}, at{"medusa", 2})
-	roll(t, s)
-	// Stopped on 3, having passed Cyclops and Medusa: 2 more.
-	wantPos(t, s, map[string]int{"dracula": 5})
+func TestTwoPromptsInOneTurn(t *testing.T) {
+	// Leprechaun's reroll, then Echo on the final number, then Echo's finish
+	// stopped by Roro Jonggrang, all before the Leprechaun moves.
+	s := race(t, []int{2, 5}, at{"leprechaun", 0}, at{"echo", 26}, at{"jonggrang", 4})
+	first := roll(t, s)
+	second := decide(t, s, DecideReroll, true, "")
+	third := decide(t, s, DecideEcho, true, "")
+	fourth := decide(t, s, DecideDawn, true, "")
+	wantPos(t, s, map[string]int{"leprechaun": 5, "echo": 29})
+	all := slices.Concat(first, second, third, fourth)
+	if count(all, EvRolled, "leprechaun") != 2 || count(all, EvMoved, "echo") != 1 || count(all, EvMoved, "leprechaun") != 1 {
+		t.Fatalf("each event exactly once: %+v", all)
+	}
 }
 
 func TestBabaYagaFinishingEndsTheRaceBeforeTheRoll(t *testing.T) {
-	s := race(t, []int{6}, at{"cyclops", 0}, at{"babayaga", 28}, at{"hare", 30})
-	s.Race.Runners[2].Place, s.Race.Finished = 1, 1
+	s := raceOn(t, "meadow-run", []int{6}, func(s *State) { s.runner("hare").Place, s.Race.Finished = 1, 1 },
+		at{"cyclops", 0}, at{"babayaga", 28}, at{"hare", 30})
 	roll(t, s)
 	if s.Phase != PhaseMatchEnd || pos(s, "cyclops") != 0 || s.runner("babayaga").Place != 2 {
 		t.Fatalf("race should end on Baba Yaga's finish: phase %s", s.Phase)
@@ -283,48 +805,137 @@ func TestBabaYagaFinishingEndsTheRaceBeforeTheRoll(t *testing.T) {
 }
 
 func TestTimeoutsDecline(t *testing.T) {
-	s := race(t, []int{4}, at{"wukong", 0}, at{"babayaga", 20})
+	s := race(t, []int{4}, at{"leprechaun", 0}, at{plain, 20})
 	roll(t, s)
 	ev, err := s.AutoAct()
-	if err != nil || ev[0].Type != EvDeclined || pos(s, "wukong") != 4 || s.runner("wukong").UsedOnce {
+	if err != nil || ev[0].Type != EvDeclined || pos(s, "leprechaun") != 4 {
 		t.Fatalf("timeout should decline: %+v %v", ev, err)
 	}
-
-	s = race(t, []int{2}, at{"leprechaun", 0}, at{"babayaga", 20})
+	s = race(t, []int{2}, at{"leprechaun", 0}, at{plain, 20})
 	if _, err := s.AutoAct(); err != nil || s.Race.Decision != nil || pos(s, "leprechaun") != 2 {
 		t.Fatal("an auto-roll keeps the roll without a prompt")
 	}
+	// Someone else still gets to answer during an auto-roll.
+	s = race(t, []int{2}, at{"leprechaun", 0}, at{"echo", 20})
+	s.AutoAct()
+	decide(t, s, DecideEcho, true, "")
+	wantPos(t, s, map[string]int{"leprechaun": 2, "echo": 22})
 }
 
 func TestOpenPromptSurvivesJSON(t *testing.T) {
-	s := race(t, []int{3}, at{"wukong", 0}, at{"babayaga", 20})
+	s := race(t, nil, at{"leprechaun", 0}, at{"echo", 9})
 	roll(t, s)
 	b, _ := json.Marshal(s)
 	var r State
 	if err := json.Unmarshal(b, &r); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.Decide("A", true, ""); err != nil || pos(&r, "wukong") != 6 {
-		t.Fatalf("restored prompt: %v", err)
+	for _, x := range []*State{s, &r} {
+		decide(t, x, DecideReroll, true, "")
+		decide(t, x, DecideEcho, true, "")
+	}
+	b1, _ := json.Marshal(s)
+	b2, _ := json.Marshal(&r)
+	if string(b1) != string(b2) {
+		t.Fatalf("the restored game went another way:\n%s\n%s", b1, b2)
 	}
 }
 
-// Random play, prompts taken or declined at random, always finishes.
+// Every racer on a card has rules, and every rule belongs to a card.
+func TestEveryRacerHasRules(t *testing.T) {
+	var src string
+	for _, f := range []string{"abilities.go", "turn.go"} {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		src += string(b)
+	}
+	for _, r := range Roster {
+		if !strings.Contains(src, `, "`+r.ID+`")`) && !strings.Contains(src, `owner("`+r.ID+`"`) {
+			t.Errorf("%s has a card but no rules", r.ID)
+		}
+		if _, ok := botRank[r.ID]; !ok {
+			t.Errorf("bots don't know how good %s is", r.ID)
+		}
+	}
+	for _, call := range []string{`owner("`, `, "`} {
+		for _, part := range strings.Split(src, call)[1:] {
+			id, _, _ := strings.Cut(part, `"`)
+			if _, ok := content.RacerByID(id); !ok && !strings.Contains(id, " ") {
+				t.Errorf("rules for %q, who has no card", id)
+			}
+		}
+	}
+	if n := len(Roster); n != 38 {
+		t.Errorf("%d racers, want 38", n)
+	}
+}
+
+// everything is a match with both packs on random boards.
+var everything = Settings{BoardMode: BoardModeRandom, Boards: []string{"meadow-run", "serpent-path", "crossroads", "sungai"}, Packs: []content.Pack{content.PackNusantara}}
+
+// fuzzMatches is how many random matches to play: FUZZ=50000 for a long run.
+func fuzzMatches() int {
+	if n, err := strconv.Atoi(os.Getenv("FUZZ")); err == nil {
+		return n
+	}
+	return 1500
+}
+
+// Random play, prompts taken or declined at random, always finishes. Along
+// the way, the state and the events must always agree.
 func TestRandomMatchesAlwaysFinish(t *testing.T) {
-	for seed := range uint64(300) {
+	for seed := range uint64(fuzzMatches()) {
 		n := 2 + int(seed%4)
-		s := newMatch(t, n, seed, DefaultConfig())
+		s, _, err := NewMatch(ids(n), seed, DefaultConfig(), everything)
+		if err != nil {
+			t.Fatal(err)
+		}
 		pick := rand.New(rand.NewPCG(seed, 7))
+		at := map[string]int{}
 		for guard := 0; s.Phase != PhaseMatchEnd; guard++ {
-			if guard > 5000 {
-				t.Fatalf("seed %d: match never ended", seed)
+			if guard > 20000 {
+				t.Fatalf("seed %d: match never ended: %+v", seed, s.Race)
 			}
-			if s.Phase != PhaseRacing || pick.IntN(4) > 0 {
-				step(t, s)
-				continue
+			var ev []Event
+			switch d := s.Race.Decision; {
+			case s.Phase == PhaseRacing && pick.IntN(4) == 0:
+				ev, err = s.AutoAct()
+			case s.Phase == PhaseRacing && d != nil:
+				target := ""
+				if d.Choose {
+					target = d.Targets[pick.IntN(len(d.Targets))]
+				}
+				ev, err = s.Decide(d.PlayerID, pick.IntN(3) > 0, target)
+			default:
+				ev = step(t, s)
 			}
-			if _, err := s.AutoAct(); err != nil {
+			if err != nil {
 				t.Fatal(err)
+			}
+			for _, e := range ev {
+				switch e.Type {
+				case EvRaceStarted:
+					clear(at)
+				case EvMoved:
+					if at[e.RacerID] != e.From {
+						t.Fatalf("seed %d: %s moved from %d but was on %d", seed, e.RacerID, e.From, at[e.RacerID])
+					}
+					at[e.RacerID] = e.To
+				case EvSwapped:
+					for _, m := range e.Moves {
+						if at[m.RacerID] != m.From {
+							t.Fatalf("seed %d: bad swap %+v", seed, e)
+						}
+						at[m.RacerID] = m.To
+					}
+				}
+			}
+			for _, r := range s.Race.Runners {
+				if r.Pos != at[r.RacerID] || r.Pos < 0 || r.Pos > s.Board().Length {
+					t.Fatalf("seed %d: %s on %d, events say %d", seed, r.RacerID, r.Pos, at[r.RacerID])
+				}
 			}
 		}
 		for _, r := range s.Results {

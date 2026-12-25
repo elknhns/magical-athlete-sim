@@ -17,53 +17,26 @@ All numbers live in one rules config so they are easy to tune.
 
 **Players:** 2–5.
 
-**Draft size (racers per player = races per match).** With only 12 racers in v1, this depends on player count:
+**Draft size (racers per player = races per match).** 4 racers and 4 races for every player count. The base set has 26 racers, so even 5 players (20 picks) have some left over.
 
-| Players | Racers each | Races |
-|---|---|---|
-| 2–3 | 4 | 4 |
-| 4 | 3 | 3 |
-| 5 | 2 | 2 |
-
-Once the roster grows to about 20 racers, every player count moves to 4 / 4.
+**Room settings (host, in the lobby).** Which boards to race on (one, a rotation, or drawn at random), and whether the Nusantara pack joins the draft.
 
 **Match flow**
 1. **Lobby.** The host starts the game once at least 2 players have joined.
 2. **Snake draft.** Seat order is randomized. Picks go 1→N, then N→1, and so on until everyone has their quota. Each pick has a 45 s timer; on timeout a random racer is picked.
 3. **Each race**
    1. **Secret pick.** Every player chooses one racer they haven't used yet. All picks are revealed at once.
-   2. **Setup.** Racers start on space 0 of a 30-space track; the finish is space 30. Turn order is the order picks were revealed, starting with a different player each race.
-   3. **Turn.** The active racer rolls 1d6, then: ability hooks → movement → pass/land triggers → next racer. Any number of racers can share a space.
+   2. **Setup.** Racers start on space 0; how many spaces there are to the finish depends on the board (30 on Meadow Run). Turn order is the order picks were revealed, starting with a different player each race.
+   3. **Turn.** The active racer rolls 1d6, then: ability hooks → movement → pass/land triggers → the tile it stands on → next racer. Any number of racers can share a space.
    4. **Finish.** The race ends as soon as **two racers** reach or cross the finish line.
-   5. **Score.** 1st place gets **3 points**, 2nd place gets **1 point**.
+   5. **Score.** 1st place gets **3 points**, 2nd place gets **1 point**. Every laurel tile a racer moves onto is **1 more point**.
 4. **Winner.** After the last race, the highest total wins. Ties are broken by most 1st places; if still tied, the players share the win.
 
-## 3. Starting roster (12 racers)
+## 3. Roster and boards
 
-Original abilities that interact in the same ways a racer-ability game needs: passing, landing, pushing, tripping, rerolls, and once-per-race powers. Characters are mythological, folklore, or public-domain literary figures.
+38 racers: a base set of 26 and a Nusantara pack of 12. Characters are mythological, folklore, or public-domain literary figures, with original abilities. The list with rulings is in [docs/roster-v2.md](docs/roster-v2.md); the four boards and their tiles are in [docs/boards.md](docs/boards.md); how the code is set up for both is in [docs/tech-design.md](docs/tech-design.md).
 
-A proposal that takes the roster past 20, plus a Nusantara expansion pack, is in [docs/roster-v2.md](docs/roster-v2.md). A proposal for many boards, with different shapes and tiles, is in [docs/boards.md](docs/boards.md). How the code changes to support both, and the UI redesign, is in [docs/tech-design.md](docs/tech-design.md).
-
-| # | Racer | Ability | Trigger type |
-|---|---|---|---|
-| 1 | **Medusa** | *Stone Gaze.* Any racer that would pass Medusa stops on the space just past her. | others' movement |
-| 2 | **Sun Wukong** | *Cloud Somersault.* Once per race, after rolling, may move double the roll. | decision, once per race |
-| 3 | **Count Dracula** | *Bloodsucker.* Moves +1 extra for every racer he passes during his move. | own pass |
-| 4 | **The Hare** | *Overconfident.* Moves roll +2, but skips his turn if he is in sole 1st place when it starts. | turn start |
-| 5 | **The Tortoise** | *Slow and Steady.* Always moves exactly 3, or 5 if in last place when his turn starts. Never rolls. | roll replacement |
-| 6 | **Cyclops** | *Stomp.* After he moves, every other racer on his space is knocked back 2. | own landing |
-| 7 | **Robin Hood** | *Rob the Rich.* When he passes the race leader, that racer moves back 1 and Robin moves forward 1. | own pass |
-| 8 | **Pied Piper** | *Lure.* At the start of his turn, may pull one racer within 3 spaces behind him onto his space. | decision, turn start |
-| 9 | **Headless Horseman** | *Spooky.* Any racer that ends its move on his space trips (skips its next turn). | others' landing |
-| 10 | **Kraken** | *Tentacles.* When another racer ends its move exactly 1 space ahead of the Kraken, it is dragged back onto his space. | others' landing |
-| 11 | **Leprechaun** | *Luck o' the Irish.* May reroll once per turn and must keep the second roll. | decision, roll |
-| 12 | **Baba Yaga** | *Chicken-Leg Hut.* Whenever any other racer rolls a 6, Baba Yaga moves 2. | others' roll |
-
-Resolution rules for interactions:
-- Triggers resolve active racer first, then in turn order.
-- "Passing" means ending your own move ahead of a racer that was strictly between your start and end spaces. "Alone in 1st/last" means strictly ahead of/behind every other racer, finished ones included.
-- Movement caused by an ability (pull, knock-back, drag, Baba Yaga's hop) does **not** trigger pass abilities. Landing triggers fire once per ability move. These two rules prevent infinite loops.
-- Every decision has a 20 s timer with a sensible default (decline, or keep the roll).
+What players read (names, ability texts, boards) lives in [`content/`](content), and both the server and the website use it from there.
 
 ## 4. Hosting: Fly.io
 
@@ -113,11 +86,11 @@ Fly proxy (TLS) ──► one machine: Go game server ──► /data volume (ro
 ## 6. Repository layout
 
 ```
-/web            Next.js (App Router) + TypeScript, Tailwind, Zustand
+/content        racers.json and boards/*.json, checked and embedded by a small Go module
+/web            Next.js (App Router) + TypeScript, Tailwind
 /server         Go module
   /cmd/server         main: HTTP + WebSocket
   /internal/engine    pure, deterministic rules engine (no I/O)
-  /internal/racers    one file per racer
   /internal/room      lobby, seats, timers, broadcast, reconnect
   /internal/protocol  message types (source of truth for TS types)
 Dockerfile      production image (site + server), used by Fly
@@ -125,7 +98,7 @@ fly.toml        Fly.io app config
 docker-compose.yml    local: server + Next dev server
 ```
 
-TypeScript types are generated from the Go protocol structs with `tygo` and checked in CI, so frontend and backend can't drift apart.
+TypeScript types are generated from the Go structs with `tygo` (`pnpm gen`), and CI fails when the checked-in ones are out of date, so frontend and backend can't drift apart.
 
 ## 7. Game engine (Go)
 
@@ -141,7 +114,7 @@ TypeScript types are generated from the Go protocol structs with `tygo` and chec
 - `POST /api/rooms {name}` returns `{code, playerId, token}`. The creator becomes host.
 - `POST /api/rooms/{code}/join {name}` returns `{playerId, token}`.
 - `GET /ws?code=…&token=…` opens the WebSocket.
-  - **Client → server:** `start`, `kick`, `addBot`, `draftPick`, `secretPick`, `roll`, `decide`, `rematch`
+  - **Client → server:** `start`, `kick`, `addBot`, `settings`, `draftPick`, `secretPick`, `roll`, `decide`, `rematch`
   - **Server → client:** a `snapshot` on connect, then `events` (event list + new view) per change, and `error` on rejected actions
 - The server validates every action; the client only renders.
 - **Reconnect:** the token is stored in `localStorage`. A disconnected player has a 60 s grace period, after which the server plays for them with timeout defaults.
@@ -156,12 +129,12 @@ Components:
 - Lobby: seat list and host controls
 - Draft board: pool of racer cards, a pick-order strip and a timer
 - Secret pick: your remaining racers
-- Race board: an illustrated U-shaped track (one shared track, no lanes) with numbered spaces. Racers on the same space crowd together, and tokens walk space by space around the bends. The board turns with the screen: landscape opens upwards, portrait opens to the left. The art is original SVG in a cartoon style (thick outlines, the Kraken's lake, Baba Yaga's hut, a grandstand of cheering blobs), generated by `web/scripts/board-art.ts` from the same geometry the tokens use (`web/src/lib/board.ts`).
+- Race board: drawn from the board file (`BoardArt.tsx`), in whichever orientation fits the screen better. Racers on the same space crowd together, and tokens walk space by space around the corners. The meadow behind every screen is generated by `web/scripts/meadow-art.ts`.
 - Ability prompt dialog
 - Event log
 - Scoreboard
 
-Racer art: emoji on coloured tokens (one ring colour per seat), with a slot to drop in illustrations later.
+Racer art: illustrated cards and faces from `art/cards`, with one ring colour per seat.
 
 ## 10. Testing
 
@@ -178,10 +151,16 @@ Racer art: emoji on coloured tokens (one ring colour per seat), with a slot to d
 5. **UI polish ✅** — each turn's events play back one at a time on the track (results and scores wait for the last move), timer bars on every countdown, a highlighted event log, tap-a-racer ability info, phone layout checked at 375 px.
 6. **Hosting (Fly.io):** one Docker image (Go server serving the site), `fly.toml` with a volume, room snapshots that survive restarts and deploys, GitHub Actions test + deploy. Written and tested locally in Docker; the first deploy needs a Fly account.
 7. **Bots ✅** — the host adds bots to open seats in the lobby (removed with kick). Bots move on their own 1.5 s timer using simple rules in the engine (`BotAct`): draft by a strength ranking, random secret picks, reroll 1–3, double on 4+ or to finish, lure only into a trap (checked on a copy of the game). They use the match's seeded RNG and are saved with room snapshots.
-8. **Stretch:** more racers, spectators.
+8. **Content and types ✅** — racer texts and boards in `content/`, TypeScript types generated from Go.
+9. **Base set ✅** — 26 racers, 4 races for every player count.
+10. **Boards and tiles ✅** — Meadow Run, Serpent Path, Crossroads and Sungai; the host picks how they are used.
+11. **UI redesign ✅** — every screen follows the design canvas.
+12. **Nusantara pack ✅** — 12 more racers, switched on per room.
+13. **Next:** print export for paper playtests.
+14. **Stretch:** spectators.
 
 ## 12. Still open
 
 - Game name: keep "Myth Marathon"?
 - Fly region (`primary_region` in `fly.toml`, currently `sin`), and a custom domain later?
-- Track length (30) and points (3/1) are first guesses; they will be tuned through playtesting.
+- Points (3/1), the boards' tiles and the racers' strength are first guesses; they will be tuned through playtesting. In bot matches Echo is clearly the strongest racer (about 2.7 points a race; the next one gets 2.0).

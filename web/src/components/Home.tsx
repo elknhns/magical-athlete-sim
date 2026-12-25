@@ -45,11 +45,11 @@ export function Home() {
         <Button onClick={() => enter("create")} disabled={!nameOk || busy !== null}>
           {busy === "create" ? "Creating…" : "Host a new race"}
         </Button>
-        <p className="text-center text-xs text-muted">You’ll get a 4-letter code to share with friends.</p>
+        <p className="text-center text-xs font-bold text-muted">You’ll get a 4-letter code to share with friends.</p>
       </div>
 
-      <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-widest text-muted">
-        <span className="h-px flex-1 bg-line" /> or join one <span className="h-px flex-1 bg-line" />
+      <div className="flex items-center gap-3 text-xs font-black uppercase tracking-widest text-muted">
+        <span className="h-0.5 flex-1 bg-ink" /> or join one <span className="h-0.5 flex-1 bg-ink" />
       </div>
 
       <form onSubmit={onJoin} className="flex gap-2">
@@ -58,7 +58,7 @@ export function Home() {
           value={code}
           onChange={(e) => setCode(normalizeCode(e.target.value))}
           placeholder="ABCD"
-          className="text-center font-mono text-xl tracking-[0.4em] uppercase"
+          className="text-center font-title text-xl tracking-[0.2em] uppercase"
           inputMode="text"
           autoCapitalize="characters"
           autoComplete="off"

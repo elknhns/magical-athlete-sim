@@ -1,105 +1,52 @@
 "use client";
 
 import { useState } from "react";
-import type { ClientMessage, RoomView } from "@/lib/protocol";
-import { displayName } from "@/lib/names";
+import { BOARDS, boardById, packSize } from "@/lib/content";
+import type { BoardMode, ClientMessage, RoomView, Settings } from "@/lib/protocol";
+import { seatAt } from "@/lib/seats";
+import { BoardShape } from "./game/BoardArt";
 import { Button, Card } from "./ui";
+
+const MODES: [BoardMode, string][] = [
+  ["one", "One board"],
+  ["rotate", "Rotate"],
+  ["random", "Random"],
+];
 
 export function Lobby({ room, send }: { room: RoomView; send: (m: ClientMessage) => void }) {
   const isHost = room.youId === room.hostId;
   const enough = room.players.length >= room.minPlayers;
-  const emptySeats = room.maxPlayers - room.players.length;
+  const change = isHost ? (s: Partial<Settings>) => send({ type: "settings", settings: { ...room.settings, ...s } }) : undefined;
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <RoomCode code={room.code} />
+      <Players room={room} isHost={isHost} send={send} />
+      <Boards settings={room.settings} change={change} />
+      <Packs settings={room.settings} change={change} />
 
-      <Card className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-2xl">Racers</h2>
-          <span className="text-sm text-muted">
-            {room.players.length} / {room.maxPlayers}
-          </span>
-        </div>
-        <ul className="flex flex-col gap-2">
-          {room.players.map((p) => (
-            <li key={p.id} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
-              <span
-                className={`h-2.5 w-2.5 shrink-0 rounded-full ${p.connected ? "bg-ok" : "bg-muted/50"}`}
-                title={p.bot ? "Computer player" : p.connected ? "Online" : "Offline"}
-              />
-              <span className="flex-1 truncate font-semibold">
-                {displayName(p)}
-                {p.id === room.youId && <span className="ml-1.5 font-normal text-muted">(you)</span>}
-              </span>
-              {p.id === room.hostId && (
-                <span className="rounded-full bg-gold/15 px-2 py-0.5 text-xs font-bold uppercase text-gold">Host</span>
-              )}
-              {p.bot && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold uppercase text-accent">Bot</span>}
-              {!p.connected && <span className="text-xs text-muted">offline</span>}
-              {isHost && p.id !== room.youId && (
-                <Button
-                  variant="danger"
-                  className="px-2 py-1 text-sm"
-                  onClick={() => send({ type: "kick", playerId: p.id })}
-                  aria-label={`Remove ${p.name}`}
-                >
-                  Remove
-                </Button>
-              )}
-            </li>
-          ))}
-          {Array.from({ length: emptySeats }, (_, i) =>
-            isHost && i === 0 ? (
-              <li key="add-bot">
-                <button
-                  type="button"
-                  onClick={() => send({ type: "addBot" })}
-                  className="flex w-full items-center justify-between rounded-xl border border-dashed border-accent/60 px-3 py-2 text-left text-muted transition hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <span>Open seat</span>
-                  <span className="font-semibold text-accent">+ Add a bot 🤖</span>
-                </button>
-              </li>
-            ) : (
-              <li key={`empty-${i}`} className="rounded-xl border border-dashed border-line px-3 py-2 text-muted">
-                Open seat
-              </li>
-            ),
-          )}
-        </ul>
-      </Card>
-
-      <div className="flex flex-col gap-2">
+      <div className="mt-auto flex flex-col gap-3 pt-1">
         {isHost ? (
-          <>
-            <Button onClick={() => send({ type: "start" })} disabled={!enough} className="py-3 text-lg">
-              Start the draft
-            </Button>
-            {!enough && (
-              <p className="text-center text-sm text-muted">
-                Waiting for at least {room.minPlayers} players. Share the link, or add a bot to play now.
-              </p>
-            )}
-          </>
+          <Button onClick={() => send({ type: "start" })} disabled={!enough} className="min-h-14 text-lg">
+            {enough ? "Start the draft" : `Waiting for at least ${room.minPlayers} players`}
+          </Button>
         ) : (
-          <p className="text-center text-muted">Waiting for the host to start…</p>
+          <Card className="text-center font-extrabold">Waiting for the host to start</Card>
         )}
-        <Button variant="ghost" onClick={() => send({ type: "leave" })}>
+        <Button variant="secondary" onClick={() => send({ type: "leave" })} className="self-center">
           Leave room
         </Button>
       </div>
-    </div>
+    </>
   );
 }
 
 function RoomCode({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
-  const link = typeof window !== "undefined" ? `${window.location.origin}/room?code=${code}` : "";
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(`${window.location.origin}/room?code=${code}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -108,14 +55,155 @@ function RoomCode({ code }: { code: string }) {
   }
 
   return (
-    <Card className="flex flex-col items-center gap-2 text-center">
-      <p className="text-sm font-semibold uppercase tracking-widest text-muted">Room code</p>
-      <p className="font-mono text-5xl font-bold tracking-[0.3em] text-accent" aria-label={`Room code ${code.split("").join(" ")}`}>
-        {code}
-      </p>
-      <Button variant="secondary" onClick={copy} className="mt-1 text-sm">
+    <header className="flex items-end justify-between gap-3">
+      <div className="sign-text">
+        <p className="font-title text-sm">Room code</p>
+        <p className="font-title text-[44px] leading-none tracking-[0.1em]" aria-label={`Room code ${code.split("").join(" ")}`}>
+          {code}
+        </p>
+      </div>
+      <Button variant="secondary" onClick={copy} className="text-sm">
         {copied ? "Link copied!" : "Copy invite link"}
       </Button>
+    </header>
+  );
+}
+
+function Players({ room, isHost, send }: { room: RoomView; isHost: boolean; send: (m: ClientMessage) => void }) {
+  return (
+    <Card className="flex flex-col gap-1.5">
+      <h2 className="font-title text-lg">
+        Players · {room.players.length} of {room.maxPlayers}
+      </h2>
+      <ul className="flex flex-col gap-1">
+        {room.players.map((p, i) => (
+          <li key={p.id} className="flex min-h-11 items-center gap-2.5 font-extrabold">
+            <span aria-hidden className="size-8 shrink-0 rounded-full border-[3px] border-ink" style={{ background: seatAt(i).color }} />
+            <span className="min-w-0 flex-1 truncate">
+              {p.name}
+              {p.id === room.youId && " (you)"}
+            </span>
+            {!p.connected && <span className="text-xs text-[#8a3a12]">offline</span>}
+            {p.id === room.hostId && <span className="chip bg-gold">Host</span>}
+            {p.bot && <span className="chip bg-lilac">Bot</span>}
+            {isHost && p.id !== room.youId && (
+              <button
+                type="button"
+                onClick={() => send({ type: "kick", playerId: p.id })}
+                aria-label={`Remove ${p.name}`}
+                className="-mr-2 flex size-11 cursor-pointer items-center justify-center rounded-xl"
+              >
+                <svg aria-hidden width="14" height="14" viewBox="0 0 14 14">
+                  <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {isHost && room.players.length < room.maxPlayers && (
+        <button
+          type="button"
+          onClick={() => send({ type: "addBot" })}
+          className="min-h-11 cursor-pointer rounded-xl border-[3px] border-dashed border-ink bg-mist text-sm font-extrabold"
+        >
+          + Add a bot
+        </button>
+      )}
+    </Card>
+  );
+}
+
+type Change = ((s: Partial<Settings>) => void) | undefined;
+
+function Boards({ settings, change }: { settings: Settings; change: Change }) {
+  const { boardMode: mode, boards } = settings;
+  const inUse = mode === "one" ? boards.slice(0, 1) : boards;
+
+  const pickMode = (next: BoardMode) => {
+    // Going back to one board keeps the first. A choice of boards starts with all of them.
+    change?.({ boardMode: next, boards: next === "one" ? boards.slice(0, 1) : mode === "one" ? BOARDS.map((b) => b.id) : boards });
+  };
+  const pickBoard = (id: string) => {
+    if (mode === "one") change?.({ boards: [id] });
+    else if (!boards.includes(id)) change?.({ boards: [...boards, id] });
+    else if (boards.length > 1) change?.({ boards: boards.filter((b) => b !== id) });
+  };
+
+  const names = inUse.map((id) => boardById(id).name);
+  return (
+    <Card className="flex flex-col gap-2.5">
+      <h2 className="font-title text-lg">Boards</h2>
+      <div className="flex gap-1 rounded-[14px] border-2 border-ink bg-mist p-1" role="group" aria-label="How boards are chosen">
+        {MODES.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            disabled={!change}
+            aria-pressed={mode === key}
+            onClick={() => pickMode(key)}
+            className={`min-h-11 flex-1 rounded-[10px] text-sm font-extrabold ${change ? "cursor-pointer" : ""} ${mode === key ? "bg-accent text-white" : ""}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
+        {BOARDS.map((b) => {
+          const on = inUse.includes(b.id);
+          return (
+            <button
+              key={b.id}
+              type="button"
+              disabled={!change}
+              aria-pressed={on}
+              onClick={() => pickBoard(b.id)}
+              className={`flex flex-col gap-1 rounded-[14px] border-[3px] border-ink px-1.5 py-2 text-left text-[11px] leading-tight font-extrabold ${change ? "cursor-pointer" : ""} ${on ? "bg-gold" : "bg-white"}`}
+            >
+              <BoardShape board={b} className="h-9 w-full" />
+              {b.name}
+              <span className="font-bold text-muted">
+                {b.length - 1} spaces
+                <br />
+                {b.spaces.some((s) => s.tile) ? "tiles" : "no tiles"}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-xs font-bold text-muted">
+        {mode === "one"
+          ? `Every race is on ${names[0]}.`
+          : mode === "rotate"
+            ? `In this order: ${names.join(", ")}.`
+            : "Each race draws one of the chosen boards."}
+      </p>
+    </Card>
+  );
+}
+
+function Packs({ settings, change }: { settings: Settings; change: Change }) {
+  const on = settings.packs.includes("nusantara");
+  const row = "flex min-h-10 items-center gap-2.5 font-extrabold";
+  return (
+    <Card>
+      <h2 className="mb-1 font-title text-lg">Racer packs</h2>
+      <label className={row}>
+        <input type="checkbox" checked disabled className="size-5.5 accent-accent" />
+        <span className="flex-1">Base set</span>
+        <span className="text-sm text-muted">{packSize("base")} racers</span>
+      </label>
+      <label className={`${row} ${change ? "cursor-pointer" : ""}`}>
+        <input
+          type="checkbox"
+          checked={on}
+          disabled={!change}
+          onChange={() => change?.({ packs: on ? [] : ["nusantara"] })}
+          className="size-5.5 accent-accent"
+        />
+        <span className="flex-1">Nusantara pack</span>
+        <span className="text-sm text-muted">{packSize("nusantara")} racers</span>
+      </label>
     </Card>
   );
 }

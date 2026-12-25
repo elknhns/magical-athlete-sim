@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/mythmarathon/content"
 	"github.com/mythmarathon/server/internal/engine"
 	"github.com/mythmarathon/server/internal/protocol"
 )
@@ -62,7 +63,8 @@ type Room struct {
 
 	mu       sync.Mutex
 	hostID   string
-	players  []*player // seat order
+	players  []*player       // seat order
+	settings engine.Settings // for the next match
 	match    *engine.State
 	closed   bool
 	nextConn uint64
@@ -76,6 +78,8 @@ type Room struct {
 	// offlineTimer: the timer is the short one because everyone the game
 	// is waiting on was offline when it was set.
 	offlineTimer bool
+	// shownAt is when clients will have played back every event so far.
+	shownAt time.Time
 	// graceUntil: after a restart, give players until then to reconnect
 	// before the server plays for them.
 	graceUntil time.Time
@@ -86,7 +90,7 @@ type Room struct {
 }
 
 func newRoom(code string, cfg Config, onEmpty func(string)) *Room {
-	return &Room{code: code, cfg: cfg, onEmpty: onEmpty, lastSeen: time.Now()}
+	return &Room{code: code, cfg: cfg, onEmpty: onEmpty, settings: engine.DefaultSettings(), lastSeen: time.Now()}
 }
 
 func (r *Room) Code() string { return r.code }
@@ -337,6 +341,9 @@ func (r *Room) scheduleLocked() {
 		d = r.cfg.PickTimeout
 	case engine.PhaseRacing:
 		d = r.cfg.TurnTimeout
+		if x := r.match.Race.Decision; x != nil && x.PlayerID != r.match.Active().PlayerID {
+			d = r.cfg.AsideTimeout // somebody else's turn is waiting
+		}
 	case engine.PhaseRaceEnd:
 		d = r.cfg.RaceEndDelay
 	default:
@@ -348,9 +355,10 @@ func (r *Room) scheduleLocked() {
 		d, r.offlineTimer = r.cfg.OfflineTurnTimeout, true
 	}
 	gen := r.timerGen
-	r.deadline = time.Now().Add(d)
+	wait := r.untilShownLocked() + d
+	r.deadline = time.Now().Add(wait)
 	r.timerLen = d
-	r.timer = time.AfterFunc(d, func() {
+	r.timer = time.AfterFunc(wait, func() {
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		if gen != r.timerGen || r.closed || r.match == nil {
@@ -377,6 +385,7 @@ func (r *Room) autoActLocked() {
 	if err != nil {
 		return
 	}
+	r.showLocked(events)
 	r.scheduleLocked()
 	r.broadcastLocked(events)
 }
@@ -420,7 +429,7 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 				p.dropTimer = nil
 			}
 		}
-		m, events, err := engine.NewMatch(ids, r.seed(), r.cfg.Engine)
+		m, events, err := engine.NewMatch(ids, r.seed(), r.cfg.Engine, r.settings)
 		if err != nil {
 			return err
 		}
@@ -448,6 +457,7 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		if err != nil {
 			return err
 		}
+		r.showLocked(events)
 		// A secret pick that isn't the last one keeps the same deadline
 		// for everyone else; every other move starts a fresh timer.
 		if msg.Type != protocol.MsgSecretPick || r.match.Phase != engine.PhaseSecretPick {
@@ -506,6 +516,26 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		r.removeLocked(j)
 		return nil
 
+	case protocol.MsgSettings:
+		if !isHost {
+			return ErrNotHost
+		}
+		if !r.inLobbyLocked() {
+			return ErrNotInLobby
+		}
+		if msg.Settings == nil {
+			return engine.ErrSettings
+		}
+		if err := msg.Settings.Check(); err != nil {
+			return err
+		}
+		r.settings = *msg.Settings
+		if r.settings.Packs == nil {
+			r.settings.Packs = []content.Pack{}
+		}
+		r.broadcastLocked(nil)
+		return nil
+
 	case protocol.MsgAddBot:
 		if !isHost {
 			return ErrNotHost
@@ -552,6 +582,7 @@ func (r *Room) viewLocked(youID string) *protocol.RoomView {
 		Players:    make([]protocol.PlayerView, 0, len(r.players)),
 		MinPlayers: MinPlayers,
 		MaxPlayers: MaxPlayers,
+		Settings:   r.settings,
 		Match:      r.matchViewLocked(youID),
 	}
 	for _, p := range r.players {
@@ -568,12 +599,13 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 		return nil
 	}
 	v := &protocol.MatchView{
-		TrackLength: m.Config.TrackLength,
-		Race:        m.Race.Number,
-		TotalRaces:  m.TotalRaces,
-		Roster:      engine.Roster,
-		Results:     m.Results,
-		Winners:     m.Winners,
+		Board:      m.Race.Board,
+		LastRoll:   m.Race.LastRoll,
+		Race:       m.Race.Number,
+		TotalRaces: m.TotalRaces,
+		Roster:     engine.Roster,
+		Results:    m.Results,
+		Winners:    m.Winners,
 	}
 	for _, p := range m.Players {
 		v.Players = append(v.Players, protocol.MatchPlayerView{ID: p.ID, Score: p.Score, Firsts: p.Firsts, Racers: p.Racers, Used: p.Used})
@@ -588,10 +620,7 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 		}
 		v.YourPick, _ = m.PickOf(youID)
 	}
-	v.Runners = []protocol.RunnerView{}
-	for _, run := range m.Race.Runners {
-		v.Runners = append(v.Runners, protocol.RunnerView{RacerID: run.RacerID, PlayerID: run.PlayerID, Pos: run.Pos, Place: run.Place, Tripped: run.Tripped, UsedOnce: run.UsedOnce})
-	}
+	v.Runners = append([]engine.Runner{}, m.Race.Runners...)
 	if a := m.Active(); a != nil {
 		v.ActivePlayerID, v.ActiveRacerID = a.PlayerID, a.RacerID
 		v.Decision = m.Race.Decision
@@ -601,7 +630,7 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 		v.TimerMs = r.timerLen.Milliseconds()
 	}
 	if v.Results == nil {
-		v.Results = []protocol.RaceResult{}
+		v.Results = []engine.RaceResult{}
 	}
 	return v
 }

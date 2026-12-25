@@ -1,183 +1,110 @@
-/**
- * Board geometry: a U-shaped track of spaces 0 (start) to trackLength
- * (finish). The same numbers draw the board art (scripts/board-art.ts) and
- * place the racer tokens on it, so they always line up.
- *
- * Landscape: the U opens upwards; start at the top of the left leg, finish
- * at the top of the right leg. Portrait is the same board mirrored along
- * its diagonal: the U opens to the left, start top-left, finish bottom-left.
- *
- * Plain TypeScript with no imports, so Node can run the art script directly.
- */
+import type { Board } from "./protocol";
 
-export type Orientation = "landscape" | "portrait";
+/** A space's side in the board drawing's units. */
+export const CELL = 34;
 
 export interface Point {
   x: number;
   y: number;
 }
 
-/** A space's centre and its direction of travel in degrees (0 = +x, 90 = +y). */
-export interface Space extends Point {
-  angle: number;
+/** One space as drawn: a square, or a longer rectangle for the start. */
+export interface Shape extends Point {
+  w: number;
+  h: number;
+  /** Direction of travel, a unit step on the grid. */
+  dir: Point;
+  path: string;
 }
 
 export interface BoardLayout {
-  orientation: Orientation;
-  width: number;
-  height: number;
-  /** Width of the track, across the direction of travel. */
-  trackWidth: number;
-  /** SVG path of the track's centre line, start to finish. */
-  path: string;
-  /** spaces[i] is space i; spaces.length = trackLength + 1. */
-  spaces: Space[];
+  /** In spaces. */
+  cols: number;
+  rows: number;
+  start: Shape;
+  /** shapes[i] is space i + 1. */
+  spaces: Shape[];
+  second: Shape;
+  first: Shape;
 }
 
-// The landscape frame; portrait swaps x and y.
-const W = 1200;
-const H = 720;
-const LEFT = 150;
-const RIGHT = 1050;
-const TOP = 150;
-const BOTTOM = 590;
-const R = 180;
-export const TRACK_WIDTH = 92;
+const sub = (a: Point, b: Point): Point => ({ x: a.x - b.x, y: a.y - b.y });
 
-type Segment =
-  | { kind: "line"; from: Point; to: Point }
-  | { kind: "arc"; cx: number; cy: number; from: number; to: number }; // radians, radius R
-
-const SEGMENTS: Segment[] = [
-  { kind: "line", from: { x: LEFT, y: TOP }, to: { x: LEFT, y: BOTTOM - R } },
-  { kind: "arc", cx: LEFT + R, cy: BOTTOM - R, from: Math.PI, to: Math.PI / 2 },
-  { kind: "line", from: { x: LEFT + R, y: BOTTOM }, to: { x: RIGHT - R, y: BOTTOM } },
-  { kind: "arc", cx: RIGHT - R, cy: BOTTOM - R, from: Math.PI / 2, to: 0 },
-  { kind: "line", from: { x: RIGHT, y: BOTTOM - R }, to: { x: RIGHT, y: TOP } },
-];
-
-const lengthOf = (s: Segment) =>
-  s.kind === "line" ? Math.hypot(s.to.x - s.from.x, s.to.y - s.from.y) : Math.abs(s.to - s.from) * R;
-
-const TOTAL = SEGMENTS.reduce((sum, s) => sum + lengthOf(s), 0);
-
-/** Point and direction at distance d along the landscape centre line. */
-function along(d: number): Space {
-  for (const s of SEGMENTS) {
-    const len = lengthOf(s);
-    if (d <= len + 1e-9 || s === SEGMENTS[SEGMENTS.length - 1]) {
-      const t = Math.min(1, Math.max(0, d / len));
-      if (s.kind === "line") {
-        const dx = s.to.x - s.from.x;
-        const dy = s.to.y - s.from.y;
-        return { x: s.from.x + dx * t, y: s.from.y + dy * t, angle: (Math.atan2(dy, dx) * 180) / Math.PI };
-      }
-      const a = s.from + (s.to - s.from) * t;
-      // Travelling with decreasing angle: the tangent is the radius turned back 90°.
-      const dir = a - Math.PI / 2;
-      return { x: s.cx + R * Math.cos(a), y: s.cy + R * Math.sin(a), angle: (dir * 180) / Math.PI };
-    }
-    d -= len;
-  }
-  throw new Error("unreachable");
+/** A rectangle whose corners have these radii: top left, top right, bottom right, bottom left. */
+function rounded(x: number, y: number, w: number, h: number, [a, b, c, d]: number[]): string {
+  const arc = (r: number, to: string) => (r ? `A${r} ${r} 0 0 1 ${to}` : "");
+  return (
+    `M${x + a} ${y}H${x + w - b}${arc(b, `${x + w} ${y + b}`)}V${y + h - c}${arc(c, `${x + w - c} ${y + h}`)}` +
+    `H${x + d}${arc(d, `${x} ${y + h - d}`)}V${y + a}${arc(a, `${x + a} ${y}`)}Z`
+  );
 }
 
-const swap = <T extends Point>(p: T): T => ({ ...p, x: p.y, y: p.x });
-
-function flipAngle(angle: number): number {
-  // Mirroring along the diagonal swaps the direction's x and y.
-  const r = (angle * Math.PI) / 180;
-  return (Math.atan2(Math.cos(r), Math.sin(r)) * 180) / Math.PI;
+/** Radii for the corners that lie on this side of the middle. A side of 0 matches both. */
+function radiiTowards(side: Point, r: number): number[] {
+  const corners = [
+    { x: -1, y: -1 },
+    { x: 1, y: -1 },
+    { x: 1, y: 1 },
+    { x: -1, y: 1 },
+  ];
+  return corners.map((c) => (side.x * c.x >= 0 && side.y * c.y >= 0 ? r : 0));
 }
 
-const LANDSCAPE_PATH = [
-  `M ${LEFT} ${TOP}`,
-  `L ${LEFT} ${BOTTOM - R}`,
-  `A ${R} ${R} 0 0 0 ${LEFT + R} ${BOTTOM}`,
-  `L ${RIGHT - R} ${BOTTOM}`,
-  `A ${R} ${R} 0 0 0 ${RIGHT} ${BOTTOM - R}`,
-  `L ${RIGHT} ${TOP}`,
-].join(" ");
+const SQUARE = [0, 0, 0, 0];
 
-const PORTRAIT_PATH = [
-  `M ${TOP} ${LEFT}`,
-  `L ${BOTTOM - R} ${LEFT}`,
-  `A ${R} ${R} 0 0 1 ${BOTTOM} ${LEFT + R}`,
-  `L ${BOTTOM} ${RIGHT - R}`,
-  `A ${R} ${R} 0 0 1 ${BOTTOM - R} ${RIGHT}`,
-  `L ${TOP} ${RIGHT}`,
-].join(" ");
+/** Where everything on a board goes. Turned swaps rows and columns, so a wide board stands upright. */
+export function layoutBoard(board: Board, turned: boolean): BoardLayout {
+  const at = ([col, row]: number[]): Point => (turned ? { x: row, y: col } : { x: col, y: row });
+  const start = board.start.map(at);
+  const cells = board.spaces.map((s) => at(s.cell));
+  const [second, first] = board.finish.map(at);
+  const all = [...start, ...cells, second, first];
 
-export function boardLayout(orientation: Orientation, trackLength: number): BoardLayout {
-  const spaces: Space[] = [];
-  for (let i = 0; i <= trackLength; i++) {
-    const p = along((TOTAL * i) / trackLength);
-    spaces.push(orientation === "landscape" ? p : { ...swap(p), angle: flipAngle(p.angle) });
-  }
-  const landscape = orientation === "landscape";
+  const box = (a: Point, b: Point, dir: Point, radii: number[]): Shape => {
+    const x = Math.min(a.x, b.x) * CELL;
+    const y = Math.min(a.y, b.y) * CELL;
+    const w = (Math.abs(a.x - b.x) + 1) * CELL;
+    const h = (Math.abs(a.y - b.y) + 1) * CELL;
+    return { x, y, w, h, dir, path: rounded(x, y, w, h, radii) };
+  };
+
+  const startDir = sub(cells[0], start[start.length - 1]);
+  const lastDir = sub(first, second);
   return {
-    orientation,
-    width: landscape ? W : H,
-    height: landscape ? H : W,
-    trackWidth: TRACK_WIDTH,
-    path: landscape ? LANDSCAPE_PATH : PORTRAIT_PATH,
-    spaces,
+    cols: Math.max(...all.map((p) => p.x)) + 1,
+    rows: Math.max(...all.map((p) => p.y)) + 1,
+    start: box(start[0], start[start.length - 1], startDir, radiiTowards({ x: -startDir.x, y: -startDir.y }, CELL / 2)),
+    spaces: cells.map((c, i) => {
+      const into = sub(c, i ? cells[i - 1] : start[start.length - 1]);
+      const out = sub(i + 1 < cells.length ? cells[i + 1] : second, c);
+      // A corner is rounded on the outside of the turn.
+      return box(c, c, out, board.spaces[i].zone === "corner" ? radiiTowards(sub(into, out), CELL * 0.42) : SQUARE);
+    }),
+    second: box(second, second, sub(second, cells[cells.length - 1]), SQUARE),
+    first: box(first, first, lastDir, radiiTowards(lastDir, CELL / 2)),
   };
 }
 
-/** Distance from p to the track's centre line (for keeping scenery off it). */
-export function distanceToTrack(layout: BoardLayout, p: Point): number {
-  let best = Infinity;
-  const steps = 400;
-  for (let i = 0; i <= steps; i++) {
-    let q: Point = along((TOTAL * i) / steps);
-    if (layout.orientation === "portrait") q = swap(q);
-    best = Math.min(best, Math.hypot(q.x - p.x, q.y - p.y));
-  }
-  return best;
+/** The shape racers on space pos stand on. The finish has a spot for each of the two places. */
+export function shapeAt(layout: BoardLayout, pos: number, place: number): Shape {
+  if (pos <= 0) return layout.start;
+  if (pos <= layout.spaces.length) return layout.spaces[pos - 1];
+  return place === 2 ? layout.second : layout.first;
 }
 
-/**
- * Where to draw each of n racers sharing a space, as offsets from its
- * centre in board units: across the track first, then a second row.
- */
-export function crowdOffsets(n: number, space: Space, spread = 26): Point[] {
-  const local: Point[] = (() => {
-    switch (n) {
-      case 0:
-      case 1:
-        return [{ x: 0, y: 0 }];
-      case 2:
-        return [
-          { x: 0, y: -spread * 0.6 },
-          { x: 0, y: spread * 0.6 },
-        ];
-      case 3:
-        return [
-          { x: 0, y: -spread },
-          { x: 0, y: 0 },
-          { x: 0, y: spread },
-        ];
-      case 4:
-        return [
-          { x: -spread * 0.45, y: -spread * 0.6 },
-          { x: -spread * 0.45, y: spread * 0.6 },
-          { x: spread * 0.45, y: -spread * 0.6 },
-          { x: spread * 0.45, y: spread * 0.6 },
-        ];
-      default:
-        return [
-          { x: -spread * 0.45, y: -spread },
-          { x: -spread * 0.45, y: 0 },
-          { x: -spread * 0.45, y: spread },
-          { x: spread * 0.45, y: -spread * 0.5 },
-          { x: spread * 0.45, y: spread * 0.5 },
-        ];
-    }
-  })();
-  // local x is along the direction of travel, y is across it.
-  const r = (space.angle * Math.PI) / 180;
-  const cos = Math.cos(r);
-  const sin = Math.sin(r);
-  return local.map((p) => ({ x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos }));
+/** Where racer i of n stands on a shape, and how big it is next to a racer that has the space to itself. */
+export function standAt(shape: Shape, i: number, n: number): Point & { scale: number } {
+  const middle = { x: shape.x + shape.w / 2, y: shape.y + shape.h / 2 };
+  if (n === 1) return { ...middle, scale: 1 };
+  if (shape.w !== shape.h) {
+    // Along the start: in a row, or in two when there are many.
+    const many = n > 2;
+    const along = (i / (n - 1) - 0.5) * CELL * (many ? 1.35 : 1);
+    const across = many ? (i % 2 ? 0.27 : -0.27) * CELL : 0;
+    const wide = shape.w > shape.h;
+    return { x: middle.x + (wide ? along : across), y: middle.y + (wide ? across : along), scale: many ? 0.72 : 0.95 };
+  }
+  const angle = (2 * Math.PI * i) / n - (n === 2 ? 0 : Math.PI / 2);
+  const r = CELL * (n === 2 ? 0.24 : 0.28);
+  return { x: middle.x + r * Math.cos(angle), y: middle.y + r * Math.sin(angle), scale: n === 2 ? 0.8 : 0.68 };
 }

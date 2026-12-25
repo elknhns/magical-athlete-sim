@@ -1,8 +1,8 @@
-import type { RacerInfo } from "@/lib/protocol";
+import type { Racer } from "@/lib/protocol";
 import { RACER_ART } from "@/lib/racerArt";
 
 /** A racer's face. Fills its box; a racer without art shows its emoji. Decorative: name the racer next to it. */
-export function RacerFace({ racer, className = "" }: { racer: RacerInfo; className?: string }) {
+export function RacerFace({ racer, className = "" }: { racer: Racer; className?: string }) {
   const art = RACER_ART[racer.id];
   if (!art) {
     return (
@@ -18,7 +18,7 @@ export function RacerFace({ racer, className = "" }: { racer: RacerInfo; classNa
 }
 
 /** A racer mentioned in a line of text: small face and name. */
-export function RacerTag({ racer }: { racer: RacerInfo }) {
+export function RacerTag({ racer }: { racer: Racer }) {
   return (
     <span className="inline-flex items-center gap-1 align-bottom font-semibold whitespace-nowrap">
       <RacerFace racer={racer} className="h-[1.5em] w-[1.5em] shrink-0 rounded-[0.35em] border-[1.5px] border-[#141414]" />

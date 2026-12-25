@@ -1,7 +1,6 @@
 import { useId, type CSSProperties } from "react";
-import type { RacerInfo } from "@/lib/protocol";
-import { splitAbility } from "@/lib/names";
-import { CARD, FRAME, RACER_ART, WREATH } from "@/lib/racerArt";
+import type { Racer } from "@/lib/protocol";
+import { CARD, FRAME, KAWUNG, RACER_ART, SET_SIZE, WREATH } from "@/lib/racerArt";
 import { RacerFace } from "./RacerFace";
 
 /**
@@ -9,17 +8,16 @@ import { RacerFace } from "./RacerFace";
  * from art/cards; the words come from the server, so the card always states
  * the rules in play.
  */
-export function PlayingCard({ racer }: { racer: RacerInfo }) {
+export function PlayingCard({ racer }: { racer: Racer }) {
   const clip = useId();
   const art = RACER_ART[racer.id];
-  const ability = splitAbility(racer);
 
   if (!art) {
     return (
       <article className="flex flex-col items-center gap-3 rounded-3xl border-4 border-[#141414] bg-white p-6 text-center text-[#141414]">
         <RacerFace racer={racer} className="text-7xl" />
         <h3 className="font-title text-2xl">{racer.name}</h3>
-        <p className="font-semibold">{racer.ability}</p>
+        <p className="font-semibold">{racer.text}</p>
       </article>
     );
   }
@@ -59,16 +57,24 @@ export function PlayingCard({ racer }: { racer: RacerInfo }) {
       <div className="playing-card-words">
         <h3 className={racer.name.length > 14 ? "long" : ""}>{racer.name}</h3>
         <div className="box">
-          <p className={ability.text.length > 110 ? "small" : ""}>{ability.text}</p>
-          <div className={`ability ${ability.name.length > 16 ? "long" : ""}`}>{ability.name}</div>
-          <div className="number" aria-label={`Card ${art.no} of ${CARD.setSize}`}>
-            <svg viewBox="-1 0 26 24" fill={art.inner} aria-hidden>
-              <path d={WREATH.stems} fill="none" stroke={art.inner} strokeWidth={1.6} />
-              {WREATH.leaves.map((t) => (
-                <path key={t} d={WREATH.leaf} transform={t} />
-              ))}
-            </svg>
-            {art.no}/{CARD.setSize}
+          <p className={racer.text.length > 110 ? "small" : ""}>{racer.text}</p>
+          <div className={`ability ${racer.title.length > 16 ? "long" : ""}`}>{racer.title}</div>
+          <div className="number" aria-label={`Card ${art.no} of ${SET_SIZE[art.pack]}`}>
+            {art.pack === "base" ? (
+              <svg viewBox="-1 0 26 24" fill={art.inner} aria-hidden>
+                <path d={WREATH.stems} fill="none" stroke={art.inner} strokeWidth={1.6} />
+                {WREATH.leaves.map((t) => (
+                  <path key={t} d={WREATH.leaf} transform={t} />
+                ))}
+              </svg>
+            ) : (
+              <svg viewBox="1 1 22 22" fill={art.inner} aria-hidden>
+                {KAWUNG.turns.map((turn) => (
+                  <path key={turn} d={KAWUNG.petal} transform={`rotate(${turn} 12 12)`} />
+                ))}
+              </svg>
+            )}
+            {art.no}/{SET_SIZE[art.pack]}
           </div>
         </div>
       </div>

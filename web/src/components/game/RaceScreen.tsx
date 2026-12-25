@@ -1,0 +1,136 @@
+"use client";
+
+import { useState } from "react";
+import { boardById } from "@/lib/content";
+import type { ClientMessage, RoomView } from "@/lib/protocol";
+import type { Lookup } from "@/lib/names";
+import type { Playback } from "@/lib/usePlayback";
+import type { Timer } from "@/lib/useRoom";
+import { Button, Modal } from "../ui";
+import { EventLog } from "./EventLog";
+import { Portrait } from "./Portrait";
+import { RacerBar } from "./RacerBar";
+import { Standings } from "./Standings";
+import { Track } from "./Track";
+import { TurnSheet } from "./TurnSheet";
+
+const iconButton =
+  "flex size-11 items-center justify-center rounded-xl border-[2.5px] border-ink font-title text-[17px] shadow-[0_3px_0_#141414] cursor-pointer";
+
+/** One race: the board, who is on it, what just happened and what you can do. */
+export function RaceScreen({
+  room,
+  l,
+  playback,
+  secondsLeft,
+  timer,
+  send,
+  onCard,
+}: {
+  room: RoomView;
+  l: Lookup;
+  playback: Playback;
+  secondsLeft: number | null;
+  timer: Timer | null;
+  send: (m: ClientMessage) => void;
+  onCard: (racerId: string) => void;
+}) {
+  const match = room.match!;
+  const { shown, pending, runners, leaping } = playback;
+  const [open, setOpen] = useState<"log" | "scores" | null>(null);
+  // The server is done, but the last moves are still playing.
+  const finishing = pending.some((e) => e.type === "raceEnded");
+  const settled = pending.length === 0;
+  const decision = settled ? match.decision : undefined;
+  // Whose turn is playing out: the last to roll, or to miss one.
+  const turn = shown.findLast((x) => (x.event.type === "rolled" || x.event.type === "skipped") && !x.event.ability)?.event.racerId;
+  const moving = settled ? undefined : (turn && match.runners.some((r) => r.racerId === turn) ? turn : match.activeRacerId);
+  const choosing = decision?.choose && decision.playerId === room.youId;
+  const me = match.players.find((p) => p.id === room.youId);
+  // The score must not give away how the race ends.
+  const last = finishing ? match.results.at(-1)?.placings.find((p) => p.playerId === room.youId) : undefined;
+  const score = (me?.score ?? 0) - (last ? last.points + (last.laurels ?? 0) : 0);
+  const racing = match.runners.find((r) => r.playerId === room.youId)?.racerId;
+
+  return (
+    <main className="race">
+      <header className="race-head flex items-center justify-between gap-3 px-4 pt-3 pb-1">
+        <div className="sign-text">
+          <h1 className="font-title text-2xl leading-none">{boardById(match.board).name}</h1>
+          <p className="mt-1.5 font-title text-sm leading-none">
+            Race {match.race} of {match.totalRaces}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className={`${iconButton} bg-white`} aria-label="Event log" onClick={() => setOpen("log")}>
+            <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
+              <path d="M5 6h14M5 12h14M5 18h9" />
+            </svg>
+          </button>
+          <button type="button" className={`${iconButton} bg-gold`} aria-label={`Scores: you have ${score}`} onClick={() => setOpen("scores")}>
+            {score}
+          </button>
+        </div>
+      </header>
+
+      <Track
+        match={match}
+        runners={runners}
+        leaping={leaping}
+        settled={settled}
+        l={l}
+        onCard={onCard}
+        decision={decision}
+        onChoose={choosing ? (racerId) => send({ type: "decide", use: true, racerId }) : undefined}
+      />
+
+      <div className="race-side">
+        <RacerBar match={match} runners={runners} settled={settled} l={l} onCard={onCard} />
+        <EventLog log={shown} match={match} l={l} limit={3} className="race-log px-4 py-2 min-[760px]:p-0 max-[759.98px]:[&>li:nth-child(3)]:hidden" />
+        <TurnSheet
+          room={room}
+          l={l}
+          secondsLeft={secondsLeft}
+          timer={timer}
+          lastRoll={shown.findLast((x) => x.event.type === "rolled" && !x.event.ability)}
+          moving={moving}
+          send={send}
+        />
+      </div>
+
+      {open && (
+        <Modal label={open === "log" ? "Event log" : "Scores"} onClose={() => setOpen(null)} className="w-[min(420px,92vw)] overflow-visible">
+          <div className="panel flex max-h-[80svh] flex-col gap-4 overflow-y-auto p-4">
+            {open === "log" ? (
+              <>
+                <h2 className="font-title text-xl">What happened</h2>
+                <EventLog log={shown} match={match} l={l} limit={40} />
+              </>
+            ) : (
+              <>
+                <Standings room={room} l={l} caption="Match so far" hideLast={finishing} />
+                <div>
+                  <h2 className="mb-2 px-1.5 font-title text-lg">Your racers</h2>
+                  <ul className="grid grid-cols-4 gap-2 text-center text-[11px] font-extrabold">
+                    {me?.racers.map((id) => (
+                      <li key={id}>
+                        <button type="button" onClick={() => { setOpen(null); onCard(id); }} className={`w-full cursor-pointer ${me.used.includes(id) && id !== racing ? "opacity-50" : ""}`}>
+                          <Portrait racer={l.racer(id)} className="mx-auto mb-1 size-14" />
+                          {l.racer(id).name}
+                          <span className="block text-muted">{id === racing ? "racing now" : me.used.includes(id) ? "has raced" : "still to race"}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            )}
+            <Button variant="secondary" onClick={() => setOpen(null)}>
+              Close
+            </Button>
+          </div>
+        </Modal>
+      )}
+    </main>
+  );
+}

@@ -3,7 +3,9 @@
 # then open http://localhost:3000
 services:
   server:
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     ports:
       - "8080:8080"
     environment:
@@ -12,7 +14,7 @@ services:
 
   web:
     image: node:24-alpine
-    working_dir: /app
+    working_dir: /app/web
     command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm dev --hostname 0.0.0.0"
     ports:
       - "3000:3000"
@@ -21,9 +23,10 @@ services:
       # Let Corepack fetch the pinned pnpm without asking.
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     volumes:
-      - ./web:/app
+      - ./web:/app/web
+      - ./content:/app/content:ro
       # Keep Linux node_modules separate from the host's macOS ones.
-      - /app/node_modules
-      - /app/.next
+      - /app/web/node_modules
+      - /app/web/.next
     depends_on:
       - server

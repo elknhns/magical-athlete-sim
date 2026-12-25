@@ -1,0 +1,148 @@
+package engine
+
+import "github.com/mythmarathon/content"
+
+// Types in this file go over the wire as they are. web/src/lib/gen is
+// generated from them (pnpm gen).
+
+// BoardMode is how a match picks the board of each race.
+type BoardMode string
+
+const (
+	BoardModeOne    BoardMode = "one"    // the same board every race
+	BoardModeRotate BoardMode = "rotate" // the listed boards in turn
+	BoardModeRandom BoardMode = "random" // one of the listed boards, drawn every race
+)
+
+// Settings are the host's choices for a match.
+type Settings struct {
+	BoardMode BoardMode      `json:"boardMode"`
+	Boards    []string       `json:"boards"` // board ids; with "one", only the first is used
+	Packs     []content.Pack `json:"packs"`  // expansion packs in the draft, on top of the base set
+}
+
+type EventType string
+
+const (
+	EvDraftStarted EventType = "draftStarted"
+	EvDrafted      EventType = "drafted"
+	EvDraftEnded   EventType = "draftEnded"
+	EvPickStarted  EventType = "pickStarted"
+	EvPicked       EventType = "picked" // no racer id: picks stay secret until the reveal
+	EvRevealed     EventType = "revealed"
+	EvRaceStarted  EventType = "raceStarted"
+	EvRolled       EventType = "rolled" // Value is the total, Dice each die; Ability is set on a roll that moves nobody
+	EvMoved        EventType = "moved"
+	EvSwapped      EventType = "swapped" // several racers change places at once: Moves
+	EvFinished     EventType = "finished"
+	EvFerried      EventType = "ferried"  // RacerID is out of the race
+	EvAbility      EventType = "ability"  // RacerID's ability fired, on Target if set
+	EvBlocked      EventType = "blocked"  // RacerID protected Target (or itself) from Ability
+	EvTile         EventType = "tile"     // RacerID set off a tile
+	EvFlipped      EventType = "flipped"  // Phaethon turned; Value is 1 for Rising, 0 for Falling
+	EvTripped      EventType = "tripped"  // RacerID will skip its next turn; Ability or Tile says why
+	EvSkipped      EventType = "skipped"  // RacerID's turn was skipped; Ability says why, empty after a trip
+	EvDeclined     EventType = "declined" // an ability prompt ran out of time
+	EvRaceEnded    EventType = "raceEnded"
+	EvMatchEnded   EventType = "matchEnded"
+)
+
+// Event is one thing that happened, in order, so clients can animate and
+// log the game step by step. Every event is safe to show every player.
+type Event struct {
+	Type     EventType        `json:"type"`
+	Race     int              `json:"race,omitempty"`
+	Board    string           `json:"board,omitempty"`
+	PlayerID string           `json:"playerId,omitempty"`
+	RacerID  string           `json:"racerId,omitempty"`
+	Value    int              `json:"value,omitempty"`
+	Dice     []int            `json:"dice,omitempty"`
+	From     int              `json:"from,omitempty"`
+	To       int              `json:"to,omitempty"`
+	Leap     bool             `json:"leap,omitempty"` // moved straight there, not along the track
+	Moves    []Move           `json:"moves,omitempty"`
+	Place    int              `json:"place,omitempty"`
+	Points   int              `json:"points,omitempty"`
+	Auto     bool             `json:"auto,omitempty"` // done by the server on a timeout
+	Winners  []string         `json:"winners,omitempty"`
+	Picks    []Pick           `json:"picks,omitempty"`   // revealed picks
+	Target   string           `json:"target,omitempty"`  // racer affected by an ability
+	Ability  string           `json:"ability,omitempty"` // racer id whose ability caused this
+	Tile     content.TileKind `json:"tile,omitempty"`    // tile that caused this
+}
+
+type Move struct {
+	RacerID string `json:"racerId"`
+	From    int    `json:"from"`
+	To      int    `json:"to"`
+}
+
+// Pick is one player's racer for a race.
+type Pick struct {
+	PlayerID string `json:"playerId"`
+	RacerID  string `json:"racerId"`
+}
+
+type Placing struct {
+	PlayerID string `json:"playerId"`
+	RacerID  string `json:"racerId"`
+	Place    int    `json:"place"`             // 0 = did not finish
+	Points   int    `json:"points"`            // for the place
+	Laurels  int    `json:"laurels,omitempty"` // 1 more point each
+	Out      bool   `json:"out,omitempty"`     // taken out of the race
+}
+
+type RaceResult struct {
+	Number   int       `json:"number"`
+	Board    string    `json:"board"`
+	Placings []Placing `json:"placings"`
+}
+
+// DecisionKind says which ability is asking.
+type DecisionKind string
+
+const (
+	DecideStone   DecisionKind = "stone"   // Medusa: trip one of Targets
+	DecideBat     DecisionKind = "bat"     // Dracula: fly to To instead of moving Roll
+	DecideReroll  DecisionKind = "reroll"  // Leprechaun: reroll Roll
+	DecideSwap    DecisionKind = "swap"    // Loki: swap places with one of Targets
+	DecideEcho    DecisionKind = "echo"    // Echo: move the Roll that Targets[0] just rolled
+	DecideDice    DecisionKind = "dice"    // Icarus: roll 2 dice; declining rolls 1
+	DecideCurse   DecisionKind = "curse"   // Cassandra: switch off one of Targets
+	DecideBox     DecisionKind = "box"     // Pandora: make one of Targets roll
+	DecideDiscord DecisionKind = "discord" // Eris: flip the order of Targets
+	DecideLeap    DecisionKind = "leap"    // Hanuman: leap to To; declining rolls
+	DecideJump    DecisionKind = "jump"    // Kancil: jump to one of Targets; declining rolls
+	DecideDawn    DecisionKind = "dawn"    // Roro Jonggrang: stop Targets[0] short of the finish
+	DecideVolley  DecisionKind = "volley"  // Arjuna: trip Targets and stay; declining rolls
+)
+
+// Decision is an open ability prompt. It can be for a player whose turn it
+// isn't. Declining is always allowed, and is what happens on a timeout.
+type Decision struct {
+	PlayerID string       `json:"playerId"`
+	RacerID  string       `json:"racerId"`
+	Kind     DecisionKind `json:"kind"`
+	Targets  []string     `json:"targets,omitempty"` // racers it would affect
+	Choose   bool         `json:"choose,omitempty"`  // using it means picking one of Targets
+	Roll     int          `json:"roll,omitempty"`    // the roll it's about
+	To       int          `json:"to,omitempty"`      // where the racer would end up
+}
+
+// Runner is one racer in the current race. Everything here would be visible
+// on a table: a figure's space, a marker, or a turned card.
+type Runner struct {
+	RacerID  string `json:"racerId"`
+	PlayerID string `json:"playerId"`
+	Pos      int    `json:"pos"`
+	Place    int    `json:"place"`              // 0 while still racing
+	Out      bool   `json:"out,omitempty"`      // left the race
+	Tripped  bool   `json:"tripped,omitempty"`  // skips its next turn
+	Cursed   bool   `json:"cursed,omitempty"`   // its ability does nothing (Cassandra)
+	UsedOnce bool   `json:"usedOnce,omitempty"` // once-per-race ability spent
+	Falling  bool   `json:"falling,omitempty"`  // Phaethon
+	Echoed   bool   `json:"echoed,omitempty"`   // Echo has moved this round
+	Resting  bool   `json:"resting,omitempty"`  // Arjuna shot last turn, so he must roll now
+	Tokens   int    `json:"tokens,omitempty"`   // Si Kabayan's +1s
+	Laurels  int    `json:"laurels,omitempty"`  // points picked up on the track
+}
