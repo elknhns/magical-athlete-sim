@@ -58,7 +58,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ name }),
     }),
-  getRoom: (code: string) => request<RoomSummary>(`/api/rooms/${encodeURIComponent(code)}`),
+  getRoom: (code: string, signal?: AbortSignal) => request<RoomSummary>(`/api/rooms/${encodeURIComponent(code)}`, { signal }),
 };
 
 /** Error text a player can act on. */

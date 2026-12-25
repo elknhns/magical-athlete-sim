@@ -13,6 +13,8 @@ import { Lobby } from "./Lobby";
 import { NameField } from "./NameField";
 import { Button, Card, ErrorText, Page, Shell } from "./ui";
 
+const BLOCKED = "This network may be blocking the game. Try turning off your VPN or switching networks. Still retrying…";
+
 export function RoomScreen() {
   use(browser("Reads the guest seat token from localStorage."));
   const code = normalizeCode(useSearchParams().get("code") ?? "");
@@ -83,7 +85,7 @@ function JoinByLink({ code, onSeat }: { code: string; onSeat: (s: SeatResponse) 
 }
 
 function ConnectedRoom({ seat, onRejoin }: { seat: SeatResponse; onRejoin: () => void }) {
-  const { status, room, error, endedReason, timer, log, send, clearError } = useRoom(seat);
+  const { status, blocked, room, error, endedReason, timer, log, send, clearError } = useRoom(seat);
 
   if (status === "ended") {
     return (
@@ -106,7 +108,9 @@ function ConnectedRoom({ seat, onRejoin }: { seat: SeatResponse; onRejoin: () =>
   if (!room) {
     return (
       <Shell>
-        <Card className="text-center font-bold">{status === "reconnecting" ? "Can’t reach the server, retrying…" : "Connecting…"}</Card>
+        <Card className="text-center font-bold">
+          <p role="status">{status !== "reconnecting" ? "Connecting…" : blocked ? BLOCKED : "Can’t reach the server, retrying…"}</p>
+        </Card>
       </Shell>
     );
   }
@@ -124,7 +128,7 @@ function ConnectedRoom({ seat, onRejoin }: { seat: SeatResponse; onRejoin: () =>
       <div className="pointer-events-none fixed inset-x-0 top-2 z-[70] mx-auto flex max-w-md flex-col gap-2 px-4">
         {status === "reconnecting" && (
           <p role="status" className="rounded-xl border-2 border-ink bg-gold px-4 py-2 text-center text-sm font-extrabold">
-            Connection lost. Reconnecting…
+            {blocked ? BLOCKED : "Connection lost. Reconnecting…"}
           </p>
         )}
         {error && (

@@ -21,6 +21,8 @@ export interface Timer {
 
 export interface RoomState {
   status: ConnStatus;
+  /** The server answers plain requests but the live connection fails: a VPN, proxy or firewall is likely in the way. */
+  blocked: boolean;
   room: RoomView | null;
   /** Last action error from the server (e.g. "only the host can do that"). */
   error: string | null;
@@ -35,6 +37,8 @@ export interface RoomState {
 }
 
 const MAX_BACKOFF_MS = 8000;
+/** How long to wait for the room before giving up on a connection: some networks leave it hanging instead of refusing it. */
+const CONNECT_TIMEOUT_MS = 8000;
 const LOG_SIZE = 40;
 
 /**
@@ -44,6 +48,7 @@ const LOG_SIZE = 40;
  */
 export function useRoom(seat: SeatResponse | null): RoomState {
   const [status, setStatus] = useState<ConnStatus>("connecting");
+  const [blocked, setBlocked] = useState(false);
   const [room, setRoom] = useState<RoomView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [endedReason, setEndedReason] = useState<string | null>(null);
@@ -57,20 +62,23 @@ export function useRoom(seat: SeatResponse | null): RoomState {
     let attempt = 0;
     let ended = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let deadline: ReturnType<typeof setTimeout> | undefined;
 
     const connect = () => {
       const ws = new WebSocket(wsUrl(seat.code, seat.token));
       wsRef.current = ws;
 
-      ws.onopen = () => {
-        attempt = 0;
-        setStatus("open");
-      };
       ws.onmessage = (ev) => {
+        if (wsRef.current !== ws) return; // already given up on
         const msg = JSON.parse(ev.data as string) as ServerMessage;
         switch (msg.type) {
           case "state": {
             if (!msg.room) break;
+            // Only now does the connection work: a proxy may open it and then hold everything back.
+            clearTimeout(deadline);
+            attempt = 0;
+            setStatus("open");
+            setBlocked(false);
             const match = msg.room.match;
             setRoom(msg.room);
             setTimer(match && match.timeLeftMs > 0 ? { deadline: Date.now() + match.timeLeftMs, leftMs: match.timeLeftMs, fullMs: match.timerMs || match.timeLeftMs } : null);
@@ -89,8 +97,10 @@ export function useRoom(seat: SeatResponse | null): RoomState {
             break;
         }
       };
-      ws.onclose = () => {
-        if (wsRef.current === ws) wsRef.current = null;
+      const lost = (timedOut: boolean) => {
+        if (wsRef.current !== ws) return; // already given up on
+        wsRef.current = null;
+        clearTimeout(deadline);
         if (ended) return;
         setStatus("reconnecting");
         const delay = Math.min(MAX_BACKOFF_MS, 500 * 2 ** attempt) + Math.random() * 250;
@@ -98,10 +108,13 @@ export function useRoom(seat: SeatResponse | null): RoomState {
         timer = setTimeout(async () => {
           // If the room no longer exists the upgrade fails with a 404 that
           // the WebSocket API hides, so ask the REST API before retrying.
-          if (attempt > 1) {
+          if (timedOut || attempt > 1) {
             try {
-              await api.getRoom(seat.code);
+              await api.getRoom(seat.code, AbortSignal.timeout(CONNECT_TIMEOUT_MS));
+              if (!ended && !wsRef.current) setBlocked(true);
             } catch (err) {
+              if (ended) return;
+              setBlocked(false);
               if (err instanceof ApiError && err.code === "room_not_found") {
                 ended = true;
                 setEndedReason("This room has closed.");
@@ -110,9 +123,15 @@ export function useRoom(seat: SeatResponse | null): RoomState {
               }
             }
           }
-          if (!ended) connect();
+          // Waking up may have connected in the meantime.
+          if (!ended && !wsRef.current) connect();
         }, delay);
       };
+      ws.onclose = () => lost(false);
+      deadline = setTimeout(() => {
+        lost(true);
+        ws.close();
+      }, CONNECT_TIMEOUT_MS);
     };
 
     connect();
@@ -129,6 +148,7 @@ export function useRoom(seat: SeatResponse | null): RoomState {
     return () => {
       ended = true;
       clearTimeout(timer);
+      clearTimeout(deadline);
       window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", wake);
       wsRef.current?.close();
@@ -147,5 +167,5 @@ export function useRoom(seat: SeatResponse | null): RoomState {
 
   const clearError = useCallback(() => setError(null), []);
 
-  return { status, room, error, endedReason, timer, log, send, clearError };
+  return { status, blocked, room, error, endedReason, timer, log, send, clearError };
 }
