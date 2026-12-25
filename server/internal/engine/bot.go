@@ -14,8 +14,10 @@ var botRank = map[string]int{
 	"babayaga":   18,
 	"hare":       18,
 	"garuda":     16,
-	"phaethon":   16,
 	"leprechaun": 16,
+	"charon":     16,
+	"eris":       16,
+	"phaethon":   15,
 	"butoijo":    15,
 	"wukong":     15,
 	"atalanta":   15,
@@ -23,11 +25,11 @@ var botRank = map[string]int{
 	"horseman":   14,
 	"sphinx":     14,
 	"piper":      13,
-	"charon":     13,
 	"medusa":     13,
 	"morpheus":   13,
 	"naga":       13,
 	"hanuman":    12,
+	"kumbakarna": 12,
 	"kuntilanak": 12,
 	"robin":      12,
 	"barong":     12,
@@ -38,12 +40,10 @@ var botRank = map[string]int{
 	"jonggrang":  11,
 	"cassandra":  10,
 	"kidul":      10,
-	"kumbakarna": 10,
 	"achilles":   10,
 	"cyclops":    10,
 	"kraken":     10,
 	"kancil":     9,
-	"eris":       9,
 	"tortoise":   8,
 	"arjuna":     8,
 	"kabayan":    6,
@@ -100,8 +100,8 @@ func (s *State) botAnswer(d *Decision) (use bool, target string) {
 	case DecideVolley:
 		return len(d.Targets) >= 2, ""
 	case DecideDiscord:
-		// Only worth it once the others are spread out.
-		return s.leader(me).Pos >= s.Board().Length/2, ""
+		// Once per race, and it costs her roll: save it for a long way.
+		return gain >= 8, ""
 	case DecideStone, DecideCurse, DecideBox:
 		return true, s.furthest(d.Targets)
 	case DecideSwap:

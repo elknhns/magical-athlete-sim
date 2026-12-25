@@ -51,8 +51,8 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 20 | **Atalanta** | *Golden Apples.* I move my roll +1. But if I roll a 1, a golden apple distracts me and I don't move. | own roll | implemented |
 | 21 | **Sphinx** | *Riddle.* Whenever another racer rolls the same number as the roll just before it, it doesn't move. | passive, others' roll | implemented |
 | 22 | **Morpheus** | *Sleep.* Whenever another racer rolls a 1, it moves 1, then trips. | passive, others' roll | implemented |
-| 23 | **Charon** | *Ferryman.* When I pass the racer alone in last place, it leaves the race and scores nothing. | own pass, elimination | implemented |
-| 24 | **Eris** | *Apple of Discord.* Once per race, at the start of my turn, I may flip the order of all other racers: first swaps with last, second with second-to-last, and so on. | decision, turn start, once per race | implemented |
+| 23 | **Charon** | *Ferryman.* When I pass exactly one racer, it leaves the race and scores nothing. | own pass, elimination | implemented |
+| 24 | **Eris** | *Apple of Discord.* Once per race, instead of rolling, I may flip everyone's order, mine too: first swaps with last, second with second-to-last, and so on. | decision, roll replacement, once per race | implemented |
 | 25 | **Phaethon** | *Sun Chariot.* Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip at every corner, even when moved. | own move, board shape | implemented |
 | 26 | **Hanuman** | *Leap to Lanka.* Once per race, instead of rolling, I may leap straight to the race leader's space. | decision, roll replacement, once per race | implemented |
 
@@ -67,7 +67,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 31 | **Garuda** | *Langit Terbuka.* I move double my roll if no other racer is within 2 spaces of me when my turn starts. | turn start |
 | 32 | **Barong** | *Penjaga.* Racers on my space, me included, can't be affected by other racers' abilities. | aura |
 | 33 | **Si Kabayan** | *Santai.* I never move more than 3 on my own roll. For every racer that passes me, I move +1 on my next move. | own move + others' pass |
-| 34 | **Kumbakarna** | *Raksasa Tidur.* No other racer can end its move on my space. A racer that would is placed on the space just ahead of me, and trips for waking me. | others' landing, space exclusion |
+| 34 | **Kumbakarna** | *Raksasa Tidur.* I never share my space. Any racer that lands on me, or that I land on, is placed just ahead of me and trips. | others' landing, own landing, space exclusion |
 | 35 | **Kuntilanak** | *Tawa Seram.* A racer that passes me and ends its move within 2 spaces ahead of me trips. | others' pass |
 | 36 | **Roro Jonggrang** | *Fajar Palsu.* Once per race, when another racer would cross the finish line, I may stop it on the last space before the finish. | decision, others' finish, once per race |
 | 37 | **Arjuna** | *Hujan Panah.* Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I don't move this turn. Not two turns in a row. | decision, roll replacement |
@@ -142,10 +142,12 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Echo's round.** It runs from the start of the turn after Echo's to the end of Echo's own turn.
 - **Echo and roll effects.** Echo never rolls, so Sphinx, Morpheus and Baba Yaga never react to her.
 - **Cassandra on passive racers.** Naming Sphinx or Morpheus switches their rule off for everyone until Cassandra's next turn.
-- **Eris and protected racers.** Hermes, Gatotkaca (if the swap would move him back) and racers on Barong's space stay where they are and are left out of the reversal. The reversal triggers no pass or landing abilities.
+- **Eris and protected racers.** Hermes, Gatotkaca (if the swap would move him back) and racers on Barong's space stay where they are and are left out of the reversal. The reversal triggers no pass or landing abilities. Eris always takes part, even from Barong's space.
 - **Roro Jonggrang vs. Hermes.** Hermes can't be stopped, so she can't use her ability on him.
+- **Charon's passenger.** His own move has to pass exactly one racer still in the race, wherever it stands: two or more, even on one space, and he takes nobody. Landing on a racer's space isn't passing it, and leaving a space he shared isn't either.
 - **Race end with Charon.** The race ends when two racers have finished, or when no unfinished racer is left. If only one racer finishes, nobody scores 2nd place.
 - **Barong vs. Nyi Roro Kidul's tide.** The aura wins: racers on Barong's space don't move back.
+- **Kumbakarna landing on others.** Any move that ends on an occupied space counts, including moves caused by abilities or tiles. Each racer there moves to the space just ahead of him, trips, and sets off what it lands on, tile included. If that space is the finish, it finishes and doesn't trip. Nothing happens on the start space. Racers on Barong's space stay with him.
 - **Hermes vs. Kumbakarna.** Hermes is still placed ahead of Kumbakarna, because that isn't a stop or a move back, but he doesn't trip.
 - **Loki swapping with Gatotkaca or Hermes.** The swap would move them back, so it can't be chosen.
 - **Dracula flying to Kumbakarna.** He is placed just ahead of Kumbakarna and trips.

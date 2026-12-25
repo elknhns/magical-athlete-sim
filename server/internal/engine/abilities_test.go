@@ -509,13 +509,27 @@ func TestCharon(t *testing.T) {
 	s := race(t, []int{4, 3}, at{"charon", 0}, at{plain, 2}, at{plain2, 9})
 	ev := roll(t, s)
 	if !s.runner(plain).Out || count(ev, EvFerried, plain) != 1 || activeRacer(s) != plain2 {
-		t.Fatalf("the racer alone in last leaves the race: %+v", ev)
+		t.Fatalf("the only racer he passes leaves the race: %+v", ev)
 	}
-	// Two in last place: neither is alone.
-	s = race(t, []int{4}, at{"charon", 0}, at{plain, 2}, at{plain2, 2})
+	// It doesn't have to be in last place.
+	s = race(t, []int{4}, at{"charon", 5}, at{plain, 7}, at{plain2, 1})
 	roll(t, s)
-	if s.runner(plain).Out || s.runner(plain2).Out {
-		t.Fatal("nobody was alone in last place")
+	if !s.runner(plain).Out || s.runner(plain2).Out {
+		t.Fatal("he ferries the leader too")
+	}
+	// Two at once are too many for his boat, on one space or on two.
+	for _, second := range []int{2, 3} {
+		s = race(t, []int{4}, at{"charon", 0}, at{plain, 2}, at{plain2, second})
+		roll(t, s)
+		if s.runner(plain).Out || s.runner(plain2).Out {
+			t.Fatal("he passed two racers")
+		}
+	}
+	// Landing beside a racer isn't passing it.
+	s = race(t, []int{4}, at{"charon", 0}, at{plain, 4}, at{plain2, 9})
+	roll(t, s)
+	if s.runner(plain).Out {
+		t.Fatal("he only caught up with it")
 	}
 	// The last one on the track still has to finish, and nobody is 2nd.
 	s = raceOn(t, "meadow-run", []int{4, 6}, func(s *State) { s.runner(plain).Laurels = 2 }, at{"charon", 23}, at{plain, 25})
@@ -533,14 +547,20 @@ func TestCharon(t *testing.T) {
 func TestEris(t *testing.T) {
 	s := race(t, []int{2}, at{"eris", 1}, at{plain, 12}, at{plain2, 7}, at{"horseman", 5}, at{"medusa", 9})
 	ev := decide(t, s, DecideDiscord, true, "")
-	wantPos(t, s, map[string]int{"eris": 1, plain: 5, "medusa": 7, plain2: 9, "horseman": 12})
-	if count(ev, EvSwapped, "eris") != 1 || !s.runner("eris").UsedOnce {
-		t.Fatalf("one event, once per race: %+v", ev)
+	wantPos(t, s, map[string]int{"eris": 12, "horseman": 9, plain2: 7, "medusa": 5, plain: 1})
+	if count(ev, EvSwapped, "eris") != 1 || !s.runner("eris").UsedOnce || s.Active().RacerID != plain {
+		t.Fatalf("one event, once per race, instead of her roll: %+v", ev)
 	}
+	s = race(t, []int{2}, at{"eris", 1}, at{plain, 12})
+	if d := s.Race.Decision; d == nil || d.To != 12 || !slices.Equal(d.Targets, []string{plain}) {
+		t.Fatalf("the prompt says where she would go: %+v", d)
+	}
+	decide(t, s, DecideDiscord, false, "") // then she rolls
+	wantPos(t, s, map[string]int{"eris": 3, plain: 12})
 	// Protected racers are left out of the flip.
 	s = race(t, nil, at{"eris", 1}, at{"hermes", 14}, at{"gatotkaca", 12}, at{plain, 9}, at{plain2, 4})
 	decide(t, s, DecideDiscord, true, "")
-	wantPos(t, s, map[string]int{"hermes": 14, "gatotkaca": 12, plain: 4, plain2: 9})
+	wantPos(t, s, map[string]int{"hermes": 14, "gatotkaca": 12, "eris": 9, plain2: 4, plain: 1})
 }
 
 func TestPhaethon(t *testing.T) {
@@ -567,9 +587,9 @@ func TestPhaethon(t *testing.T) {
 	}
 
 	// His direction follows his space, whoever moves him.
-	s = race(t, nil, at{"eris", 1}, at{"phaethon", 3}, at{plain, 9})
+	s = race(t, nil, at{"eris", 1}, at{"phaethon", 3}, at{plain, 9}, at{plain2, 8})
 	ev = decide(t, s, DecideDiscord, true, "")
-	wantPos(t, s, map[string]int{"phaethon": 9})
+	wantPos(t, s, map[string]int{"phaethon": 8})
 	if !s.runner("phaethon").Falling || count(ev, EvFlipped, "phaethon") != 1 {
 		t.Fatal("being swapped past a corner flips him")
 	}
@@ -702,6 +722,26 @@ func TestKumbakarna(t *testing.T) {
 	decide(t, s, DecideBat, true, "")
 	wantPos(t, s, map[string]int{"dracula": 4})
 	wantTripped(t, s, true, "dracula")
+
+	// The same goes for whoever he lands on.
+	s = race(t, []int{3}, at{"kumbakarna", 2}, at{plain, 5}, at{"hermes", 5}, at{plain2, 4})
+	ev = roll(t, s)
+	wantPos(t, s, map[string]int{"kumbakarna": 5, plain: 6, "hermes": 6, plain2: 4})
+	if count(ev, EvAbility, "kumbakarna") != 1 || count(ev, EvTripped, plain) != 1 || count(ev, EvSkipped, plain) != 1 {
+		t.Fatalf("one flop, and the racer he landed on loses its turn: %+v", ev)
+	}
+	wantTripped(t, s, false, "hermes", plain2, "kumbakarna")
+	// Racers on Barong's space stay put.
+	s = race(t, []int{3}, at{"kumbakarna", 2}, at{plain, 5}, at{"barong", 5})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"kumbakarna": 5, plain: 5, "barong": 5})
+	wantTripped(t, s, false, plain, "barong")
+	// They may be sent over the finish, before him.
+	s = race(t, []int{3}, at{"kumbakarna", 26}, at{plain, 29}, at{plain2, 4})
+	roll(t, s)
+	if s.runner(plain).Place != 1 {
+		t.Fatal("the space ahead of him was the finish")
+	}
 }
 
 func TestKuntilanak(t *testing.T) {

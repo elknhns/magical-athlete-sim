@@ -119,7 +119,7 @@ const (
 	DecideDice    DecisionKind = "dice"    // Icarus: roll 2 dice; declining rolls 1
 	DecideCurse   DecisionKind = "curse"   // Cassandra: switch off one of Targets
 	DecideBox     DecisionKind = "box"     // Pandora: make one of Targets roll
-	DecideDiscord DecisionKind = "discord" // Eris: flip the order of Targets
+	DecideDiscord DecisionKind = "discord" // Eris: flip the order of Targets and herself
 	DecideLeap    DecisionKind = "leap"    // Hanuman: leap to To; declining rolls
 	DecideJump    DecisionKind = "jump"    // Kancil: jump to one of Targets; declining rolls
 	DecideDawn    DecisionKind = "dawn"    // Roro Jonggrang: stop Targets[0] short of the finish

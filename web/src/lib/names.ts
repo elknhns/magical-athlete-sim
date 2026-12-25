@@ -158,9 +158,9 @@ function describeAbility(e: GameEvent, l: Lookup): string {
     case "wukong":
       return `A 6! Sun Wukong rolls again: ${v} in all`;
     case "charon":
-      return `Charon passes ${target}, who is in last place`;
+      return `Charon passes only ${target}, who now has to board`;
     case "eris":
-      return "Eris throws her apple: everyone else's order flips!";
+      return "Eris throws her apple: everyone's order flips!";
     case "hanuman":
       return `Hanuman leaps to ${target}!`;
     case "kancil":
@@ -170,7 +170,7 @@ function describeAbility(e: GameEvent, l: Lookup): string {
     case "kabayan":
       return target ? `${target} passes Si Kabayan: +1 on his next move` : `Si Kabayan strolls ${v}`;
     case "kumbakarna":
-      return `${target} wakes Kumbakarna`;
+      return e.target ? `${target} wakes Kumbakarna` : "Kumbakarna flops down and bumps everyone there ahead";
     case "kuntilanak":
       return `Kuntilanak laughs at ${target}`;
     case "jonggrang":

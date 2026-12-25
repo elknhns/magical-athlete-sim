@@ -41,7 +41,7 @@ function question(d: Decision, l: Lookup): Question {
     case "dice":
       return { text: "Roll 2 dice? If they add up to 10 or more, you fall back 4.", yes: "Roll 2 dice", no: "Roll 1", rolls: "both" };
     case "discord":
-      return { text: "Flip the order of all the others? First swaps with last. Once per race.", yes: "Flip them", no: "Not now" };
+      return { text: `Flip everyone's order, yours too? ${d.to ? `You go to space ${d.to}` : "You stay where you are"}. Once per race.`, yes: "Flip them", no: "Roll instead", rolls: "no" };
     case "leap":
       return { text: `Leap straight to ${target} on space ${d.to}? Once per race.`, yes: "Leap", no: "Roll instead", rolls: "no" };
     case "dawn":

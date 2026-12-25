@@ -44,20 +44,6 @@ func (s *State) startAbilities(a *Runner) {
 		if t := s.choose(a, DecideBox, s.touchable(a, s.others(a))); t != nil {
 			s.openBox(a, t)
 		}
-	case s.has(a, "eris") && !a.UsedOnce:
-		moves := s.discord(a)
-		if len(moves) == 0 {
-			return
-		}
-		var targets []string
-		for _, m := range moves {
-			targets = append(targets, m.RacerID)
-		}
-		if s.ask(prompt(a, DecideDiscord, Decision{Targets: targets})).Use {
-			a.UsedOnce = true
-			s.emit(ability(a, nil, 0))
-			s.swap(a, moves)
-		}
 	case s.has(a, "kidul"):
 		if tide := s.within(a, -a.Pos, -1); slices.ContainsFunc(tide, func(r *Runner) bool { return r.Pos > 0 }) {
 			s.emit(ability(a, nil, 0))
@@ -87,11 +73,11 @@ func (s *State) openBox(a, t *Runner) {
 	}
 }
 
-// discord is where Eris would send everyone: the order of the others
+// discord is where Eris would send everyone, herself included: the order
 // flipped. Racers that can't be touched, or would be moved back though they
 // can't be, are left out.
 func (s *State) discord(a *Runner) []Move {
-	in := s.touchable(a, s.others(a))
+	in := s.touchable(a, append(s.others(a), a))
 	in = keep(in, func(r *Runner) bool { return !s.has(r, "hermes") })
 	sort.SliceStable(in, func(i, j int) bool { return in[i].Pos > in[j].Pos })
 	for {
@@ -143,6 +129,25 @@ func (s *State) replaceRoll(a *Runner) bool {
 			a.UsedOnce = true
 			s.emit(ability(a, l, 0))
 			s.finishMove(a, l.Pos, how{by: a, leap: true}, true)
+			return true
+		}
+	case s.has(a, "eris") && !a.UsedOnce:
+		moves := s.discord(a)
+		if len(moves) == 0 {
+			return false
+		}
+		var d Decision
+		for _, m := range moves {
+			if m.RacerID == a.RacerID {
+				d.To = m.To
+			} else {
+				d.Targets = append(d.Targets, m.RacerID)
+			}
+		}
+		if s.ask(prompt(a, DecideDiscord, d)).Use {
+			a.UsedOnce = true
+			s.emit(ability(a, nil, 0))
+			s.swap(a, moves)
 			return true
 		}
 	case s.has(a, "kancil"):
@@ -224,19 +229,16 @@ func (s *State) pass(x *Runner, passed []*Runner, leaderPos int) {
 			s.shift(passed[i], -1, x)
 			s.place(x, x.Pos+1, how{by: x})
 		}
-	case s.has(x, "charon"):
-		for _, r := range passed {
-			if s.soleLast(r) && s.canStop(x, r) {
-				s.emit(ability(x, r, 0))
-				r.Out = true
-				if r.RacerID == "cassandra" {
-					s.liftCurse()
-				}
-				e := event(EvFerried, r)
-				e.Ability = x.RacerID
-				s.emit(e)
-				break
+	case s.has(x, "charon") && len(passed) == 1:
+		if r := passed[0]; s.canStop(x, r) {
+			s.emit(ability(x, r, 0))
+			r.Out = true
+			if r.RacerID == "cassandra" {
+				s.liftCurse()
 			}
+			e := event(EvFerried, r)
+			e.Ability = x.RacerID
+			s.emit(e)
 		}
 	}
 }
@@ -275,6 +277,25 @@ func (s *State) land(x *Runner) {
 	if s.has(x, "horseman") && x.Pos > 0 {
 		for _, o := range s.within(x, 0, 0) {
 			s.spring(o, x)
+		}
+	}
+	if s.has(x, "kumbakarna") && x.Pos > 0 {
+		s.flop(x)
+	}
+}
+
+// flop: Kumbakarna lies down on an occupied space. Whoever was there ends
+// up just ahead of him and trips, as when they land on him (see place).
+func (s *State) flop(k *Runner) {
+	under := s.touchable(k, s.within(k, 0, 0))
+	if len(under) == 0 {
+		return
+	}
+	s.emit(ability(k, nil, len(under)))
+	for _, r := range under {
+		if r.Pos == k.Pos {
+			s.shift(r, 1, k)
+			s.trip(r, k)
 		}
 	}
 }

@@ -53,11 +53,12 @@ func TestBotOnlyMovesOnItsTurn(t *testing.T) {
 
 func TestBotDraftsStrongRacersFirst(t *testing.T) {
 	s := newMatch(t, 2, 3, DefaultConfig())
+	pool := slices.Clone(s.Draft.Pool)
 	ev := botAct(t, s)
 	got := botRank[ev[0].RacerID]
 	better := 0
-	for _, r := range Roster {
-		if r.Pack == content.PackBase && botRank[r.ID] > got {
+	for _, id := range pool { // it can only pick from the cards on the table
+		if botRank[id] > got {
 			better++
 		}
 	}

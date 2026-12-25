@@ -80,7 +80,7 @@ export function targetsOf(e: GameEvent, pending: GameEvent[]): string[] {
   for (const next of pending) {
     if (next.type === "ability" || next.type === "rolled" || next.type === "skipped") break;
     if (next.ability !== e.racerId) continue;
-    if (next.type === "swapped") next.moves?.forEach((m) => hit.add(m.racerId));
+    if (next.type === "swapped") next.moves?.forEach((m) => m.racerId !== e.racerId && hit.add(m.racerId));
     else if (next.racerId && next.racerId !== e.racerId) hit.add(next.racerId);
   }
   return [...hit];
