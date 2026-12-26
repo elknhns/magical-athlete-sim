@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { greet } from "@/lib/audio";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
@@ -8,6 +9,7 @@ import type { Playback } from "@/lib/usePlayback";
 import type { Timer } from "@/lib/useRoom";
 import { useScrollToTop } from "@/lib/useScrollToTop";
 import { Button, TimerBar } from "../ui";
+import { SoundButton } from "../Sound";
 import { Portrait } from "./Portrait";
 import { RacerCard } from "./RacerCard";
 
@@ -85,11 +87,14 @@ export function DraftBoard({
     <main ref={main} className="flex w-full flex-1 flex-col">
       <header className="sticky top-0 z-20 border-b-[3px] border-ink bg-white">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <h1 className="font-title text-2xl">Snake draft</h1>
-            <span className="text-[13px] font-extrabold">
-              Deal {deal} of {perPlayer / 2} · pick {Math.min(pickNo + 1, draft.order.length)} of {draft.order.length}
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="font-title text-2xl whitespace-nowrap">Snake draft</h1>
+            <span className="ml-auto text-right text-[13px] leading-tight font-extrabold">
+              <span className="max-sm:block">Deal {deal} of {perPlayer / 2}</span>
+              <span className="max-sm:hidden"> · </span>
+              <span className="max-sm:block">pick {Math.min(pickNo + 1, draft.order.length)} of {draft.order.length}</span>
             </span>
+            <SoundButton />
           </div>
           <ul className="grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-2.5" aria-label="Who has which racers">
             {draft.order.slice(0, n).map((playerId) => {
@@ -135,7 +140,7 @@ export function DraftBoard({
                 racer={l.racer(id)}
                 selected={id === pick?.id}
                 disabled={!!by}
-                onClick={() => (by ? onCard(id) : setChosen(id))}
+                onClick={() => { if (by) return onCard(id); setChosen(id); greet(id); }}
                 note={
                   by && (
                     <span className="chip" style={{ background: seatColor(match, by).color, color: seatColor(match, by).ink }}>

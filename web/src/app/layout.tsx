@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Grandstander, Nunito, Titan_One } from "next/font/google";
+import { SoundRoot } from "@/components/Sound";
 import "./globals.css";
 
 const body = Nunito({ variable: "--font-body", subsets: ["latin"] });
@@ -15,7 +16,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${body.variable} ${title.variable} ${card.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">
+        {children}
+        <SoundRoot />
+      </body>
     </html>
   );
 }

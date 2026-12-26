@@ -62,6 +62,7 @@ After changing a Go type that the website uses, run `cd web && pnpm gen` and com
 | `server/internal/protocol` | JSON message types (`web/src/lib/gen` is generated from them) |
 | `web/src/app` | Next.js pages: `/` and `/room?code=ABCD` (static export) |
 | `web/src/lib` | API client, WebSocket hook with auto-reconnect, event playback for animation, board layout, guest seat storage |
+| `web/src/lib/audio` | All sound, made in the browser with Web Audio (no audio files): `steps.ts` has a footstep for every racer, `sfx.ts` a sound for every game event, `music.ts` the songs |
 | `web/scripts/gen-types.ts` | Generates `web/src/lib/gen` from the Go types with tygo (`pnpm gen`) |
 | `web/scripts/meadow-art.ts` | Draws the background, `web/public/board/meadow.svg` (`pnpm meadow-art`) |
 | `web/public/racers`, `web/src/lib/racerArt.ts` | Racer pictures, faces and card frame, exported from [`art/cards`](art/cards/README.md) by `web.py` |

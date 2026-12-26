@@ -8,7 +8,8 @@ import type { Lookup } from "@/lib/names";
 import { pointsNow } from "@/lib/seats";
 import type { Playback } from "@/lib/usePlayback";
 import type { Timer } from "@/lib/useRoom";
-import { Button, Modal } from "../ui";
+import { SoundButton } from "../Sound";
+import { Button, iconButton, Modal } from "../ui";
 import { OnceCard } from "./AbilityCard";
 import { EventLog } from "./EventLog";
 import { Portrait } from "./Portrait";
@@ -16,9 +17,6 @@ import { RacerBar } from "./RacerBar";
 import { Standings } from "./Standings";
 import { Track } from "./Track";
 import { TurnSheet } from "./TurnSheet";
-
-const iconButton =
-  "flex size-11 items-center justify-center rounded-xl border-[2.5px] border-ink font-title text-[17px] shadow-[0_3px_0_#141414] cursor-pointer";
 
 /** One race: the board, who is on it, what just happened and what you can do. */
 export function RaceScreen({
@@ -72,6 +70,7 @@ export function RaceScreen({
           </p>
         </div>
         <div className="flex gap-2">
+          <SoundButton />
           <button type="button" className={`${iconButton} bg-white`} aria-label="Event log" onClick={() => setOpen("log")}>
             <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
               <path d="M5 6h14M5 12h14M5 18h9" />

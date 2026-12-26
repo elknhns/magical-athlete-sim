@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Button } from "../ui";
+import { sfx } from "@/lib/audio";
+import { RATTLE } from "@/lib/audio/sfx";
 import { Die } from "./Die";
 
 /** How long the power gauge takes to fill, and then to empty again. Same as the gauge animation. */
@@ -29,6 +31,13 @@ export function ThrowButton({ children, onThrow, variant, className = "", hint }
     if (state !== "thrown") return;
     const id = setTimeout(() => setState("idle"), 3000);
     return () => clearTimeout(id);
+  }, [state]);
+
+  // The die rattles in your hand.
+  useEffect(() => {
+    if (state !== "held") return;
+    const id = setInterval(() => sfx(RATTLE, 0.7 + Math.random() * 0.5), 105);
+    return () => clearInterval(id);
   }, [state]);
 
   const mix = (n: number) => {

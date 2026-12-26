@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { greet } from "@/lib/audio";
 import { layoutBoard } from "@/lib/board";
 import { boardById, cornersOf } from "@/lib/content";
 import type { Board, ClientMessage, RoomView, TileKind } from "@/lib/protocol";
@@ -99,7 +100,7 @@ export function SecretPick({
                 type="button"
                 disabled={raced}
                 aria-pressed={selected}
-                onClick={() => setChosen(id)}
+                onClick={() => { setChosen(id); greet(id); }}
                 className={`flex items-center gap-3 rounded-2xl border-[3px] border-ink px-3 py-2 text-left ${
                   selected ? "bg-cream outline-4 outline-offset-2 outline-accent" : raced ? "bg-white/70" : "bg-white"
                 } ${raced ? "" : "cursor-pointer"}`}

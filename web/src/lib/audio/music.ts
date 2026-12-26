@@ -1,0 +1,181 @@
+// The background music, written out note by note and played live by the synth.
+import { bell, noise, thud, tone, type Sound } from "./synth";
+
+export type SongName = "lobby" | "race" | "sungai";
+
+interface Note {
+  sound: Sound;
+  gain: number;
+}
+
+export interface Song {
+  /** Eighth notes a second. */
+  rate: number;
+  /** How late every second eighth is, as a share of an eighth. */
+  swing: number;
+  /** What starts on each eighth, from the first to the last before it repeats. */
+  steps: Note[][];
+}
+
+// ---- Instruments: a pitch and a length in seconds make a sound.
+
+type Instrument = (f: number, length: number) => Sound;
+
+const tuba: Instrument = (f, d) => [tone("triangle", f, d, 0.9, { attack: 0.012 }), tone("square", f, d * 0.8, 0.16, { soft: 420, attack: 0.012 })];
+const banjo: Instrument = (f) => [tone("sawtooth", f, 0.16, 0.3, { soft: 2200 }), tone("triangle", f * 2, 0.07, 0.2)];
+const xylophone: Instrument = (f) => [tone("sine", f * 2, 0.26, 0.7), tone("sine", f * 8, 0.05, 0.22), noise(3000, 0.015, 0.2)];
+const kazoo: Instrument = (f, d) => [tone("sawtooth", f, d, 0.3, { soft: 2400, attack: 0.02, wobble: [6.5, 0.012] }), tone("square", f, d, 0.12, { soft: 1500, attack: 0.02 })];
+const whistle: Instrument = (f, d) => [tone("sine", f * 2, d, 0.45, { attack: 0.03, wobble: [6, 0.012] }), noise(f * 2, d * 0.5, 0.06, { q: 6, attack: 0.02 })];
+const saron: Instrument = (f, d) => bell(f, Math.max(0.5, d * 1.4), 0.55);
+const bonang: Instrument = (f) => [tone("sine", f, 0.34, 0.6), tone("sine", f * 1.52, 0.12, 0.22), tone("triangle", f * 2.9, 0.05, 0.12)];
+const gong: Instrument = (f) => [tone("sine", f, 2.6, 1, { attack: 0.02, wobble: [2.2, 0.006] }), tone("sine", f * 1.48, 1.6, 0.4, { attack: 0.02 }), tone("sine", f * 2.1, 1.1, 0.25)];
+
+const DRUMS: Record<string, Sound> = {
+  k: [thud(120, 0.16, 1)], // kick
+  s: [noise(1900, 0.1, 0.6), thud(210, 0.07, 0.4)], // snare
+  h: [noise(8500, 0.035, 0.35)], // hat
+  c: [noise(2600, 0.02, 0.5, { q: 6 }), tone("triangle", 1150, 0.05, 0.4)], // woodblock
+  d: [tone("sine", [175, 120], 0.2, 0.9)], // kendang: dung
+  t: [tone("sine", [430, 330], 0.08, 0.7), noise(1600, 0.03, 0.3)], // kendang: tak
+};
+
+// ---- Pitches
+
+const LETTERS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+/** "F#5" in Hz. */
+function pitch(name: string): number {
+  const semitones = LETTERS[name[0]] + (name[1] === "#" ? 1 : 0) + 12 * (Number(name.at(-1)) - 4) - 9;
+  return 440 * 2 ** (semitones / 12);
+}
+
+/** The five notes of a pelog scale, which has no twin on a piano. "1" to "5"; "'" is an octave up. */
+function pelog(name: string): number {
+  const cents = [0, 120, 270, 675, 785][Number(name[0]) - 1];
+  return 294 * 2 ** (cents / 1200 + name.length - 1);
+}
+
+// ---- Putting a song together
+
+/** Writes a part into the song. Each word lasts an eighth: a note, "-" to hold the last one, or "." for silence. */
+function part(steps: Note[][], rate: number, text: string, instrument: Instrument, gain: number, hz: (name: string) => number, from = 0) {
+  const words = text.split(/[\s|]+/).filter(Boolean);
+  words.forEach((w, i) => {
+    if (w === "." || w === "-") return;
+    let length = 1;
+    while (words[i + length] === "-") length++;
+    steps[(from + i) % steps.length].push({ sound: instrument(hz(w), (length * 0.92) / rate), gain });
+  });
+}
+
+/** Repeats one bar of drums. */
+function drums(steps: Note[][], bar: string, gain: number) {
+  steps.forEach((step, i) => {
+    for (const hit of bar.split(" ")[i % 8]) if (DRUMS[hit]) step.push({ sound: DRUMS[hit], gain });
+  });
+}
+
+const CHORDS: Record<string, [bass: string, fifth: string, ...notes: string[]]> = {
+  C: ["C3", "G2", "E4", "G4"],
+  D: ["D3", "A2", "F#4", "A4"],
+  D7: ["D3", "A2", "F#4", "C5"],
+  E: ["E3", "B2", "E4", "G#4"],
+  Em: ["E3", "B2", "E4", "G4"],
+  F: ["F2", "C3", "F4", "A4"],
+  G: ["G2", "D3", "D4", "G4"],
+  A7: ["A2", "E3", "C#4", "G4"],
+  Am: ["A2", "E3", "E4", "A4"],
+};
+
+/** Oom-pah: the tuba on the beat, the banjo between. Each bar has one chord, or two as "F/G". */
+function oompah(steps: Note[][], rate: number, chords: string) {
+  chords.split(" ").forEach((bar, b) => {
+    const [first, second = first] = bar.split("/");
+    [first, second].forEach((name, half) => {
+      const [bass, fifth, ...notes] = CHORDS[name];
+      const at = b * 8 + half * 4;
+      const low = half && first === second ? fifth : bass;
+      steps[at].push({ sound: tuba(pitch(low), 1.5 / rate), gain: 0.5 });
+      for (const n of notes) {
+        steps[at + 2].push({ sound: banjo(pitch(n), 0.2), gain: 0.3 });
+        if (half) steps[at + 3].push({ sound: banjo(pitch(n), 0.2), gain: 0.16 });
+      }
+    });
+  });
+}
+
+const empty = (bars: number): Note[][] => Array.from({ length: bars * 8 }, () => []);
+
+/** The race: a galop at 120 beats a minute, so that a step along the track takes one beat. */
+function race(): Song {
+  const rate = 4;
+  const steps = empty(32);
+  const A = "C C F G C Am F/G C";
+  const B = "Am E Am D7 F C D7 G";
+  oompah(steps, rate, [A, A, B, A].join(" "));
+  const tune = `G4 C5 E5 C5 G5 - E5 . | G4 C5 E5 C5 E5 - - . | A4 C5 F5 C5 A5 - F5 . | G5 F5 D5 B4 G4 - . G4 |
+    C5 . C5 E5 G5 . E5 . | A5 G5 E5 C5 A4 - . . | F5 E5 D5 C5 B4 D5 G5 B4 | C5 . G4 . C5 . . .`;
+  const bridge = `A4 . A4 B4 C5 . E5 . | E5 D#5 E5 . B4 - . . | A4 . C5 . E5 . A5 . | F#5 E5 F#5 . D5 - . . |
+    F5 . A5 F5 C5 . F5 . | E5 . G5 E5 C5 . E5 . | D5 E5 F#5 D5 A5 . F#5 . | G5 . D5 . B4 C5 D5 B4`;
+  part(steps, rate, tune, xylophone, 0.42, pitch);
+  part(steps, rate, tune, kazoo, 0.42, pitch, 64);
+  part(steps, rate, bridge, whistle, 0.42, pitch, 128);
+  part(steps, rate, tune, xylophone, 0.36, pitch, 192);
+  part(steps, rate, tune, kazoo, 0.32, pitch, 192);
+  drums(steps, "k h s h k k s h", 0.32);
+  return { rate, swing: 0, steps };
+}
+
+/** Everywhere else: the same band, strolling. */
+function lobby(): Song {
+  const rate = 3.4;
+  const steps = empty(24);
+  const A = "G Em C D G Em A7 D";
+  const B = "C G C G Am Em A7 D";
+  oompah(steps, rate, [A, B, A].join(" "));
+  const tune = `D5 . B4 . G4 . B4 . | E5 - . D5 B4 . . . | C5 . E5 . G5 . E5 . | D5 - - . A4 . B4 C5 |
+    D5 . B4 . G4 . B4 . | E5 . G5 . E5 . . . | C#5 . E5 . A5 . G5 . | F#5 . E5 . D5 . . .`;
+  const bridge = `E5 . C5 . G4 . C5 E5 | D5 - . B4 G4 . . . | E5 . C5 . E5 . G5 . | B5 - A5 . G5 . . . |
+    C5 . E5 . A5 . E5 . | B4 . E5 . G5 . E5 . | A5 G5 E5 C#5 A4 . C#5 . | D5 . . . F#5 . A5 .`;
+  part(steps, rate, tune, whistle, 0.34, pitch);
+  part(steps, rate, bridge, xylophone, 0.4, pitch, 64);
+  part(steps, rate, tune, whistle, 0.3, pitch, 128);
+  part(steps, rate, tune, xylophone, 0.2, pitch, 128);
+  drums(steps, "k . c h k . c c", 0.24);
+  return { rate, swing: 0.3, steps };
+}
+
+/** The race on Sungai: a gamelan, at the same pace as the other race. */
+function sungai(): Song {
+  const rate = 4;
+  // The slow tune, a note a beat, four to a bar.
+  const slow = "3 4 5 4  2 3 2 1  3 2 3 4  5 4 3 2  1' 5 4 3  4 5 4 3  2 3 4 3  2 1 2 1  5 4 5 1'  2' 1' 5 4  3 4 5 4  3 2 3 1  2 3 2 1  2 3 4 5  1' 5 4 2  3 2 5 1".split(/\s+/);
+  const steps = empty(slow.length / 4);
+  slow.forEach((n, i) => {
+    steps[i * 2].push({ sound: saron(pelog(n), 1 / 2), gain: 0.34 });
+    if (i % 2) return;
+    // The bonang takes two notes of the tune at a time and plays them twice as fast, just before they come.
+    const pair = [n, slow[i + 1]];
+    for (let k = 0; k < 4; k++) steps[i * 2 + k].push({ sound: bonang(pelog(pair[k % 2]) * 2, 0.2), gain: k % 2 ? 0.2 : 0.26 });
+  });
+  for (let bar = 0; bar < slow.length / 4; bar++) {
+    if (bar % 4 === 0) steps[bar * 8].push({ sound: gong(73.5, 2), gain: 0.55 });
+    else steps[bar * 8].push({ sound: gong(pelog(slow[bar * 4]) / 2, 2), gain: 0.22 });
+  }
+  drums(steps, "d . t d . t d t", 0.34);
+  return { rate, swing: 0, steps };
+}
+
+const WRITERS: Record<SongName, () => Song> = { race, lobby, sungai };
+const written = new Map<SongName, Song>();
+
+export function songOf(name: SongName): Song {
+  let song = written.get(name);
+  if (!song) written.set(name, (song = WRITERS[name]()));
+  return song;
+}
+
+/** On top of the race when somebody is close to the finish: a shaker on every sixteenth. */
+export const HURRY: Sound = [noise(7000, 0.04, 0.4, { q: 1.5 }), noise(6000, 0.03, 0.22, { q: 1.5, at: 0.125 })];
+/** And everything goes up by a whole tone. */
+export const HURRY_PITCH = 2 ** (2 / 12);

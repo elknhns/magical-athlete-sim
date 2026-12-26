@@ -1,0 +1,131 @@
+// What the rest of the game sounds like: dice, tiles, abilities and jingles.
+import { isOnce } from "../content";
+import { effectOf, type Motion } from "../effects";
+import type { GameEvent } from "../protocol";
+import { stepOf } from "./steps";
+import { bell, later, noise, thud, tone, type Sound } from "./synth";
+
+/** Notes one after the other, on a small brass band. */
+const fanfare = (notes: [hz: number, at: number, length: number][], gain = 0.3): Sound =>
+  notes.flatMap(([f, at, length]) => [tone("sawtooth", f, length, gain, { at, soft: 2600, attack: 0.015 }), tone("square", f / 2, length, gain * 0.5, { at, soft: 1200, attack: 0.015 })]);
+
+const knock = (at: number, gain: number, freq = 1500): Sound => [noise(freq, 0.03, gain, { at, q: 2 }), tone("triangle", freq * 0.4, 0.04, gain * 0.7, { at })];
+
+export const CLICK: Sound = [tone("sine", [520, 760], 0.06, 0.22), noise(2200, 0.015, 0.2)];
+export const YOUR_TURN: Sound = [...bell(784, 0.35, 0.3), ...bell(1047, 0.5, 0.32, 0.14)];
+export const TICK: Sound = [tone("square", 1500, 0.03, 0.14, { soft: 3000 }), noise(3500, 0.012, 0.25)];
+/** One shake of the die in a closed hand. */
+export const RATTLE: Sound = [...knock(0, 0.3, 1700), ...knock(0.035, 0.2, 2100)];
+
+/** The dice tumble for 0.8 seconds and then lie still. */
+function dice(count: number, extra: Sound = []): Sound {
+  const one: Sound = [0.05, 0.19, 0.31, 0.45, 0.56, 0.66].flatMap((at, i) => knock(at, 0.65 - i * 0.07, 1300 + (i % 3) * 250));
+  return [...Array.from({ length: count }, (_, i) => later(i * 0.07, one)).flat(), thud(210, 0.09, 0.6, 0.78), ...extra];
+}
+
+/** How each kind of ability sounds. High is 1 for most racers, and a little more or less to tell them apart. */
+const MOTIONS: Record<Motion, (high: number) => Sound> = {
+  burst: (h) => [noise([700, 3200], 0.22, 0.5, { attack: 0.05 }), ...[0, 0.06, 0.12, 0.18].map((at, i) => tone("triangle", 523 * h * [1, 1.25, 1.5, 2][i], 0.16, 0.32, { at }))],
+  cast: (h) => [tone("sine", [420 * h, 1500 * h], 0.3, 0.4, { attack: 0.03 }), noise([900, 4200], 0.3, 0.3, { attack: 0.08 }), thud(240, 0.14, 0.7, 0.34), noise(1500, 0.08, 0.5, { at: 0.34 })],
+  swarm: (h) => Array.from({ length: 8 }, (_, i) => tone("sine", [(2600 + (i % 3) * 500) * h, (3300 + (i % 2) * 600) * h], 0.05, 0.2, { at: i * 0.06 })).concat(noise(900, 0.5, 0.35, { attack: 0.15 })),
+  rain: (h) => Array.from({ length: 9 }, (_, i) => [noise([5200, 1400], 0.1, 0.35, { at: i * 0.07 }), thud(330 * h, 0.05, 0.45, i * 0.07 + 0.09)]).flat(),
+  beam: (h) => [tone("sawtooth", [180 * h, 760 * h], 0.6, 0.24, { soft: 1900, attack: 0.2, wobble: [17, 0.05] }), tone("sine", [900 * h, 1350 * h], 0.6, 0.22, { attack: 0.2, wobble: [9, 0.03] })],
+  reach: (h) => [noise([300, 1100], 0.3, 0.7, { attack: 0.1, q: 1.6 }), tone("sine", [130 * h, 420 * h], 0.3, 0.4, { attack: 0.05 }), tone("sine", [420 * h, 110 * h], 0.28, 0.5, { at: 0.32 }), noise([1300, 300], 0.2, 0.6, { at: 0.36, q: 1.5 })],
+  rings: (h) => [0, 0.16, 0.32].flatMap((at, i) => [tone("sine", 440 * h * (1 + i * 0.25), 0.34, 0.4 - i * 0.08, { at, wobble: [8, 0.02] })]),
+  wave: () => [noise([250, 1700], 0.6, 1, { attack: 0.35, q: 0.5 }), noise([2600, 500], 0.6, 0.6, { at: 0.5, attack: 0.05, q: 0.5 }), thud(90, 0.4, 0.5, 0.5)],
+  dawn: () => [523, 659, 784, 1047].flatMap((f, i) => tone("triangle", f, 0.8 - i * 0.1, 0.24, { at: i * 0.12, attack: 0.06 })).concat(tone("sawtooth", [700, 1150], 0.22, 0.2, { at: 0.55, soft: 2400, wobble: [24, 0.05] }), tone("sawtooth", [1150, 800], 0.3, 0.2, { at: 0.78, soft: 2400, wobble: [24, 0.05] })),
+  coil: (h) => [tone("sine", [330 * h, 990 * h], 0.28, 0.4, { wobble: [12, 0.08] }), tone("sine", [990 * h, 440 * h], 0.3, 0.4, { at: 0.26, wobble: [12, 0.08] })],
+};
+
+/** Sounds that go with what the racer shouts. */
+const SHOUTS: Record<string, Sound> = {
+  cyclops: [thud(95, 0.5, 1), noise(130, 0.4, 0.9, { q: 0.6 })],
+  horseman: [tone("sawtooth", [330, 160], 0.55, 0.4, { soft: 900, attack: 0.08, wobble: [7, 0.04] })],
+  icarus: [tone("sine", [1500, 260], 0.9, 0.4, { wobble: [9, 0.03] })],
+  hanuman: [tone("triangle", [150, 900], 0.35, 0.6)],
+  butoijo: [0, 0.16, 0.32].flatMap((at) => [noise(800, 0.06, 0.8, { at }), thud(170, 0.08, 0.6, at)]),
+  kumbakarna: [thud(70, 0.6, 1), noise(110, 0.5, 1, { q: 0.6 }), tone("sawtooth", [75, 60], 0.6, 0.45, { soft: 500, wobble: [22, 0.12] })],
+  kuntilanak: Array.from({ length: 7 }, (_, i) => tone("triangle", [1500 - i * 95, 1180 - i * 95], 0.09, 0.34, { at: i * 0.1 })),
+  babayaga: [tone("square", [620, 1000], 0.1, 0.24, { soft: 2400 }), tone("square", [700, 520], 0.08, 0.2, { soft: 2400, at: 0.14 })],
+};
+
+/** 0.8 to 1.3, always the same for a racer. */
+const highOf = (id: string) => 0.8 + ([...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 11) / 20;
+
+function ability(id: string): Sound {
+  const effect: Sound = [...MOTIONS[effectOf(id).motion](highOf(id)), ...(SHOUTS[id] ?? [])];
+  if (!isOnce(id)) return later(0.1, effect);
+  // The big card builds up first; the effect comes when it is gone.
+  const roll = Array.from({ length: 20 }, (_, i) => noise(1800, 0.05, 0.08 + i * 0.014, { at: 0.1 + i * 0.075 }));
+  return [...fanfare([[392, 0, 0.14], [523, 0.15, 0.14], [659, 0.3, 0.6]]), ...roll, tone("sawtooth", [110, 440], 1.5, 0.18, { soft: 1200, attack: 0.8, at: 0.15 }), ...later(1.72, effect)];
+}
+
+const WHOOSH: Sound = [noise([500, 2600], 0.4, 0.6, { attack: 0.15 }), tone("sine", [300, 900], 0.35, 0.22, { attack: 0.05 })];
+
+/** The sound of an event, or nothing. Steps along the track are not in here: see useSteppedPositions. */
+export function soundOf(e: GameEvent): Sound | undefined {
+  switch (e.type) {
+    case "rolled":
+      if (e.value === 6) return dice(e.dice?.length ?? 1, later(0.82, [...bell(1319, 0.3, 0.22), ...bell(1760, 0.4, 0.22, 0.08)]));
+      if (e.value === 1) return dice(1, [tone("triangle", [330, 220], 0.3, 0.4, { at: 0.86 })]);
+      return dice(e.dice?.length ?? 1);
+    case "moved":
+      if (e.leap) return [...WHOOSH, ...later(0.55, e.racerId ? stepOf(e.racerId, 0) : [])];
+      if (e.tile || !e.ability) return undefined;
+      return (e.to ?? 0) < (e.from ?? 0) ? [tone("sine", [620, 240], 0.45, 0.42, { wobble: [14, 0.03] }), noise([1800, 500], 0.4, 0.3)] : undefined;
+    case "swapped":
+      return [...WHOOSH, tone("sine", [900, 300], 0.6, 0.34), tone("sine", [300, 900], 0.6, 0.34), thud(170, 0.12, 0.7, 0.62)];
+    case "tile":
+      switch (e.tile) {
+        case "tailwind":
+          return [noise([500, 3800], 0.6, 0.8, { attack: 0.2 }), tone("sine", [440, 1320], 0.5, 0.36, { attack: 0.05 })];
+        case "pitfall":
+          return [tone("sine", [980, 170], 0.65, 0.42), thud(120, 0.2, 0.9, 0.66), noise(300, 0.18, 0.6, { at: 0.66 })];
+        case "laurel":
+          return [784, 988, 1175, 1568].flatMap((f, i) => bell(f, 0.4, 0.24, i * 0.08));
+        default:
+          return [...knock(0, 1, 900), ...bell(330, 0.25, 0.5)];
+      }
+    case "tripped":
+      if (e.ability === "medusa") return [noise([2600, 500], 0.4, 0.7, { q: 1.5 }), ...[0, 0.09, 0.17, 0.24].map((at) => noise(1100, 0.05, 0.8, { at, q: 3 })), thud(130, 0.25, 1, 0.34)];
+      return [tone("sine", [420, 1150], 0.18, 0.36), tone("sine", [1150, 190], 0.3, 0.36, { at: 0.18 }), thud(150, 0.16, 0.9, 0.47), noise(900, 0.12, 0.6, { at: 0.47 }), ...bell(1480, 0.3, 0.14, 0.55), ...bell(1720, 0.3, 0.12, 0.66)];
+    case "skipped":
+      return e.ability === "hare" ? [0, 0.45].map((at) => tone("sawtooth", [95, 130], 0.4, 0.4, { at, soft: 600, attack: 0.12, wobble: [22, 0.1] })) : [tone("triangle", [420, 700], 0.18, 0.6), noise(1100, 0.05, 0.5, { at: 0.12 })];
+    case "ability":
+      return e.racerId ? ability(e.racerId) : undefined;
+    case "blocked":
+      return [tone("square", 740, 0.3, 0.2, { soft: 3500 }), tone("square", 1107, 0.24, 0.16, { soft: 3500 }), noise(4200, 0.12, 0.6, { q: 2 }), thud(190, 0.12, 0.4)];
+    case "flipped":
+      return [tone("triangle", e.value ? [440, 880] : [880, 440], 0.24, 0.55)];
+    case "ferried":
+      return [...bell(196, 0.7, 0.6), noise([400, 1300], 0.5, 0.5, { attack: 0.15, at: 0.1 })];
+    case "finished":
+      return e.place === 1 ? fanfare([[523, 0, 0.12], [523, 0.13, 0.12], [659, 0.26, 0.12], [784, 0.39, 0.6], [1047, 0.39, 0.6]]) : fanfare([[523, 0, 0.12], [659, 0.13, 0.12], [784, 0.26, 0.4]], 0.24);
+    case "drafted":
+      return [noise([900, 2600], 0.14, 0.45, { attack: 0.04 }), noise([2400, 900], 0.2, 0.35, { at: 0.6, attack: 0.08 }), ...(e.racerId ? later(0.95, stepOf(e.racerId, 0)) : [])];
+    case "draftStarted":
+    case "dealt":
+      return Array.from({ length: 6 }, (_, i) => noise(2600 + (i % 2) * 500, 0.05, 0.45, { at: i * 0.06, attack: 0.012 }));
+    case "pickStarted":
+      return [...fanfare([[392, 0.1, 0.14], [523, 0.25, 0.14], [659, 0.4, 0.14], [784, 0.55, 0.7]], 0.26), thud(130, 0.2, 0.7, 0.55)];
+    case "revealed":
+      // Each racer says hello as its card turns.
+      return (e.picks ?? []).flatMap((p, i) => later(0.3 + i * 0.22, [noise([900, 2200], 0.07, 0.4), ...later(0.07, stepOf(p.racerId, 0))]));
+    case "startRolled":
+      return dice(Math.min(3, e.rolls?.length ?? 1));
+    case "raceStarted":
+      return [tone("sine", 2500, 0.4, 0.3, { wobble: [30, 0.05] }), ...fanfare([[784, 0.1, 0.5], [1047, 0.1, 0.5]], 0.22), thud(120, 0.3, 0.8, 0.1)];
+    case "raceEnded":
+      return fanfare([[523, 0, 0.14], [659, 0.15, 0.14], [784, 0.3, 0.14], [1047, 0.45, 0.22], [784, 0.7, 0.12], [1047, 0.84, 0.8]]);
+    case "matchEnded":
+      return [...later(0.2, fanfare([[523, 0.9, 1.4], [659, 0.9, 1.4], [1047, 0.9, 1.4]])), ...[1047, 1319, 1568, 2093, 2637].flatMap((f, i) => bell(f, 0.6, 0.2, 1.2 + i * 0.09))];
+  }
+}
+
+/** Events worth turning the music down for, and for how many seconds. */
+export function duckFor(e: GameEvent): number {
+  if (e.type === "ability") return isOnce(e.racerId) ? 2.6 : 0.9;
+  if (e.type === "matchEnded") return 3;
+  if (e.type === "raceEnded") return 1.6;
+  return e.type === "finished" || e.type === "pickStarted" || e.type === "raceStarted" ? 1 : 0;
+}

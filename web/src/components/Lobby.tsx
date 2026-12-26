@@ -6,6 +6,7 @@ import type { BoardMode, ClientMessage, RoomView, Settings } from "@/lib/protoco
 import { seatAt } from "@/lib/seats";
 import { useScrollToTop } from "@/lib/useScrollToTop";
 import { BoardShape } from "./game/BoardArt";
+import { SoundButton } from "./Sound";
 import { Button, Card } from "./ui";
 
 const MODES: [BoardMode, string][] = [
@@ -64,9 +65,12 @@ function RoomCode({ code }: { code: string }) {
           {code}
         </p>
       </div>
-      <Button variant="secondary" onClick={copy} className="text-sm">
-        {copied ? "Link copied!" : "Copy invite link"}
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button variant="secondary" onClick={copy} className="text-sm">
+          {copied ? "Copied!" : "Copy link"}
+        </Button>
+        <SoundButton />
+      </div>
     </header>
   );
 }

@@ -18,6 +18,10 @@ export function Button({
   return <button type="button" className={`btn ${BUTTONS[variant]} ${className}`} {...props} />;
 }
 
+/** A small square button in a corner of the screen. */
+export const iconButton =
+  "flex size-11 shrink-0 items-center justify-center rounded-xl border-[2.5px] border-ink font-title text-[17px] shadow-[0_3px_0_#141414] cursor-pointer";
+
 export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input

@@ -4,9 +4,11 @@ import { useMemo, useState } from "react";
 import type { ClientMessage, Phase, RoomView, Runner } from "@/lib/protocol";
 import { lookup } from "@/lib/names";
 import { useCountdown } from "@/lib/useCountdown";
+import { useGameSound } from "@/lib/useGameSound";
 import { usePlayback } from "@/lib/usePlayback";
 import type { Logged, Timer } from "@/lib/useRoom";
 import { useScrollToTop } from "@/lib/useScrollToTop";
+import { SoundButton } from "../Sound";
 import { Page } from "../ui";
 import { DraftBoard } from "./DraftBoard";
 import { FinalStandings } from "./FinalStandings";
@@ -42,6 +44,7 @@ export function Game({ room, log, timer, send }: { room: RoomView; log: Logged[]
   const drafting = !!match.draft && playback.pending.some((e) => e.type === "draftEnded");
   const phase = ending ? "racing" : drafting ? "draft" : room.phase;
   useScrollToTop(phase);
+  useGameSound(room, phase, playback, secondsLeft);
   // The racer whose full card is open. It closes when the match moves on to another screen.
   const open = card?.phase === phase ? card.racerId : null;
   const onCard = (racerId: string) => setCard({ racerId, phase });
@@ -55,6 +58,7 @@ export function Game({ room, log, timer, send }: { room: RoomView; log: Logged[]
         <DraftBoard {...props} playback={playback} />
       ) : (
         <Page>
+          <SoundButton className="absolute top-4 right-4 z-10" />
           {phase === "secretPick" ? <SecretPick key={match.race} {...props} /> : phase === "raceEnd" ? <RaceResults {...props} /> : <FinalStandings {...props} />}
         </Page>
       )}

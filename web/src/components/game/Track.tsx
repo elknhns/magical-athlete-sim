@@ -8,6 +8,7 @@ import type { Playback } from "@/lib/usePlayback";
 import type { Logged } from "@/lib/useRoom";
 import { ordinal, type Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
+import { step } from "@/lib/audio";
 import { useSteppedPositions } from "@/lib/useSteppedPositions";
 import { AbilityCaption } from "./AbilityCard";
 import { BoardArt, MARGIN, TileIcon } from "./BoardArt";
@@ -70,7 +71,7 @@ export function Track({
   const { runners, leaping, sliding, shown, pending, now } = playback;
   const { ref, size } = useSize();
   const layouts = useMemo(() => [layoutBoard(board, false), layoutBoard(board, true)], [board]);
-  const { pos, walking } = useSteppedPositions(runners, leaping, sliding);
+  const { pos, walking } = useSteppedPositions(runners, leaping, sliding, step);
 
   // Pixels per unit of the drawing, both ways round. The board stands the way
   // that shows it bigger, and only turns again if that makes a real difference.

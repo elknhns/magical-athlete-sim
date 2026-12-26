@@ -1,0 +1,109 @@
+// What each racer sounds like when it takes a step. A step lasts at most
+// STEP_MS (half a second), so a walk never blurs together.
+import { bell, later, noise, thud, tone, type Sound } from "./synth";
+
+/** The nth step of a walk, counted from 0: feet take turns, and some racers play a tune. */
+type Step = (n: number) => Sound;
+
+const left = (n: number) => n % 2 === 0;
+const pick = <T,>(n: number, ...from: T[]) => from[n % from.length];
+
+const STEPS: Record<string, Step> = {
+  // Slithers on her snakes, which hiss.
+  medusa: (n) => [noise(left(n) ? [2600, 5200] : [5200, 2600], 0.3, 0.5, { q: 2, attack: 0.08 }), noise(7500, 0.12, 0.35, { q: 6, at: 0.22, attack: 0.04 })],
+  // His staff knocks on the ground.
+  wukong: (n) => [tone("triangle", left(n) ? 980 : 780, 0.09, 0.6), noise(1900, 0.03, 0.5, { q: 3 }), noise(420, 0.09, 0.5, { at: 0.13 })],
+  // A cape swishes over a creaking heel, and a bat squeaks.
+  dracula: (n) => [noise([500, 1500], 0.26, 0.6, { attack: 0.1 }), tone("triangle", 210, 0.06, 0.6), ...(left(n) ? [] : [tone("sine", [3300, 4300], 0.05, 0.16, { at: 0.2 }), tone("sine", [3500, 4500], 0.05, 0.16, { at: 0.27 })])],
+  // Hops: two soft paws and a spring.
+  hare: () => [tone("sine", [280, 720], 0.16, 0.45), noise(700, 0.05, 0.5, { at: 0.17 }), noise(850, 0.05, 0.4, { at: 0.23 })],
+  // A heavy shell clunks down, slowly.
+  tortoise: (n) => [thud(180, 0.2, 0.6), tone("triangle", left(n) ? 472 : 416, 0.12, 0.5, { at: 0.03 }), tone("sawtooth", [120, 165], 0.2, 0.1, { at: 0.2, soft: 700, attack: 0.06 })],
+  // One huge foot after the other. A phone can't play the lowest part, so there is a higher one too.
+  cyclops: (n) => [thud(left(n) ? 130 : 112, 0.34, 0.6), noise(520, 0.2, 1.5, { q: 0.7 }), tone("triangle", left(n) ? [420, 130] : [370, 120], 0.2, 0.6), noise(2400, 0.14, 0.14, { at: 0.1 })],
+  // Sneaks through dry leaves.
+  robin: (n) => [noise(4200, 0.07, 0.35), noise(3300, 0.09, 0.4, { at: 0.06 }), noise(5400, 0.06, 0.25, { at: 0.14 }), thud(left(n) ? 190 : 170, 0.07, 0.35, 0.03)],
+  // Plays a march on his pipe, a note a step.
+  piper: (n) => {
+    const f = pick(n, 784, 988, 1175, 988, 880, 1047, 1319, 1047);
+    return [tone("sine", f, 0.24, 0.42, { attack: 0.03, wobble: [6, 0.01] }), tone("triangle", f * 2, 0.16, 0.06, { attack: 0.03 }), noise(f * 2, 0.08, 0.12, { q: 2 }), noise(900, 0.04, 0.25)];
+  },
+  // Clip-clop.
+  horseman: () => [tone("sine", [920, 640], 0.06, 0.8), noise(1300, 0.03, 0.5, { q: 4 }), tone("sine", [660, 450], 0.07, 0.8, { at: 0.17 }), noise(900, 0.03, 0.5, { q: 4, at: 0.17 })],
+  // A wet slap, and a sucker pops loose.
+  kraken: (n) => [noise([900, 260], 0.16, 0.8, { q: 1.5 }), tone("sine", [170, 90], 0.12, 0.5), tone("sine", left(n) ? [260, 900] : [320, 1100], 0.06, 0.55, { at: 0.22 })],
+  // Gold in his pockets.
+  leprechaun: (n) => [noise(1700, 0.04, 0.4), ...bell(left(n) ? 2350 : 2640, 0.16, 0.22, 0.03), ...bell(left(n) ? 2960 : 3140, 0.14, 0.18, 0.1), ...bell(3520, 0.12, 0.12, 0.16)],
+  // Claws scratch, the hut on top creaks, and now and then it clucks.
+  babayaga: (n) => [noise(2700, 0.05, 0.5, { q: 2 }), noise(2300, 0.06, 0.4, { q: 2, at: 0.06 }), left(n) ? tone("sawtooth", [230, 330], 0.2, 0.22, { soft: 1400, at: 0.12, attack: 0.05 }) : tone("square", [620, 420], 0.07, 0.2, { soft: 2200, at: 0.16 }), ...(left(n) ? [] : [tone("square", [700, 980], 0.09, 0.2, { soft: 2400, at: 0.25 })])],
+  // Never the same shape twice.
+  loki: (n) => [tone(pick(n, "square", "sine", "sawtooth"), pick<[number, number]>(n, [330, 494], [740, 392], [220, 587]), 0.2, pick(n, 0.18, 0.5, 0.2), { soft: 2600, wobble: [14, 0.05] }), noise(pick(n, 600, 2500, 1200), 0.05, 0.4)],
+  // Every step comes back, twice.
+  echo: (n) => {
+    const step = (gain: number): Sound => [tone("sine", left(n) ? 1240 : 1100, 0.1, gain), noise(1500, 0.03, gain)];
+    return [...step(0.55), ...later(0.15, step(0.25)), ...later(0.3, step(0.11))];
+  },
+  // Wax wings flapping as hard as they can.
+  icarus: () => [0, 0.09, 0.18, 0.27].map((at, i) => noise([700, 1300], 0.09, 0.75 - i * 0.12, { at, attack: 0.03, q: 0.8 })),
+  // Flat duck feet, and a quack nobody believes.
+  cassandra: (n) => [noise(1100, 0.06, 0.9, { q: 0.8 }), tone("sawtooth", left(n) ? [440, 340] : [390, 300], 0.12, 0.3, { at: 0.1, soft: 1800, wobble: [38, 0.06] })],
+  // Tiny wings hum at his heels.
+  hermes: (n) => [tone("triangle", left(n) ? 460 : 520, 0.2, 0.25, { wobble: [42, 0.14], attack: 0.03 }), noise(6000, 0.16, 0.2, { attack: 0.05 }), tone("sine", left(n) ? 2093 : 2349, 0.16, 0.22, { at: 0.05 })],
+  // Something rattles in the box.
+  pandora: (n) => [noise(500, 0.06, 0.6), ...[0.05, 0.1, 0.17, 0.22].map((at, i) => tone("square", pick(n + i, 520, 690, 580, 760), 0.03, 0.22, { at, soft: 3000 })), ...bell(1800, 0.08, 0.14, 0.12)],
+  // Bronze armour.
+  achilles: (n) => [thud(200, 0.08, 0.6), tone("square", left(n) ? 1130 : 1010, 0.13, 0.12, { at: 0.02 }), tone("square", left(n) ? 1710 : 1530, 0.1, 0.1, { at: 0.02 }), noise(3600, 0.09, 0.25, { q: 3, at: 0.02 })],
+  // Quick sneakers that squeak.
+  atalanta: (n) => [noise(1000, 0.04, 0.8), noise(1200, 0.04, 0.7, { at: 0.14 }), tone("sine", left(n) ? [1500, 2100] : [2000, 1450], 0.07, 0.28, { at: 0.17 })],
+  // Stone paws drag over sand.
+  sphinx: (n) => [noise([420, 260], 0.34, 0.7, { q: 1.2, attack: 0.06 }), noise([5200, 3800], 0.3, 0.16, { attack: 0.08 }), thud(left(n) ? 128 : 116, 0.16, 0.7, 0.24)],
+  // Pillows, and a lullaby.
+  morpheus: (n) => [noise(260, 0.18, 0.6, { attack: 0.05, q: 0.7 }), tone("sine", pick(n, 659, 523, 587, 494), 0.44, 0.3, { at: 0.04, attack: 0.06 }), tone("sine", pick(n, 1318, 1046, 1174, 988), 0.3, 0.08, { at: 0.04, attack: 0.06 })],
+  // An oar dips and the boat groans.
+  charon: (n) => [noise([350, 1300], 0.24, 0.6, { attack: 0.05 }), noise([1600, 700], 0.16, 0.25, { at: 0.2 }), tone("sawtooth", left(n) ? [95, 78] : [74, 92], 0.3, 0.35, { soft: 520, attack: 0.07, at: 0.08 })],
+  // High heels and a wrong note.
+  eris: (n) => [noise(3000, 0.025, 0.9, { q: 4 }), tone("square", left(n) ? 466 : 415, 0.11, 0.14, { soft: 2400, at: 0.03 }), tone("square", left(n) ? 659 : 587, 0.11, 0.14, { soft: 2400, at: 0.03 }), noise(2300, 0.02, 0.5, { q: 4, at: 0.11 })],
+  // Chariot wheels rumble and the sun sizzles.
+  phaethon: () => [0, 0.07, 0.14, 0.21, 0.28].map((at, i) => tone("triangle", i % 2 ? 165 : 190, 0.06, 0.55, { at })).concat(noise([6500, 8500], 0.34, 0.16, { attack: 0.05 })),
+  // A mighty bounce with bells at his ankles.
+  hanuman: (n) => [tone("triangle", left(n) ? [130, 400] : [150, 460], 0.22, 0.6), ...bell(3000, 0.1, 0.11, 0.02), ...bell(3400, 0.1, 0.1, 0.09), ...bell(2800, 0.12, 0.1, 0.17), thud(140, 0.1, 0.55, 0.26)],
+  // Tiny hooves on tiptoe.
+  kancil: (n) => [0, 0.08, 0.16].map((at, i) => tone("sine", [pick(n + i, 1700, 1500, 1850), 1200], 0.035, 0.6 - i * 0.1, { at })),
+  // A wave rolls in under a gong.
+  kidul: (n) => [noise([400, 1900], 0.26, 0.4, { attack: 0.12, q: 0.6 }), noise([1900, 600], 0.2, 0.25, { at: 0.24, attack: 0.03, q: 0.6 }), ...bell(pick(n, 294, 315, 440, 392), 0.42, 0.32)],
+  // Wire muscles, iron bones, and sparks.
+  gatotkaca: (n) => [tone("sawtooth", left(n) ? [160, 110] : [185, 125], 0.16, 0.35, { soft: 1600 }), tone("triangle", 1480, 0.18, 0.2, { wobble: [30, 0.03] }), noise(5000, 0.03, 0.5, { at: 0.12 }), noise(6200, 0.03, 0.4, { at: 0.17 }), noise(4500, 0.02, 0.4, { at: 0.2 })],
+  // A belly that wobbles after every stomp.
+  butoijo: (n) => [thud(125, 0.2, 0.9), tone("sine", left(n) ? [240, 130] : [130, 250], 0.26, 0.5, { at: 0.14, wobble: [17, 0.25] })],
+  // Great wings beat, claws click.
+  garuda: (n) => [noise([260, 900], 0.32, 1, { attack: 0.12, q: 0.6 }), noise(3900, 0.02, 0.4, { q: 5, at: 0.3 }), tone("triangle", left(n) ? 1650 : 1500, 0.03, 0.35, { at: 0.34 })],
+  // A drum and little cymbals, as in his dance.
+  barong: (n) => [tone("sine", left(n) ? [250, 170] : [390, 300], 0.13, 0.75), noise(8000, 0.07, 0.35, { q: 1.5 }), noise(8800, 0.06, 0.25, { q: 1.5, at: 0.12 }), noise(8000, 0.1, 0.35, { q: 1.5, at: 0.24 })],
+  // Flip-flops: plak, plok.
+  kabayan: (n) => [noise(left(n) ? 1700 : 1250, 0.045, 1, { q: 1.2 }), tone("triangle", left(n) ? [880, 560] : [640, 400], 0.06, 0.45), noise(left(n) ? 2300 : 1800, 0.03, 0.5, { at: 0.12 }), noise([800, 500], 0.14, 0.2, { at: 0.18, attack: 0.05 })],
+  // The ground shakes, and he is still snoring.
+  kumbakarna: (n) => [thud(88, 0.3, 0.9), noise(300, 0.24, 0.8, { q: 0.8 }), left(n) ? tone("sawtooth", [92, 118], 0.27, 0.6, { at: 0.2, attack: 0.1, soft: 900, wobble: [24, 0.1] }) : tone("sine", [760, 500], 0.24, 0.14, { at: 0.2, attack: 0.08 })],
+  // No feet at all: she drifts, and sometimes giggles.
+  kuntilanak: (n) => [tone("sine", left(n) ? [610, 700] : [700, 580], 0.42, 0.32, { attack: 0.14, wobble: [6, 0.025] }), noise(1500, 0.38, 0.12, { attack: 0.15 }), ...(n % 3 === 2 ? [0.12, 0.2, 0.28].map((at, i) => tone("triangle", [1250 - i * 90, 1050 - i * 90], 0.07, 0.22, { at })) : [])],
+  // Temple blocks set down, one of the thousand, with anklets.
+  jonggrang: (n) => [noise(620, 0.07, 0.8, { q: 2.5 }), thud(left(n) ? 260 : 232, 0.09, 0.5), ...bell(4100, 0.07, 0.1, 0.06), ...bell(3700, 0.07, 0.1, 0.12), ...bell(4300, 0.09, 0.1, 0.19)],
+  // Light feet and a bowstring.
+  arjuna: (n) => [noise(1400, 0.04, 0.45), tone("sawtooth", left(n) ? [330, 318] : [392, 380], 0.3, 0.26, { at: 0.05, soft: 1900, wobble: [28, 0.02] })],
+  // A very long body goes by, scale after scale.
+  naga: (n) => [noise(left(n) ? [500, 1100] : [1100, 500], 0.4, 0.45, { q: 1.5, attack: 0.1 }), ...[0, 0.06, 0.12, 0.18, 0.24, 0.3].map((at, i) => noise(2900 + (i % 2) * 700, 0.025, 0.4, { q: 5, at }))],
+};
+
+/** Makes every racer about as loud as the next to the ear. Measured, not guessed: measure again after changing a step. */
+const LEVELS: Record<string, number> = {
+  cyclops: 0.7, dracula: 1.15, hare: 1.5, robin: 1.6, piper: 0.48, horseman: 0.48, kraken: 1.3, leprechaun: 0.74, babayaga: 1.35, loki: 0.74,
+  echo: 0.62, cassandra: 1.4, hermes: 0.67, achilles: 1.3, atalanta: 1.1, sphinx: 1.4, morpheus: 0.47, charon: 1.45, eris: 1.5,
+  phaethon: 1.3, hanuman: 1.15, kancil: 0.5, kidul: 0.8, gatotkaca: 1.1, garuda: 0.8, barong: 0.9, kabayan: 1.4, kuntilanak: 0.37,
+  jonggrang: 1.5, arjuna: 1.45, naga: 1.75,
+};
+
+/** The sound of a racer's nth step. */
+export function stepOf(racerId: string, n: number): Sound {
+  const step = STEPS[racerId]?.(n) ?? [noise(900, 0.06, 0.6), thud(170, 0.08, 0.5)];
+  const level = LEVELS[racerId] ?? 1;
+  return step.map((l) => ({ ...l, gain: l.gain * level }));
+}
