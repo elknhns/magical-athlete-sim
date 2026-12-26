@@ -13,10 +13,15 @@ export const metadata: Metadata = {
   description: "A wacky online race between creatures of myth and folklore.",
 };
 
+// Draws the lot for the background (globals.css) before the first paint. The
+// pages are static files, so the server can't; "meadow" needs no style of its own.
+const DRAW_SCENE = `document.documentElement.dataset.scene=["meadow","ruins","crossing","temple"][Math.floor(Math.random()*4)]`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${body.variable} ${title.variable} ${card.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${body.variable} ${title.variable} ${card.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
+        <script dangerouslySetInnerHTML={{ __html: DRAW_SCENE }} />
         {children}
         <SoundRoot />
       </body>

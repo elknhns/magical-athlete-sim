@@ -1,7 +1,7 @@
 /**
- * Draws the page backgrounds into public/board: the meadow that every screen
- * sits in, and for the races on each board its ground and the props that stand
- * on it. The props are apart, since the game keeps them off the board
+ * Draws the page backgrounds into public/board: the four places that the
+ * screens outside of races sit in, and for the races on each board its ground
+ * and the props that stand on it. The props are apart, since the game keeps them off the board
  * (src/lib/scenery.ts); their sizes go into src/lib/gen/scenery.json.
  *
  *   pnpm background-art
@@ -395,24 +395,6 @@ const page = (title: string, ground: string, parts: string[]) =>
     `</svg>`,
   ].join("\n");
 
-/** The meadow outside of races, where no board is in the way: ground and props in one. */
-function lobby(): string {
-  const rand = rng(SCENES.meadow.seed);
-  const spread = spreader(rand);
-  const flat = SCENES.meadow.flat(spread, rand);
-  const flowers = spread(50, 60).map((p) => flower(p.x, p.y, pick([C.white, C.pink, C.yellow], rand)));
-  const props = spread(26, 150)
-    .map((p) => {
-      const k = rand();
-      if (k < 0.45) return { y: p.y, svg: tree(p.x, p.y, 0.8 + rand() * 0.4, rand) };
-      if (k < 0.75) return { y: p.y, svg: bush(p.x, p.y, 0.9 + rand() * 0.3, rand) };
-      if (k < 0.88) return { y: p.y, svg: mushroom(p.x, p.y, 1) };
-      return { y: p.y, svg: rock(p.x, p.y, 1, rand) };
-    })
-    .sort((a, b) => a.y - b.y);
-  return page("meadow", C.grass, [...flat, ...flowers, ...props.map((x) => x.svg)]);
-}
-
 const web = join(import.meta.dirname, "..");
 const write = (path: string, text: string) => {
   mkdirSync(dirname(join(web, path)), { recursive: true });
@@ -420,7 +402,26 @@ const write = (path: string, text: string) => {
   console.log("wrote", path);
 };
 
-write("public/board/meadow.svg", lobby());
+/**
+ * A place outside of races, ground and props in one. The middle, where the logo
+ * and the panels are, has no props down to where the home page's panel ends.
+ */
+function outside(art: string): string {
+  const { seed, ground, flat, props } = SCENES[art];
+  const rand = rng(seed);
+  const spread = spreader(rand);
+  const lay = (small: boolean, count: number, gap: number) => {
+    const deck = props.filter((p) => (p.small ?? false) === small).flatMap((p) => Array<Prop>(p.share).fill(p));
+    if (deck.length === 0) return [];
+    return spread(count, gap)
+      .filter((p) => Math.abs(p.x - W / 2) > 410 || p.y > 810)
+      .sort((a, b) => a.y - b.y)
+      .map((p) => `<g transform="translate(${f(p.x)} ${f(p.y)}) scale(${(0.9 + rand() * 0.3).toFixed(2)})">${pick(deck, rand).svg(rand)}</g>`);
+  };
+  return page(art, ground, [...flat(spread, rand), ...lay(true, 60, 70), ...lay(false, 45, 150)]);
+}
+
+for (const art of Object.keys(SCENES)) write(`public/board/${art}.svg`, outside(art));
 const list: Record<string, Omit<Prop, "svg">[]> = {};
 for (const [art, { seed, ground, flat, props }] of Object.entries(SCENES)) {
   const rand = rng(seed);

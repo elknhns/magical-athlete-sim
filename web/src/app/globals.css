@@ -95,8 +95,9 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Every screen sits in a meadow, except a race on a board with a place of its
-   own (scripts/background-art.ts draws them all). A fixed layer rather than
+/* A race sits in the place of its board, every other screen in one drawn by lot
+   when the page loads (src/app/layout.tsx), else in the meadow.
+   scripts/background-art.ts draws them all. A fixed layer rather than
    background-attachment: fixed, which phones ignore. */
 body {
   --ground: #8fd36b;
@@ -111,7 +112,20 @@ body::before {
   z-index: -1;
   background: var(--scene) center / cover no-repeat;
 }
+html[data-scene="ruins"] body {
+  --ground: #f0d08a;
+  --scene: url("/board/ruins.svg");
+}
+html[data-scene="crossing"] body {
+  --ground: #8f8be0;
+  --scene: url("/board/crossing.svg");
+}
+html[data-scene="temple"] body {
+  --ground: #b7b1a8;
+  --scene: url("/board/temple.svg");
+}
 body:has(.race[data-art="meadow"]) {
+  --ground: #8fd36b;
   --scene: url("/board/meadow/ground.svg");
 }
 body:has(.race[data-art="ruins"]) {
