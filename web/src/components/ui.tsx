@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react";
 import type { Timer } from "@/lib/useRoom";
+import { Logo } from "./Logo";
 
 const BUTTONS = {
   primary: "bg-accent text-white",
@@ -45,7 +46,9 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-10 sm:py-16">
       <Link href="/" className="self-center text-center">
-        <h1 className="sign-text font-title text-4xl sm:text-5xl">Myth Marathon</h1>
+        <h1>
+          <Logo className="mx-auto w-full max-w-[340px] sm:max-w-[400px]" />
+        </h1>
         <p className="mt-3 inline-block rounded-full border-2 border-ink bg-white px-3 py-0.5 text-sm font-extrabold">
           Draft legends. Roll dice. Cheat a little.
         </p>
