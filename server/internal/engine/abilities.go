@@ -190,8 +190,8 @@ func (s *State) replaceRoll(a *Runner) bool {
 
 // ---- When someone else rolls ----
 
-// othersReact: a rolled v for its move.
-func (s *State) othersReact(a *Runner, v int) {
+// othersReact: a rolled v for its move, and Echo hears one die of it.
+func (s *State) othersReact(a *Runner, v, die int) {
 	if v == 6 {
 		s.hut(a)
 	}
@@ -199,13 +199,17 @@ func (s *State) othersReact(a *Runner, v int) {
 	if e == nil || e.Echoed || e.Tripped {
 		return
 	}
-	to, _ := s.reach(e, v)
-	if s.ask(prompt(e, DecideEcho, Decision{Roll: v, Targets: []string{a.RacerID}, To: to})).Use {
+	steps := faded(die)
+	to, _ := s.reach(e, steps)
+	if s.ask(prompt(e, DecideEcho, Decision{Roll: steps, Targets: []string{a.RacerID}, To: to})).Use {
 		e.Echoed, s.Race.Repeated = true, true
-		s.emit(ability(e, a, v))
-		s.walk(e, v)
+		s.emit(ability(e, a, steps))
+		s.walk(e, steps)
 	}
 }
+
+// faded is how far Echo gets on a die that she repeats.
+func faded(die int) int { return max(1, die-1) }
 
 // hut: Baba Yaga moves 2 when another racer rolls a 6, unless she is tripped.
 func (s *State) hut(roller *Runner) {

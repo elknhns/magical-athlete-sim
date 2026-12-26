@@ -443,7 +443,7 @@ func TestThrowDecidesTheRoll(t *testing.T) {
 		t.Fatal(err)
 	}
 	rolled := second[slices.IndexFunc(second, func(e Event) bool { return e.Type == EvRolled })].Value
-	if s.Race.Decision == nil || s.Race.Decision.Roll != rolled {
+	if s.Race.Decision == nil || s.Race.Decision.Roll != faded(rolled) {
 		t.Fatalf("Echo should be asked about the %d: %+v (first %+v)", rolled, s.Race.Decision, first)
 	}
 	decide(t, s, DecideEcho, false, "")

@@ -149,7 +149,7 @@ type MatchView struct {
 	// Secret pick, while picking: who has locked in (not what), and your own pick.
 	Picked   []string `json:"picked,omitempty"`
 	YourPick string   `json:"yourPick,omitempty"`
-	LastRoll int      `json:"lastRoll,omitempty"` // the last number rolled for a move
+	LastRoll int      `json:"lastRoll,omitempty"` // the last die thrown for a move; of two at once, the higher
 	// Open ability prompt, while racing. Everyone sees it; it may be for a
 	// player whose turn it isn't.
 	Decision *engine.Decision `json:"decision,omitempty"`

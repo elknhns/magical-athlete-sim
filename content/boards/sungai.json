@@ -1,7 +1,7 @@
 {
   "id": "sungai",
-  "name": "Sungai",
-  "art": "river",
+  "name": "Temple of Gongs",
+  "art": "temple",
   "length": 36,
   "start": [[0, 0], [0, 1]],
   "spaces": [

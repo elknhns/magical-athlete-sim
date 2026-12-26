@@ -13,7 +13,7 @@ function ribbon(run: Runner): { text: string; background: string; color?: string
   if (run.racerId === "phaethon") return run.falling ? { text: "Falling", background: "#ff9a4d" } : { text: "Rising", background: "#ffd23f" };
   if (run.racerId === "echo") return run.echoed ? { text: "Moved", background: "#d9ccf2" } : { text: "Ready", background: "#9be3c2" };
   if (run.tokens) return { text: `+${run.tokens} next`, background: "#9be3c2" };
-  if (run.resting) return { text: "Reloading", background: "#d9ccf2" };
+  if (run.resting) return { text: "Reload", background: "#d9ccf2" };
   if (run.usedOnce) return { text: "Used", background: "#d9ccf2" };
   return null;
 }
@@ -78,13 +78,15 @@ export function RacerBar({
           >
             <span className="face">
               <RacerFace racer={racer} className="h-full w-full" />
-              {started && !run.out && <span className={`place ${run.place > 0 ? "finished" : ""}`}>{ordinal(place)}</span>}
             </span>
-            <span key={score} data-points={run.playerId} className="points">
-              <svg aria-hidden viewBox="-11 -12 22 22">
-                <path d="M0 -11L3.2 -4.4L10.5 -3.4L5.2 1.7L6.5 8.9L0 5.5L-6.5 8.9L-5.2 1.7L-10.5 -3.4L-3.2 -4.4Z" fill="#ffd23f" stroke="#141414" strokeWidth={2} strokeLinejoin="round" />
-              </svg>
-              {score}
+            <span className={`stats ${run.place > 0 ? "finished" : ""}`}>
+              {started && !run.out && <span className="place">{ordinal(place)}</span>}
+              <span key={score} data-points={run.playerId} className="points">
+                <svg aria-hidden viewBox="-11 -12 22 22">
+                  <path d="M0 -11L3.2 -4.4L10.5 -3.4L5.2 1.7L6.5 8.9L0 5.5L-6.5 8.9L-5.2 1.7L-10.5 -3.4L-3.2 -4.4Z" fill="#ffd23f" stroke="#141414" strokeWidth={2} strokeLinejoin="round" />
+                </svg>
+                {score}
+              </span>
             </span>
             {run.tripped && <Stars />}
             <span className="name">{l.shortPlayer(run.playerId)}</span>

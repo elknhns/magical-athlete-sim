@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent } from "react";
 import { duck, setMusic, sfx } from "./audio";
 import { duckFor, soundOf, TICK, YOUR_TURN } from "./audio/sfx";
+import { songFor } from "./audio/music";
 import { boardById } from "./content";
 import type { Phase, RoomView } from "./protocol";
 import type { Playback } from "./usePlayback";
@@ -16,7 +17,7 @@ export function useGameSound(room: RoomView, phase: Phase, { now, pending, runne
 
   const racing = phase === "racing";
   const near = racing && runners.some((r) => r.pos >= boardById(match.board).length * 0.75);
-  const song = !racing ? "lobby" : match.board === "sungai" ? "sungai" : "race";
+  const song = racing ? songFor(match.board) : "lobby";
   useEffect(() => setMusic(song, near), [song, near]);
   useEffect(() => () => setMusic("lobby"), []);
 

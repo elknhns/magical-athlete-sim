@@ -10,6 +10,7 @@ import { lying } from "@/lib/effects";
 import { ordinal, type Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
 import { step } from "@/lib/audio";
+import { stepCount } from "@/lib/stepCount";
 import { useSteppedPositions } from "@/lib/useSteppedPositions";
 import { AbilityCaption } from "./AbilityCard";
 import { BoardArt, MARGIN, TileIcon } from "./BoardArt";
@@ -120,6 +121,7 @@ export function Track({
 
   // What is happening to a racer's token right now.
   const event = now?.event;
+  const count = stepCount(shown, now, pos, sliding);
   const doing = (racerId: string): string => {
     if (event?.racerId !== racerId) return "";
     switch (event.type) {
@@ -155,7 +157,7 @@ export function Track({
       left: px(x),
       top: px(y),
       fontSize: Math.max(MIN_TOKEN, CELL * unit * 0.94) * scale * (active ? 1.15 : 1),
-      zIndex: ghost ? 36 : walking.has(run.racerId) || leaping.has(run.racerId) ? 40 : target ? 35 : active ? 30 : 10,
+      zIndex: ghost ? 36 : count?.racerId === run.racerId ? 41 : walking.has(run.racerId) || leaping.has(run.racerId) ? 40 : target ? 35 : active ? 30 : 10,
       "--seat": seatColor(match, run.playerId).color,
     } as CSSProperties;
     const face = (
@@ -183,6 +185,21 @@ export function Track({
       >
         {face}
         {event?.type === "moved" && sliding.has(run.racerId) && event.racerId === run.racerId && <Trail forward={(event.to ?? 0) > (event.from ?? 0)} dir={shapeAt(layout, at, run.place).dir} />}
+        {count?.racerId === run.racerId && (
+          // Keyed by the number too, so that it pops at every step.
+          <span key={`${now!.seq}:${count.value}`} aria-hidden className={`count ${count.was ? "changing" : ""}`}>
+            {count.was && (
+              <>
+                <span className="was">{count.was}</span>
+                <span className={`by ${count.value < count.was ? "less" : ""}`}>
+                  {count.value > count.was ? "+" : "−"}
+                  {Math.abs(count.value - count.was)}
+                </span>
+              </>
+            )}
+            <span className="value">{count.value}</span>
+          </span>
+        )}
         {run.racerId === "phaethon" && !run.tripped && (
           <span className="badge">
             <svg aria-hidden viewBox="0 0 10 10" className={`size-[80%] ${run.falling ? "rotate-180" : ""}`}>

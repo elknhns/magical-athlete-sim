@@ -100,7 +100,7 @@ export function RaceScreen({
 
       <div className="race-side">
         <RacerBar match={match} runners={runners} points={points} settled={settled} l={l} onCard={onCard} />
-        <EventLog log={landed} match={match} l={l} limit={3} className="race-log px-4 py-2 min-[760px]:p-0 max-[759.98px]:[&>li:nth-child(3)]:hidden" />
+        <EventLog log={landed} match={match} l={l} limit={40} className="race-log px-4 py-2 min-[760px]:p-0" />
         <TurnSheet
           room={room}
           l={l}

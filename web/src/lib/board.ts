@@ -18,6 +18,8 @@ export interface Shape extends Point {
 }
 
 export interface BoardLayout {
+  /** Standing upright: rows and columns swapped. */
+  turned: boolean;
   /** In spaces. */
   cols: number;
   rows: number;
@@ -71,6 +73,7 @@ export function layoutBoard(board: Board, turned: boolean): BoardLayout {
   const startDir = sub(cells[0], start[start.length - 1]);
   const lastDir = sub(first, second);
   return {
+    turned,
     cols: Math.max(...all.map((p) => p.x)) + 1,
     rows: Math.max(...all.map((p) => p.y)) + 1,
     start: box(start[0], start[start.length - 1], startDir, radiiTowards({ x: -startDir.x, y: -startDir.y }, CELL / 2)),

@@ -68,7 +68,7 @@ func (s *State) AutoAct() ([]Event, error) {
 		return nil, ErrWrongPhase
 	}
 	if d := s.Race.Decision; d != nil && d.Kind == DecideThrow {
-		return s.answer(Answer{}, false), nil
+		return s.answer(Answer{}, d.PlayerID == s.Active().PlayerID), nil
 	} else if d != nil {
 		ev := []Event{{Type: EvDeclined, PlayerID: d.PlayerID, RacerID: d.RacerID, Auto: true}}
 		return append(ev, s.answer(Answer{}, d.PlayerID == s.Active().PlayerID)...), nil
@@ -152,8 +152,9 @@ func (s *State) rollAndMove(dice int) {
 		// could be stuck in front of a pitfall for good. Nobody reacts.
 		steps := s.Race.LastRoll
 		if steps == 0 || s.Race.Repeated {
-			steps, _ = s.rollFor(a, 1)
+			steps = total(s.rollFor(a, 1))
 		} else {
+			steps = faded(steps)
 			s.emit(ability(a, nil, steps))
 		}
 		s.Race.Repeated = true
@@ -161,24 +162,26 @@ func (s *State) rollAndMove(dice int) {
 		return
 	}
 
-	v, one := s.rollFor(a, dice)
-	if s.has(a, "leprechaun") && s.ask(prompt(a, DecideReroll, Decision{Roll: v})).Use {
-		s.emit(ability(a, nil, v))
-		v, one = s.rollFor(a, dice)
+	rolled := s.rollFor(a, dice)
+	if s.has(a, "leprechaun") && s.ask(prompt(a, DecideReroll, Decision{Roll: total(rolled)})).Use {
+		s.emit(ability(a, nil, total(rolled)))
+		rolled = s.rollFor(a, dice)
 	}
+	v := total(rolled)
+	first, last := s.remembered(a, rolled)
 	prev := s.Race.LastRoll
-	s.Race.LastRoll, s.Race.Repeated = v, false
-	s.othersReact(a, v)
+	s.Race.LastRoll, s.Race.Repeated = last, false
+	s.othersReact(a, v, last)
 	if s.raceOver() {
 		return
 	}
 
 	asleep := s.owner("morpheus", a)
-	if !one || asleep != nil && !s.canTrip(asleep, a) {
+	if !slices.Contains(rolled, 1) || asleep != nil && !s.canTrip(asleep, a) {
 		asleep = nil
 	}
-	if x := s.owner("sphinx", a); x != nil && prev == v && s.canStop(x, a) {
-		s.emit(ability(x, a, v))
+	if x := s.owner("sphinx", a); x != nil && prev == first && s.canStop(x, a) {
+		s.emit(ability(x, a, first))
 	} else if asleep != nil {
 		if !s.has(a, "atalanta") {
 			s.walk(a, 1)
@@ -191,26 +194,44 @@ func (s *State) rollAndMove(dice int) {
 	}
 }
 
-// rollFor rolls for a's move, and reports whether any die shows a 1. Sun
-// Wukong rolls another die after every 6, one at a time.
-func (s *State) rollFor(a *Runner, dice int) (total int, one bool) {
-	var rolled []int
+// total is what the dice add up to.
+func total(dice []int) (sum int) {
+	for _, v := range dice {
+		sum += v
+	}
+	return sum
+}
+
+// remembered picks the one die of a's roll that the Sphinx compares with the
+// roll before, and the one that stays on the table as the last roll. Sun
+// Wukong throws his dice in turn, so those are his first and his last. Two
+// dice thrown at once count as the higher of the two.
+func (s *State) remembered(a *Runner, rolled []int) (first, last int) {
+	if s.has(a, "wukong") {
+		return rolled[0], rolled[len(rolled)-1]
+	}
+	v := slices.Max(rolled)
+	return v, v
+}
+
+// rollFor rolls for a's move and returns each die. Sun Wukong throws another
+// die after every 6, one at a time.
+func (s *State) rollFor(a *Runner, dice int) (rolled []int) {
 	throw := func(n int) {
 		for range n {
-			v := s.rollDie()
-			rolled = append(rolled, v)
-			total += v
+			rolled = append(rolled, s.rollDie())
 		}
 		e := event(EvRolled, a)
-		e.Value, e.Dice, e.Auto = total, slices.Clone(rolled), s.step.Auto
+		e.Value, e.Dice, e.Auto = total(rolled), slices.Clone(rolled), s.step.Auto
 		s.emit(e)
 	}
 	throw(dice)
 	for s.has(a, "wukong") && rolled[len(rolled)-1] == 6 {
 		s.emit(ability(a, nil, 0))
+		s.ask(prompt(a, DecideThrow, Decision{Roll: total(rolled)}))
 		throw(1)
 	}
-	return total, slices.Contains(rolled, 1)
+	return rolled
 }
 
 // moveByRoll moves a for a roll of v that nothing interfered with.

@@ -142,6 +142,12 @@ func TestMedusa(t *testing.T) {
 func TestWukongKeepsRollingSixes(t *testing.T) {
 	s := race(t, []int{6, 6, 2}, at{"wukong", 0}, at{plain, 20})
 	ev := roll(t, s)
+	wantPos(t, s, map[string]int{"wukong": 0})
+	if d := s.Race.Decision; d == nil || d.PlayerID != "A" || d.Roll != 6 {
+		t.Fatalf("he throws the next die himself: %+v", d)
+	}
+	ev = append(ev, decide(t, s, DecideThrow, true, "")...)
+	ev = append(ev, decide(t, s, DecideThrow, true, "")...)
 	wantPos(t, s, map[string]int{"wukong": 14})
 	// One die at a time, with his ability in between.
 	for i, dice := range [][]int{{6}, {6, 6}, {6, 6, 2}} {
@@ -155,6 +161,15 @@ func TestWukongKeepsRollingSixes(t *testing.T) {
 	if ev[4].Value != 14 || count(ev, EvRolled, "wukong") != 3 {
 		t.Fatalf("got %+v", ev)
 	}
+
+	// Out of time, the server throws the rest.
+	s = race(t, []int{6, 6, 2}, at{"wukong", 0}, at{plain, 20})
+	roll(t, s)
+	ev, err := s.AutoAct()
+	if err != nil || count(ev, EvRolled, "wukong") != 2 || !ev[0].Auto {
+		t.Fatalf("got %+v, %v", ev, err)
+	}
+	wantPos(t, s, map[string]int{"wukong": 14})
 }
 
 func TestDracula(t *testing.T) {
@@ -325,16 +340,16 @@ func TestLokiSwapsAhead(t *testing.T) {
 }
 
 func TestEcho(t *testing.T) {
-	// Out of turn, before the roller moves.
+	// Out of turn, before the roller moves, and one less than its die.
 	s := race(t, []int{5, 4, 2}, at{plain, 0}, at{plain2, 10}, at{"echo", 0})
 	roll(t, s)
 	d := s.Race.Decision
-	if d == nil || d.PlayerID != "C" || d.Roll != 5 || d.To != 5 || s.WaitingOn()[0] != "C" {
+	if d == nil || d.PlayerID != "C" || d.Roll != 4 || d.To != 4 || s.WaitingOn()[0] != "C" {
 		t.Fatalf("Echo's player should be asked: %+v", d)
 	}
 	wantPos(t, s, map[string]int{plain: 0})
 	decide(t, s, DecideEcho, true, "")
-	wantPos(t, s, map[string]int{plain: 5, "echo": 5})
+	wantPos(t, s, map[string]int{plain: 5, "echo": 4})
 	ev := roll(t, s) // once per round: no prompt, and her own turn is spent
 	if s.Race.Decision != nil || count(ev, EvSkipped, "echo") != 1 || activeRacer(s) != plain {
 		t.Fatalf("Echo already moved this round: %+v", ev)
@@ -343,7 +358,7 @@ func TestEcho(t *testing.T) {
 	decide(t, s, DecideEcho, false, "") // a new round
 
 	// A trip after her repeat costs the turn after the one she spent.
-	s = race(t, []int{5, 2, 5, 3}, at{plain, 0}, at{"medusa", 4}, at{"echo", 0})
+	s = race(t, []int{5, 2, 5, 3}, at{plain, 0}, at{"medusa", 3}, at{"echo", 0})
 	roll(t, s)
 	decide(t, s, DecideEcho, true, "")
 	decide(t, s, DecideStone, true, "echo")
@@ -352,7 +367,7 @@ func TestEcho(t *testing.T) {
 	roll(t, s)
 	noPrompt(t, s) // no repeat while she is down
 	roll(t, s)
-	wantPos(t, s, map[string]int{"echo": 5})
+	wantPos(t, s, map[string]int{"echo": 4})
 	wantTripped(t, s, false, "echo")
 
 	// Otherwise she moves the last roll on her turn.
@@ -360,10 +375,16 @@ func TestEcho(t *testing.T) {
 	roll(t, s)
 	decide(t, s, DecideEcho, false, "")
 	ev = roll(t, s)
-	wantPos(t, s, map[string]int{"echo": 4})
+	wantPos(t, s, map[string]int{"echo": 3})
 	if count(ev, EvRolled, "echo") != 0 {
 		t.Fatal("Echo never rolls")
 	}
+
+	// A 1 is still a 1.
+	s = race(t, []int{1}, at{plain, 0}, at{"echo", 0})
+	roll(t, s)
+	decide(t, s, DecideEcho, true, "")
+	wantPos(t, s, map[string]int{"echo": 1})
 
 	// Nothing to repeat: she rolls, and it doesn't count as a roll.
 	s = race(t, []int{4}, at{"echo", 0}, at{"tortoise", 0})
@@ -372,6 +393,18 @@ func TestEcho(t *testing.T) {
 	if s.Race.LastRoll != 0 {
 		t.Fatal("nobody reacts to her own roll")
 	}
+
+	// She hears one die: Icarus's higher one, and Sun Wukong's last.
+	s = race(t, []int{3, 5}, at{"icarus", 0}, at{"echo", 0})
+	decide(t, s, DecideDice, true, "")
+	decide(t, s, DecideEcho, true, "")
+	wantPos(t, s, map[string]int{"icarus": 8, "echo": 4})
+	s = race(t, []int{6, 2}, at{"wukong", 0}, at{"echo", 0})
+	roll(t, s)
+	decide(t, s, DecideThrow, true, "")
+	decide(t, s, DecideEcho, false, "")
+	roll(t, s)
+	wantPos(t, s, map[string]int{"wukong": 8, "echo": 1})
 }
 
 func TestIcarus(t *testing.T) {
@@ -517,6 +550,31 @@ func TestSphinx(t *testing.T) {
 	}
 	roll(t, s)
 	wantPos(t, s, map[string]int{"sphinx": 4}) // not her own rolls
+
+	// Sun Wukong's first die is the one that has to differ. Stopped, he still
+	// throws all his dice, and the last one stays on the table.
+	s = race(t, []int{6, 6, 3, 3}, at{plain2, 0}, at{"wukong", 0}, at{"kraken", 0}, at{"sphinx", 0})
+	roll(t, s)
+	roll(t, s)
+	ev = decide(t, s, DecideThrow, true, "")
+	wantPos(t, s, map[string]int{"wukong": 0})
+	if !fired(ev, "sphinx") || s.Race.LastRoll != 3 {
+		t.Fatalf("last roll %d: %+v", s.Race.LastRoll, ev)
+	}
+	roll(t, s)
+	wantPos(t, s, map[string]int{"kraken": 0})
+
+	// Of Icarus's two dice, the higher one counts.
+	s = race(t, []int{4, 4, 2, 4}, at{plain2, 0}, at{"icarus", 0}, at{"kraken", 0}, at{"sphinx", 0})
+	roll(t, s)
+	decide(t, s, DecideDice, true, "")
+	wantPos(t, s, map[string]int{"icarus": 0})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"kraken": 0})
+	s = race(t, []int{4, 5, 4}, at{plain2, 0}, at{"icarus", 0}, at{"sphinx", 0})
+	roll(t, s)
+	decide(t, s, DecideDice, true, "")
+	wantPos(t, s, map[string]int{"icarus": 9})
 }
 
 func TestMorpheus(t *testing.T) {
@@ -537,6 +595,7 @@ func TestMorpheus(t *testing.T) {
 	wantTripped(t, s, true, "icarus")
 	s = race(t, []int{6, 1}, at{"wukong", 0}, at{"morpheus", 9})
 	roll(t, s)
+	decide(t, s, DecideThrow, true, "")
 	wantPos(t, s, map[string]int{"wukong": 1})
 	wantTripped(t, s, true, "wukong")
 
@@ -991,7 +1050,7 @@ func TestTimeoutsDecline(t *testing.T) {
 	s = race(t, []int{2}, at{"leprechaun", 0}, at{"echo", 20})
 	s.AutoAct()
 	decide(t, s, DecideEcho, true, "")
-	wantPos(t, s, map[string]int{"leprechaun": 2, "echo": 22})
+	wantPos(t, s, map[string]int{"leprechaun": 2, "echo": 21})
 }
 
 func TestOpenPromptSurvivesJSON(t *testing.T) {

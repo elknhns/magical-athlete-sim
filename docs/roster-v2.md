@@ -42,7 +42,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 11 | **Leprechaun** | *Luck o' the Irish.* Once per turn, I may reroll, and I must keep the second roll. | decision, roll | implemented |
 | 12 | **Baba Yaga** | *Chicken-Leg Hut.* Whenever another racer rolls a 6, I move 2. | others' roll | implemented |
 | 13 | **Loki** | *Shapeshifter's Trick.* After I move, I may swap places with a racer on the space directly ahead of me. | decision, own landing | implemented |
-| 14 | **Echo** | *Repeat.* I never roll. Once per round, right after another racer rolls, I may move that number. If I haven't moved by my turn, I move the last roll. | decision, others' roll | implemented |
+| 14 | **Echo** | *Repeat.* I never roll. Once per round, right after another racer rolls, I may move that number −1 (at least 1). If I haven't moved by my turn, I move the last roll −1. | decision, others' roll | implemented |
 | 15 | **Icarus** | *Too Close to the Sun.* I may roll 2 dice instead of 1. If they add up to 10 or more, I fall and move back 4 instead. | decision, roll | implemented |
 | 16 | **Cassandra** | *Curse of Disbelief.* At the start of my turn, I name another racer. Its ability does nothing until my next turn starts. | decision, turn start | implemented |
 | 17 | **Hermes** | *Winged Sandals.* Other racers' abilities can't stop me, trip me or move me back. | immunity | implemented |
@@ -138,8 +138,10 @@ What each racer needs on the table in a physical edition. Racers not listed need
 
 ## Rulings
 
-- **What "roll" means.** For Echo, Sphinx, Morpheus and Baba Yaga, a roll is the final number a racer rolls for its move: after Leprechaun's reroll, and including Sun Wukong's extra dice, but before modifiers like the Hare's +2. Pandora's forced roll counts only for Baba Yaga; the player she picks throws that die.
+- **What "roll" means.** For Baba Yaga, a roll is the final number a racer rolls for its move: after Leprechaun's reroll, and including Sun Wukong's extra dice, but before modifiers like the Hare's +2. Morpheus looks at every die. Pandora's forced roll counts only for Baba Yaga; the player she picks throws that die.
 - **Echo's round.** It runs from the start of the turn after Echo's to the end of Echo's own turn.
+- **The last roll is one die.** For Echo and the Sphinx only one die counts, the one left on the table. Of Icarus's two dice that is the higher. Sun Wukong throws one at a time: the Sphinx compares his first die with the last roll, and his last die is what stays. When the Sphinx stops him he still throws until he rolls no 6, but doesn't move.
+- **Echo fades.** She moves one less than the die she repeats, but at least 1. Moving the full number made her by far the strongest racer.
 - **Echo and roll effects.** Echo never rolls, so Sphinx, Morpheus and Baba Yaga never react to her.
 - **Cassandra on passive racers.** Naming Sphinx or Morpheus switches their rule off for everyone until Cassandra's next turn.
 - **Eris and protected racers.** Hermes, Gatotkaca (if the swap would move him back) and racers on Barong's space stay where they are and are left out of the reversal. The reversal triggers no pass or landing abilities, only tiles. Eris always takes part, even from Barong's space.

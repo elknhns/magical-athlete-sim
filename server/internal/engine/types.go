@@ -115,11 +115,11 @@ const (
 	DecideBat     DecisionKind = "bat"     // Dracula: fly to To instead of moving Roll
 	DecideReroll  DecisionKind = "reroll"  // Leprechaun: reroll Roll
 	DecideSwap    DecisionKind = "swap"    // Loki: swap places with one of Targets
-	DecideEcho    DecisionKind = "echo"    // Echo: move the Roll that Targets[0] just rolled
+	DecideEcho    DecisionKind = "echo"    // Echo: move Roll, one less than Targets[0] just rolled
 	DecideDice    DecisionKind = "dice"    // Icarus: roll 2 dice; declining rolls 1
 	DecideCurse   DecisionKind = "curse"   // Cassandra: switch off one of Targets
 	DecideBox     DecisionKind = "box"     // Pandora: make one of Targets roll
-	DecideThrow   DecisionKind = "throw"   // whoever Pandora picked: roll for the box; there is no declining
+	DecideThrow   DecisionKind = "throw"   // roll a die: for Pandora's box, or Sun Wukong after a 6, with Roll so far; there is no declining
 	DecideDiscord DecisionKind = "discord" // Eris: flip the order of Targets and herself
 	DecideLeap    DecisionKind = "leap"    // Hanuman: leap to To; declining rolls
 	DecideJump    DecisionKind = "jump"    // Kancil: jump to one of Targets; declining rolls

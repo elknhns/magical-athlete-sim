@@ -104,7 +104,7 @@ func TestBotAnswers(t *testing.T) {
 		t.Fatalf("the active player isn't being asked: %v", err)
 	}
 	botAct(t, s)
-	wantPos(t, s, map[string]int{"echo": 5})
+	wantPos(t, s, map[string]int{"echo": 4})
 }
 
 // How well each racer does when bots draft at random. Run it after changing

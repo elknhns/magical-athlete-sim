@@ -153,7 +153,7 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 7. **Bots ✅** — the host adds bots to open seats in the lobby (removed with kick). Bots move on their own 1.5 s timer using simple rules in the engine (`BotAct`): draft by a strength ranking, random secret picks, reroll 1–3, double on 4+ or to finish, lure only into a trap (checked on a copy of the game). They use the match's seeded RNG and are saved with room snapshots.
 8. **Content and types ✅** — racer texts and boards in `content/`, TypeScript types generated from Go.
 9. **Base set ✅** — 26 racers, 4 races for every player count.
-10. **Boards and tiles ✅** — Meadow Run, Serpent Path, Crossroads and Sungai; the host picks how they are used.
+10. **Boards and tiles ✅** — Meadow Run, Serpent Path, Crossroads and Temple of Gongs; the host picks how they are used.
 11. **UI redesign ✅** — every screen follows the design canvas.
 12. **Nusantara pack ✅** — 12 more racers, switched on per room.
 13. **Next:** print export for paper playtests.

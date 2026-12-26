@@ -1,7 +1,8 @@
 // The background music, written out note by note and played live by the synth.
 import { bell, noise, thud, tone, type Sound } from "./synth";
 
-export type SongName = "lobby" | "race" | "sungai";
+/** The lobby's song, or a race's by the id of its board. */
+export type SongName = "lobby" | "meadow-run" | "serpent-path" | "crossroads" | "sungai";
 
 interface Note {
   sound: Sound;
@@ -26,6 +27,9 @@ const banjo: Instrument = (f) => [tone("sawtooth", f, 0.16, 0.3, { soft: 2200 })
 const xylophone: Instrument = (f) => [tone("sine", f * 2, 0.26, 0.7), tone("sine", f * 8, 0.05, 0.22), noise(3000, 0.015, 0.2)];
 const kazoo: Instrument = (f, d) => [tone("sawtooth", f, d, 0.3, { soft: 2400, attack: 0.02, wobble: [6.5, 0.012] }), tone("square", f, d, 0.12, { soft: 1500, attack: 0.02 })];
 const whistle: Instrument = (f, d) => [tone("sine", f * 2, d, 0.45, { attack: 0.03, wobble: [6, 0.012] }), noise(f * 2, d * 0.5, 0.06, { q: 6, attack: 0.02 })];
+const pungi: Instrument = (f, d) => [tone("square", f, d, 0.2, { soft: 1900, attack: 0.015, wobble: [7, 0.016] }), tone("sawtooth", f * 1.004, d, 0.16, { soft: 2600, attack: 0.015, wobble: [7, 0.016] })];
+const oud: Instrument = (f) => [tone("sawtooth", f, 0.3, 0.5, { soft: 1100 }), tone("triangle", f * 2, 0.12, 0.25), noise(1800, 0.012, 0.2)];
+const harmonica: Instrument = (f, d) => [tone("square", f, d, 0.17, { soft: 2300, attack: 0.03, wobble: [5, 0.008] }), tone("sawtooth", f * 1.006, d, 0.17, { soft: 2800, attack: 0.03, wobble: [5, 0.008] })];
 const saron: Instrument = (f, d) => bell(f, Math.max(0.5, d * 1.4), 0.55);
 const bonang: Instrument = (f) => [tone("sine", f, 0.34, 0.6), tone("sine", f * 1.52, 0.12, 0.22), tone("triangle", f * 2.9, 0.05, 0.12)];
 const gong: Instrument = (f) => [tone("sine", f, 2.6, 1, { attack: 0.02, wobble: [2.2, 0.006] }), tone("sine", f * 1.48, 1.6, 0.4, { attack: 0.02 }), tone("sine", f * 2.1, 1.1, 0.25)];
@@ -106,8 +110,8 @@ function oompah(steps: Note[][], rate: number, chords: string) {
 
 const empty = (bars: number): Note[][] => Array.from({ length: bars * 8 }, () => []);
 
-/** The race: a galop at 120 beats a minute, so that a step along the track takes one beat. */
-function race(): Song {
+/** Meadow Run: a galop at 120 beats a minute, so that a step along the track takes one beat. */
+function meadow(): Song {
   const rate = 4;
   const steps = empty(32);
   const A = "C C F G C Am F/G C";
@@ -145,8 +149,62 @@ function lobby(): Song {
   return { rate, swing: 0.3, steps };
 }
 
-/** The race on Sungai: a gamelan, at the same pace as the other race. */
-function sungai(): Song {
+/** Serpent Path: a snake charmer, in a scale with a wide step between its second and third notes. */
+function serpent(): Song {
+  const rate = 4;
+  const steps = empty(32);
+  const riffs: Record<string, string> = {
+    E: "E2 . . E2 B2 . E3 .",
+    F: "F2 . . F2 C3 . F3 .",
+    A: "A2 . . A2 E3 . A2 .",
+  };
+  const A = "E E F E E E F E";
+  const B = "E A E E A F A E";
+  part(steps, rate, [A, A, B, A].join(" ").split(" ").map((c) => riffs[c]).join(" "), oud, 0.5, pitch);
+  const tune = `B4 . C5 B4 A4 . G#4 . | A4 . B4 A4 G#4 . F4 . | E4 . F4 G#4 A4 . B4 . | C5 B4 A4 G#4 B4 - - . |
+    B4 . C5 B4 E5 . D5 C5 | B4 . C5 B4 A4 . G#4 . | F4 G#4 A4 B4 C5 B4 A4 G#4 | F4 . G#4 F4 E4 - - .`;
+  const bridge = `E5 - - F5 E5 . D5 . | C5 . D5 C5 B4 - - . | E5 . F5 G#5 A5 . G#5 F5 | E5 - - - . . B4 . |
+    A5 . G#5 F5 E5 . F5 G#5 | F5 . E5 D5 C5 . B4 . | C5 D5 C5 B4 A4 B4 A4 G#4 | F4 . G#4 . E4 - - .`;
+  part(steps, rate, tune, pungi, 0.5, pitch);
+  part(steps, rate, tune, oud, 0.34, pitch, 64);
+  part(steps, rate, tune, pungi, 0.36, pitch, 64);
+  part(steps, rate, bridge, pungi, 0.5, pitch, 128);
+  part(steps, rate, tune, xylophone, 0.3, pitch, 192);
+  part(steps, rate, tune, pungi, 0.4, pitch, 192);
+  drums(steps, "d t h t d h t h", 0.34);
+  return { rate, swing: 0, steps };
+}
+
+/** Crossroads: a shuffling twelve-bar blues, twice round. */
+function crossroads(): Song {
+  const rate = 4;
+  const steps = empty(24);
+  const walks: Record<string, string> = {
+    A7: "A2 . C#3 . E3 . F#3 .",
+    D7: "D3 . F#3 . A3 . B3 .",
+    E: "E3 . G#3 . B3 . G#3 .",
+  };
+  const blues = "A7 A7 A7 A7 D7 D7 A7 A7 E D7 A7 E".split(" ");
+  [...blues, ...blues].forEach((chord, bar) => {
+    part(steps, rate, walks[chord], tuba, 0.46, pitch, bar * 8);
+    // The banjo answers on the second and fourth beats.
+    for (const at of [2, 6]) for (const n of CHORDS[chord].slice(2)) steps[bar * 8 + at].push({ sound: banjo(pitch(n), 0.2), gain: 0.28 });
+  });
+  const call = `A4 . C5 C#5 E5 . . . | G5 . E5 . C5 A4 . . | A4 . C5 C#5 E5 . G5 . | E5 - - . . . . . |
+    D5 . F5 F#5 A5 . . . | A5 . F#5 . D5 C5 . . | A4 . C5 C#5 E5 . G5 . | E5 - - . . . . . |
+    E5 . G#5 . B5 . G#5 . | A5 . F#5 . D5 . C5 . | A4 . C5 C#5 E5 C5 A4 . | E4 . G#4 . B4 . E5 .`;
+  const answer = `E5 - - D5 C5 A4 . . | G4 A4 C5 . A4 - - . | E5 - - D5 C5 A4 . . | A4 . C5 C#5 A4 . . . |
+    F#5 - - E5 D5 C5 . . | A4 C5 D5 . D5 - - . | E5 - - D5 C5 A4 . . | G4 A4 C5 . A4 - - . |
+    B4 . E5 . G#5 - - . | A5 . G5 . F#5 . D5 . | C#5 C5 A4 . G4 . A4 . | E4 . B4 . E5 - - .`;
+  part(steps, rate, call, banjo, 0.6, pitch);
+  part(steps, rate, call, whistle, 0.2, pitch);
+  part(steps, rate, answer, harmonica, 0.52, pitch, 96);
+  drums(steps, "k h s h k h s h", 0.3);
+  return { rate, swing: 0.3, steps };
+}
+
+/** Temple of Gongs: a gamelan, at the same pace as the other races. */
+function temple(): Song {
   const rate = 4;
   // The slow tune, a note a beat, four to a bar.
   const slow = "3 4 5 4  2 3 2 1  3 2 3 4  5 4 3 2  1' 5 4 3  4 5 4 3  2 3 4 3  2 1 2 1  5 4 5 1'  2' 1' 5 4  3 4 5 4  3 2 3 1  2 3 2 1  2 3 4 5  1' 5 4 2  3 2 5 1".split(/\s+/);
@@ -166,7 +224,10 @@ function sungai(): Song {
   return { rate, swing: 0, steps };
 }
 
-const WRITERS: Record<SongName, () => Song> = { race, lobby, sungai };
+const WRITERS: Record<SongName, () => Song> = { lobby, "meadow-run": meadow, "serpent-path": serpent, crossroads, sungai: temple };
+
+/** The song for a race on this board. */
+export const songFor = (board = ""): SongName => (board in WRITERS ? (board as SongName) : "meadow-run");
 const written = new Map<SongName, Song>();
 
 export function songOf(name: SongName): Song {

@@ -32,6 +32,7 @@ function question(d: Decision, l: Lookup): Question {
     case "box":
       return { text: "Make a racer roll a die? On a 1 it trips, on a 6 you move 2.", no: "Keep it shut" };
     case "throw":
+      if (d.roll) return { text: `${d.roll} so far. Throw the next die.`, title: ["A 6! Roll again", "rolls again"], yes: "Roll the die", rolls: "yes" };
       return { text: "On a 1 you trip, on a 6 Pandora moves 2.", title: ["Pandora makes you roll!", "has to roll for Pandora"], yes: "Roll the die", rolls: "yes" };
     case "swap":
       return { text: "Swap places with a racer just ahead of you?", no: "Stay here" };
@@ -42,7 +43,7 @@ function question(d: Decision, l: Lookup): Question {
     case "reroll":
       return { text: `You rolled ${d.roll}. Reroll? You must keep the second roll.`, yes: "Reroll", no: `Keep the ${d.roll}`, rolls: "yes" };
     case "echo":
-      return { text: `${target} rolled a ${d.roll}. Repeat it now? You can only do this once a round.`, yes: `Move ${d.roll}`, no: "Wait" };
+      return { text: `Echo ${target}'s roll now, one fainter? You can only do this once a round.`, yes: `Move ${d.roll}`, no: "Wait" };
     case "dice":
       return { text: "Roll 2 dice? If they add up to 10 or more, you fall back 4.", yes: "Roll 2 dice", no: "Roll 1", rolls: "both" };
     case "discord":
@@ -101,6 +102,8 @@ export function TurnSheet({
   const yours = !moving && actor.playerId === room.youId;
   const racer = l.racer(actor.racerId);
   const roll = lastRoll?.event.dice ?? (match.lastRoll ? [match.lastRoll] : []);
+  // The die that stays on the table for Echo and the Sphinx (see remembered in turn.go).
+  const kept = lastRoll?.event.racerId === "wukong" ? roll.length - 1 : roll.indexOf(Math.max(...roll));
 
   const toss = (m: ClientMessage) => (t: Throw) => {
     onThrow(t.power);
@@ -181,7 +184,7 @@ export function TurnSheet({
               {roll.slice(-3).map((v, i) => (
                 <span
                   key={i}
-                  className={`flex items-center justify-center rounded-xl border-[2.5px] border-ink bg-mist font-title ${roll.length > 1 ? "size-8 text-lg" : "size-11 text-2xl"}`}
+                  className={`flex items-center justify-center rounded-xl border-[2.5px] border-ink font-title ${roll.length > 1 ? "size-8 text-lg" : "size-11 text-2xl"} ${roll.length > 1 && i === kept - Math.max(0, roll.length - 3) ? "bg-gold" : "bg-mist"}`}
                 >
                   {v}
                 </span>
