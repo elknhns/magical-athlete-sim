@@ -95,11 +95,21 @@ export function Track({
     spots.set(key, [...(spots.get(key) ?? []), run]);
   }
 
-  // Where each racer's token is drawn, in the drawing's units.
+  // The racer that the open prompt would move, and the spot it would go to.
+  const decider = decision?.to !== undefined ? runners.find((r) => r.racerId === (decision.kind === "dawn" ? decision.targets?.[0] : decision.racerId)) : undefined;
+  const ghostKey = decider && `${decision!.to}:${decision!.to! >= board.length ? placed + 1 : 0}`;
+  if (ghostKey && !spots.has(ghostKey)) spots.set(ghostKey, []);
+
+  // Where each racer's token is drawn, in the drawing's units. A ghost stands
+  // beside the racers already there, not hidden under them.
   const stand = new Map<string, Point & { scale: number }>();
+  let ghostAt: (Point & { scale: number }) | undefined;
   for (const [key, here] of spots) {
     const [at, place] = key.split(":").map(Number);
-    here.forEach((run, i) => stand.set(run.racerId, standAt(shapeAt(layout, at, place), i, here.length)));
+    const shape = shapeAt(layout, at, place);
+    const count = here.length + (key === ghostKey ? 1 : 0);
+    here.forEach((run, i) => stand.set(run.racerId, standAt(shape, i, count)));
+    if (key === ghostKey) ghostAt = standAt(shape, here.length, count);
   }
   const pixels = (racerId: string | undefined) => {
     const p = stand.get(racerId ?? "");
@@ -143,7 +153,7 @@ export function Track({
       left: px(x),
       top: px(y),
       fontSize: Math.max(MIN_TOKEN, CELL * unit * 0.94) * scale * (active ? 1.15 : 1),
-      zIndex: ghost ? 5 : walking.has(run.racerId) || leaping.has(run.racerId) ? 40 : target ? 35 : active ? 30 : 10,
+      zIndex: ghost ? 36 : walking.has(run.racerId) || leaping.has(run.racerId) ? 40 : target ? 35 : active ? 30 : 10,
       "--seat": seatColor(match, run.playerId).color,
     } as CSSProperties;
     const face = (
@@ -182,9 +192,6 @@ export function Track({
     );
   };
 
-  const decider = decision?.to !== undefined ? runners.find((r) => r.racerId === (decision.kind === "dawn" ? decision.targets?.[0] : decision.racerId)) : undefined;
-  const ghostAt = decider && standAt(shapeAt(layout, decision!.to!, 1), 0, 1);
-
   return (
     <section ref={ref} aria-label={`${board.name}: ${board.length} spaces to the finish`} className="race-board flex items-center justify-center">
       <div className="relative shrink-0 select-none" style={{ width, height }}>
@@ -195,7 +202,7 @@ export function Track({
             const p = stand.get(run.racerId);
             return p && token(run, p.x, p.y, p.scale);
           })}
-        {unit > 0 && decider && ghostAt && token(decider, ghostAt.x, ghostAt.y, 0.9, true)}
+        {unit > 0 && decider && ghostAt && token(decider, ghostAt.x, ghostAt.y, ghostAt.scale * 0.9, true)}
         {tile && tileShape && (
           <span key={`tile${now!.seq}`} aria-hidden className="tile-zoom" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2), width: CELL * unit, height: CELL * unit }}>
             <TileIcon tile={tile} className="size-full" angle={(Math.atan2(tileShape.dir.y, tileShape.dir.x) * 180) / Math.PI} />
