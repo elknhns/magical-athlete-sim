@@ -19,7 +19,7 @@ type at struct {
 }
 
 // race sets up the last race of a match on Meadow Run (no tiles; corners on
-// 6 and 24): player A runs the first racer, B the second, and so on, in that
+// 10 and 20): player A runs the first racer, B the second, and so on, in that
 // turn order and at those spaces. Rolls come from dice before the RNG.
 func race(t *testing.T, dice []int, runners ...at) *State {
 	t.Helper()
@@ -684,22 +684,22 @@ func TestErisSetsOffTiles(t *testing.T) {
 }
 
 func TestPhaethon(t *testing.T) {
-	s := race(t, []int{4, 2, 5}, at{"phaethon", 0}, at{plain, 0})
+	s := race(t, []int{4, 2, 5}, at{"phaethon", 4}, at{plain, 0})
 	ev := roll(t, s) // Rising: 6, onto the corner
-	wantPos(t, s, map[string]int{"phaethon": 6})
+	wantPos(t, s, map[string]int{"phaethon": 10})
 	if !s.runner("phaethon").Falling || count(ev, EvFlipped, "phaethon") != 1 {
 		t.Fatal("reaching a corner flips him")
 	}
 	roll(t, s)
 	roll(t, s) // Falling: 4, off the corner
-	wantPos(t, s, map[string]int{"phaethon": 10})
+	wantPos(t, s, map[string]int{"phaethon": 14})
 	if !s.runner("phaethon").Falling {
 		t.Fatal("leaving a corner doesn't flip him")
 	}
 	falling := func(s *State) { s.runner("phaethon").Falling = true }
-	s = raceOn(t, "meadow-run", []int{1}, falling, at{"phaethon", 9}, at{plain, 0})
+	s = raceOn(t, "meadow-run", []int{1}, falling, at{"phaethon", 12}, at{plain, 0})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"phaethon": 10}) // at least 1
+	wantPos(t, s, map[string]int{"phaethon": 13}) // at least 1
 	s = raceOn(t, "sungai", []int{4}, nil, at{"phaethon", 5}, at{plain, 0})
 	roll(t, s) // 5 → 11, through 7 and 9
 	if s.runner("phaethon").Falling {
@@ -707,22 +707,22 @@ func TestPhaethon(t *testing.T) {
 	}
 
 	// His direction follows his space, whoever moves him.
-	s = race(t, nil, at{"eris", 1}, at{"phaethon", 3}, at{plain, 9}, at{plain2, 8})
+	s = race(t, nil, at{"eris", 1}, at{"phaethon", 7}, at{plain, 13}, at{plain2, 12})
 	ev = decide(t, s, DecideDiscord, true, "")
-	wantPos(t, s, map[string]int{"phaethon": 8})
+	wantPos(t, s, map[string]int{"phaethon": 12})
 	if !s.runner("phaethon").Falling || count(ev, EvFlipped, "phaethon") != 1 {
 		t.Fatal("being swapped past a corner flips him")
 	}
-	s = raceOn(t, "meadow-run", []int{1}, falling, at{"cyclops", 5}, at{"phaethon", 6})
+	s = raceOn(t, "meadow-run", []int{1}, falling, at{"cyclops", 9}, at{"phaethon", 10})
 	roll(t, s) // Cyclops lands on the corner and knocks him back off it
-	wantPos(t, s, map[string]int{"phaethon": 4})
+	wantPos(t, s, map[string]int{"phaethon": 8})
 	if s.runner("phaethon").Falling {
 		t.Fatal("being pushed back off a corner flips him back")
 	}
 	cursed := func(s *State) { s.runner("phaethon").Cursed = true }
-	s = raceOn(t, "meadow-run", []int{4}, cursed, at{"phaethon", 4}, at{plain, 0})
+	s = raceOn(t, "meadow-run", []int{4}, cursed, at{"phaethon", 8}, at{plain, 0})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"phaethon": 8}) // no bonus
+	wantPos(t, s, map[string]int{"phaethon": 12}) // no bonus
 	if !s.runner("phaethon").Falling {
 		t.Fatal("a curse doesn't stop the flip")
 	}
@@ -921,16 +921,16 @@ func TestArjuna(t *testing.T) {
 }
 
 func TestNagaBasuki(t *testing.T) {
-	s := race(t, []int{4, 2, 4}, at{plain, 3}, at{plain2, 5}, at{"naga", 12})
+	s := race(t, []int{4, 2, 4}, at{plain, 7}, at{plain2, 9}, at{"naga", 12})
 	roll(t, s)
-	wantPos(t, s, map[string]int{plain: 6}) // through the corner on 6
+	wantPos(t, s, map[string]int{plain: 10}) // through the corner on 10
 	roll(t, s)
-	wantPos(t, s, map[string]int{plain2: 6})
+	wantPos(t, s, map[string]int{plain2: 10})
 	roll(t, s)
 	wantPos(t, s, map[string]int{"naga": 16})
-	s = race(t, []int{1}, at{plain, 5}, at{"naga", 12})
+	s = race(t, []int{1}, at{plain, 9}, at{"naga", 12})
 	roll(t, s)
-	wantPos(t, s, map[string]int{plain: 6}) // at least 1
+	wantPos(t, s, map[string]int{plain: 10}) // at least 1
 }
 
 // ---- Tiles, on Serpent Path: +2 on 5, -2 on 15, laurel on 20, trip on 25, +3 on 30 ----

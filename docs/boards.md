@@ -15,7 +15,7 @@ A board is **data**, not code. Each board is one JSON file that both the Go serv
 | `id`, `name` | e.g. `meadow-u`, "Meadow Run" |
 | `length` | Number of the finish space. Not always 30. |
 | `spaces[]` | One entry per space, 1 to `length`, plus the start space and the two finish spots: its grid cell (column, row), `zone`, and an optional `tile`. A space is a corner when the track changes direction on it; the build script works that out and stores it. |
-| `art` | Theme for the background art (meadow, ruins, temple…). Only the temple has props of its own so far. |
+| `art` | Theme for the background (meadow, ruins, crossing, temple), drawn by `web/scripts/background-art.ts`. |
 
 Rules for every board:
 
@@ -26,6 +26,7 @@ Rules for every board:
 5. **The finish has two spots** after the last space: **2nd** first, then **1st** at the very end. They don't have to be square.
 6. No tile on the start or the finish.
 7. **Tiles sit only on spaces numbered by 5** (5, 10, 15…). A board can leave any of those plain, but never puts a tile elsewhere. Players count the distance to a tile in fives, and every printed number marks a place a tile could be.
+8. **A board fits in a grid of 12 by 12 cells**, start and finish included. The longest side decides how big a space is drawn, so a wider board would have smaller spaces than the others, on a screen and in print.
 
 ## 2. Tiles
 
@@ -79,12 +80,12 @@ A tile's art fills its whole space and is cropped by the space's edges. The blac
 
 ## 4. Board catalogue (first set)
 
-| Board | Shape | Length | Corners | Tiles | Character |
-|---|---|---|---|---|---|
-| **Meadow Run** | U | 30 | 2 | none | The current board. Plain, for learning the racers. |
-| **Serpent Path** | S, three legs | 34 | 4 | Tailwind +2 on 5 and +3 on 30, pitfall −2 on 15, laurel on 20, trip on the corner at 25 | More corners, so corner racers shine. |
-| **Crossroads** | Path that crosses over itself once | 32 | 3 | Pitfall −2 on 5, 25 and 30, laurel on 20. Spaces 3 and 27 share the crossing | Tight racing around the crossing, where the pitfalls are. |
-| **Temple of Gongs** (Nusantara, id `sungai` from its old name) | Steps that zigzag up, between gongs and stupas | 36 | 6 | Tailwind +2 on 5 and +3 on 25, pitfall −2 on 30, trip on 15, laurels on 10, 20 and 35 | Busy and swingy. The home board for the Nusantara pack. |
+| Board | Shape | Grid | Length | Corners | Tiles | Character |
+|---|---|---|---|---|---|---|
+| **Meadow Run** | U | 11 × 12 | 30 | 2 | none | The current board. Plain, for learning the racers. |
+| **Serpent Path** | S, three legs | 11 × 7 | 34 | 4 | Tailwind +2 on 5 and +3 on 30, pitfall −2 on 15, laurel on 20, trip on the corner at 25 | More corners, so corner racers shine. |
+| **Crossroads** | Path that crosses over itself once | 12 × 12 | 32 | 3 | Pitfall −2 on 5, 25 and 30, laurel on 20. Spaces 3 and 27 share the crossing | Tight racing around the crossing, where the pitfalls are. |
+| **Temple of Gongs** (Nusantara, id `sungai` from its old name) | Steps that zigzag up, in a stone yard with gongs and stupas | 7 × 9 | 36 | 6 | Tailwind +2 on 5 and +3 on 25, pitfall −2 on 30, trip on 15, laurels on 10, 20 and 35 | Busy and swingy. The home board for the Nusantara pack. |
 
 Each board has its own race music (`web/src/lib/audio/music.ts`): a galop, a snake charmer's tune, a shuffle blues and a gamelan.
 
@@ -109,7 +110,7 @@ The board for the next race is shown before the secret pick, so players can choo
 | Server | Race state holds the board id. Tile resolution joins the turn flow after landing abilities. |
 | Scoring | Laurel points are added to the match total and shown on the scoreboard. Tie-break rules in PLAN.md stay as they are. |
 | Protocol | The projected view carries the board id. Tiles never change, so there is no tile state to send. |
-| Tests | Every board file is checked: one continuous path, at least 2 corners, every space has a zone, tiles only on multiples of 5, no tile on the start or the finish. Plus golden replays on each board. |
+| Tests | Every board file is checked: one continuous path, at least 2 corners, within 12 by 12 cells, every space has a zone, tiles only on multiples of 5, no tile on the start or the finish. Plus golden replays on each board. |
 
 ## 7. Physical edition
 

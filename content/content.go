@@ -86,6 +86,10 @@ func mustBoards(ids ...string) []*Board {
 	return boards
 }
 
+// MaxSide is the most cells a board may take each way. A longer side would
+// make every space smaller, above all on a phone.
+const MaxSide = 12
+
 // check holds a board to the rules in docs/boards.md.
 func (b *Board) check(id string) error {
 	if b.ID != id || b.Name == "" || b.Art == "" {
@@ -102,6 +106,11 @@ func (b *Board) check(id string) error {
 		track = append(track, s.Cell)
 	}
 	track = append(track, b.Finish...)
+	for _, c := range track {
+		if min(c[0], c[1]) < 0 || max(c[0], c[1]) >= MaxSide {
+			return fmt.Errorf("cell %v is outside the %d by %d grid", c, MaxSide, MaxSide)
+		}
+	}
 	step := func(i int) Cell { return Cell{track[i+1][0] - track[i][0], track[i+1][1] - track[i][1]} }
 	turns := func(i int) bool { return step(i-1) != step(i) } // the track changes direction on cell i
 	for i := range len(track) - 1 {

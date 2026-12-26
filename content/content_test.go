@@ -47,6 +47,7 @@ func TestBadBoardsAreRefused(t *testing.T) {
 		"tile off five": {func(b *Board) { b.Spaces[5].Tile = &Tile{Kind: TileTrip} }, "every fifth"},
 		"tile too big":  {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TileTailwind, N: 4} }, "bad tile"},
 		"deep pitfall":  {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TilePitfall, N: 3} }, "deeper"},
+		"too wide":      {func(b *Board) { b.Spaces[3].Cell = Cell{12, 0} }, "outside"},
 		"length":        {func(b *Board) { b.Length = 30 }, "needs"},
 	} {
 		b := fresh()
