@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { CELL, layoutBoard, shapeAt, standAt, type Point } from "@/lib/board";
+import { focusOf, frame } from "@/lib/camera";
 import { boardById, isOnce } from "@/lib/content";
 import type { Decision, MatchView, Runner } from "@/lib/protocol";
 import type { Playback } from "@/lib/usePlayback";
@@ -48,6 +49,7 @@ export function Track({
   settled,
   caption,
   power,
+  close,
   l,
   onCard,
   decision,
@@ -62,6 +64,8 @@ export function Track({
   caption?: Logged;
   /** How hard the dice were thrown, 0 to 1. */
   power: number;
+  /** A camera up close follows the racers, instead of showing the whole board. */
+  close: boolean;
   l: Lookup;
   onCard: (racerId: string) => void;
   /** The open prompt: its targets glow, and a ghost shows where the racer would land. */
@@ -140,6 +144,20 @@ export function Track({
   const prizeAt = event?.place === 2 ? layout.second : layout.first;
   const speaker = pixels(caption?.event.target ?? caption?.event.racerId) ?? pixels(caption?.event.racerId);
 
+  // Up close, the camera frames whoever matters now: the racer on its way,
+  // everyone an ability hits, the racer whose turn it is.
+  const inView = close ? focusOf(playback, match, decision).flatMap((id) => pixels(id) ?? []) : [];
+  if (close && ghostAt) inView.push({ x: px(ghostAt.x), y: px(ghostAt.y) });
+  const camera = frame(inView, size, { w: width, h: height }, CELL * unit);
+  // The board is centred in its box already.
+  const shot: CSSProperties = {
+    width,
+    height,
+    transform: `translate(${camera.x - (size.w - width) / 2}px, ${camera.y - (size.h - height) / 2}px) scale(${camera.scale})`,
+    // In step with a token that moves, slower on its way to another racer.
+    transitionDuration: event?.type === "moved" ? "0.45s" : "0.8s",
+  };
+
   const token = (run: Runner, x: number, y: number, scale: number, ghost = false) => {
     const racer = l.racer(run.racerId);
     const at = pos.get(run.racerId) ?? run.pos;
@@ -155,8 +173,7 @@ export function Track({
       ghost ? "ghost" : doing(run.racerId),
     ];
     const style = {
-      left: px(x),
-      top: px(y),
+      translate: `calc(${px(x)}px - 50%) calc(${px(y)}px - 50%)`,
       fontSize: Math.max(MIN_TOKEN, CELL * unit * 0.94) * scale * (active ? 1.15 : 1),
       zIndex: ghost ? 36 : count?.racerId === run.racerId ? 41 : walking.has(run.racerId) || leaping.has(run.racerId) ? 40 : target ? 35 : active ? 30 : 10,
       "--seat": seatColor(match, run.playerId).color,
@@ -213,8 +230,9 @@ export function Track({
   };
 
   return (
-    <section ref={ref} aria-label={`${board.name}: ${board.length} spaces to the finish`} className="race-board flex items-center justify-center">
-      <div className="relative shrink-0 select-none" style={{ width, height }}>
+    <section ref={ref} aria-label={`${board.name}: ${board.length} spaces to the finish`} className={`race-board flex items-center justify-center ${close ? "close" : ""}`}>
+      <div className="shot relative shrink-0 select-none" style={shot}>
+        {close && <span aria-hidden className="meadow" />}
         <BoardArt board={board} layout={layout} className="absolute inset-0 h-full w-full" />
         {/* Tokens are drawn in the racers' own order, so that a move is a transition and not a new element. */}
         {unit > 0 &&
@@ -242,7 +260,7 @@ export function Track({
           {event.dice?.map((v, i) => (i < lying(event) ? <Die key={i} value={v} /> : <Die key={i} value={v} motion="thrown" power={power} delay={(i - lying(event)) * 0.07} />))}
         </div>
       )}
-      {caption && <AbilityCaption key={caption.seq} caption={caption} l={l} low={!speaker || speaker.y < height / 2} />}
+      {caption && <AbilityCaption key={caption.seq} caption={caption} l={l} low={!speaker || speaker.y * camera.scale + camera.y < size.h / 2} />}
     </section>
   );
 }

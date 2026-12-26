@@ -4,6 +4,7 @@ import type { SeatResponse } from "./protocol";
 
 const SEATS_KEY = "mm.seats";
 const NAME_KEY = "mm.name";
+const CLOSE_KEY = "mm.close";
 
 type Seats = Record<string, SeatResponse>;
 
@@ -51,3 +52,7 @@ export function saveName(name: string) {
 export function normalizeCode(raw: string): string {
   return raw.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 4);
 }
+
+/** Whether this player watches races up close. */
+export const getClose = (): boolean => read(CLOSE_KEY, false);
+export const saveClose = (close: boolean) => write(CLOSE_KEY, close);

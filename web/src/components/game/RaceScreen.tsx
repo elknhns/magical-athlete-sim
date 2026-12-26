@@ -6,6 +6,7 @@ import { effectOf, showsCard } from "@/lib/effects";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import { pointsNow } from "@/lib/seats";
+import { getClose, saveClose } from "@/lib/session";
 import { FINISH_MS, LAUREL_MS, type Playback } from "@/lib/usePlayback";
 import type { Timer } from "@/lib/useRoom";
 import { SoundButton } from "../Sound";
@@ -43,6 +44,7 @@ export function RaceScreen({
   /** The event whose prize has reached its player. */
   const [arrived, setArrived] = useState(0);
   const [power, setPower] = useState(0.5);
+  const [close, setClose] = useState(getClose);
   const [open, setOpen] = useState<"log" | "scores" | null>(null);
   // The server is done, but the last moves are still playing.
   const finishing = pending.some((e) => e.type === "raceEnded");
@@ -81,6 +83,21 @@ export function RaceScreen({
           </p>
         </div>
         <div className="flex gap-2">
+          <button
+            type="button"
+            className={`${iconButton} ${close ? "bg-[#9be3c2]" : "bg-white"}`}
+            aria-label="Follow the racers up close"
+            aria-pressed={close}
+            onClick={() => {
+              setClose(!close);
+              saveClose(!close);
+            }}
+          >
+            <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d={close ? "M15.5 15.5L21 21M8 10.5h5" : "M15.5 15.5L21 21M8 10.5h5M10.5 8v5"} />
+            </svg>
+          </button>
           <SoundButton />
           <button type="button" className={`${iconButton} bg-white`} aria-label="Event log" onClick={() => setOpen("log")}>
             <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
@@ -99,6 +116,7 @@ export function RaceScreen({
         settled={settled}
         caption={caption}
         power={thrower === room.youId && !now?.event.auto ? power : 0.5}
+        close={close}
         l={l}
         onCard={onCard}
         decision={decision}

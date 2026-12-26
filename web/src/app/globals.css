@@ -218,6 +218,37 @@ body::before {
   }
 }
 
+/* The board up close: a window on a stretch of it, that moves along with the
+   racers. The transition's time is set in Track. */
+.race-board .shot {
+  transform-origin: 0 0;
+}
+.race-board.close {
+  overflow: hidden;
+  border-radius: 24px;
+}
+.race-board.close .shot {
+  transition: transform ease-in-out;
+}
+.race-board.close::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 59;
+  border: 3px solid #141414;
+  border-radius: 24px;
+  pointer-events: none;
+}
+.race-board.close .meadow {
+  position: absolute;
+  inset: -60%;
+  background: #8fd16a url("/board/meadow.svg") center / cover;
+}
+/* The dice fall above the racer, which is in the middle. */
+.race-board.close .dice-throw {
+  bottom: 45%;
+}
+
 /* Board tokens: a hop while walking, a big jump when leaping, a gold halo
    on the racer whose turn it is and on those a prompt is about. */
 @keyframes hop {
@@ -235,8 +266,10 @@ body::before {
 .token {
   position: absolute;
   padding: 0;
-  translate: -50% -50%;
-  transition: left 0.45s ease-in-out, top 0.45s ease-in-out;
+  left: 0;
+  top: 0;
+  /* Moved by translate, not left and top, so it keeps in step with the camera. */
+  transition: translate 0.45s ease-in-out;
   cursor: pointer;
 }
 .token .disc {
@@ -402,7 +435,7 @@ body::before {
   filter: grayscale(1) contrast(1.15) brightness(1.1);
 }
 .token:is(.boosted, .pushed) {
-  transition: left 0.15s linear, top 0.15s linear;
+  transition: translate 0.15s linear;
 }
 .token.boosted .disc {
   scale: 1.1;
