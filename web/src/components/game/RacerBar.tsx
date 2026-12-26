@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { MatchView, Runner } from "@/lib/protocol";
 import { ordinal, type Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
+import { PrizeIcon } from "./BoardArt";
 import { RacerFace } from "./RacerFace";
 
 /** What to say under a racer's avatar, most pressing first. */
@@ -36,6 +37,7 @@ export function RacerBar({
   match,
   runners,
   points,
+  winning,
   settled,
   l,
   onCard,
@@ -45,13 +47,15 @@ export function RacerBar({
   runners: Runner[];
   /** Each player's points in the match so far. */
   points: Map<string, number>;
+  /** The racer whose trophy or medal is still on its way. */
+  winning?: string;
   settled: boolean;
   l: Lookup;
   onCard: (racerId: string) => void;
 }) {
   const started = runners.some((r) => r.pos > 0);
   return (
-    <nav className="racer-bar" aria-label="Racers in turn order">
+    <nav className="racer-bar" aria-label="Racers in turn order" style={{ "--n": runners.length } as CSSProperties}>
       {runners.map((run) => {
         const racer = l.racer(run.racerId);
         const seat = seatColor(match, run.playerId);
@@ -87,6 +91,10 @@ export function RacerBar({
                 </svg>
                 {score}
               </span>
+            </span>
+            {/* Always there, so that the prize knows where to fly. */}
+            <span data-prize={run.playerId} className="prize">
+              {run.place > 0 && run.racerId !== winning && <PrizeIcon place={run.place} />}
             </span>
             {run.tripped && <Stars />}
             <span className="name">{l.shortPlayer(run.playerId)}</span>

@@ -17,14 +17,15 @@ func TestShowTime(t *testing.T) {
 		"nothing":    {nil, 0},
 		"silent":     {[]engine.Event{{Type: engine.EvPicked}}, 0},
 		"drafts":     {[]engine.Event{{Type: engine.EvDrafted}, {Type: engine.EvDrafted}, {Type: engine.EvDealt}}, 2200 * time.Millisecond},
-		"walk":       {[]engine.Event{roll, {Type: engine.EvMoved, From: 2, To: 8}}, 4350 * time.Millisecond},
+		"walk":       {[]engine.Event{roll, {Type: engine.EvMoved, From: 2, To: 8}}, 4650 * time.Millisecond},
 		"tile":       {[]engine.Event{{Type: engine.EvTile}, {Type: engine.EvMoved, From: 5, To: 8, Tile: "tailwind"}}, 1850 * time.Millisecond},
 		"laurel":     {[]engine.Event{{Type: engine.EvTile, Tile: "laurel"}}, 1500 * time.Millisecond},
 		"ability":    {[]engine.Event{{Type: engine.EvAbility, RacerID: "medusa"}, {Type: engine.EvTripped}}, 2400 * time.Millisecond},
 		"once":       {[]engine.Event{{Type: engine.EvAbility, RacerID: "eris"}}, 2750 * time.Millisecond},
 		"dragged":    {[]engine.Event{{Type: engine.EvMoved, From: 8, To: 5, Ability: "kraken"}}, 950 * time.Millisecond},
 		"start":      {[]engine.Event{{Type: engine.EvRevealed}, {Type: engine.EvStartRolled}, {Type: engine.EvRaceStarted}}, 6500 * time.Millisecond},
-		"short walk": {[]engine.Event{{Type: engine.EvMoved, From: 1, To: 2}}, 650 * time.Millisecond},
+		"short walk": {[]engine.Event{{Type: engine.EvMoved, From: 1, To: 2}}, 950 * time.Millisecond},
+		"finish":     {[]engine.Event{{Type: engine.EvFinished, Place: 1}}, 2 * time.Second},
 		"leap":       {[]engine.Event{{Type: engine.EvMoved, From: 1, To: 20, Leap: true}}, 850 * time.Millisecond},
 	} {
 		if got := showTime(c.events, step); got != c.want {

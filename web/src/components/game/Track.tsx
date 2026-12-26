@@ -73,7 +73,7 @@ export function Track({
   const { runners, leaping, sliding, shown, pending, now } = playback;
   const { ref, size } = useSize();
   const layouts = useMemo(() => [layoutBoard(board, false), layoutBoard(board, true)], [board]);
-  const { pos, walking } = useSteppedPositions(runners, leaping, sliding, step);
+  const { pos, walking, landed } = useSteppedPositions(runners, leaping, sliding, step);
 
   // Pixels per unit of the drawing, both ways round. The board stands the way
   // that shows it bigger, and only turns again if that makes a real difference.
@@ -121,7 +121,7 @@ export function Track({
 
   // What is happening to a racer's token right now.
   const event = now?.event;
-  const count = stepCount(shown, now, pos, sliding);
+  const count = stepCount(shown, now, pos, sliding, landed);
   const doing = (racerId: string): string => {
     if (event?.racerId !== racerId) return "";
     switch (event.type) {
@@ -137,6 +137,7 @@ export function Track({
   const stoned = (run: Runner) => run.tripped && shown.findLast((x) => x.event.type === "tripped" && x.event.racerId === run.racerId)?.event.ability === "medusa";
   const tileShape = event?.type === "tile" ? shapeAt(layout, runners.find((r) => r.racerId === event.racerId)?.pos ?? 0, 0) : undefined;
   const tile = event?.type === "tile" ? board.spaces[(runners.find((r) => r.racerId === event.racerId)?.pos ?? 0) - 1]?.tile : undefined;
+  const prizeAt = event?.place === 2 ? layout.second : layout.first;
   const speaker = pixels(caption?.event.target ?? caption?.event.racerId) ?? pixels(caption?.event.racerId);
 
   const token = (run: Runner, x: number, y: number, scale: number, ghost = false) => {
@@ -223,13 +224,17 @@ export function Track({
           })}
         {unit > 0 && decider && ghostAt && token(decider, ghostAt.x, ghostAt.y, ghostAt.scale * 0.9, true)}
         {tile && tileShape && (tile.kind === "laurel" ? (
-          // Its star flies off to the player: see StarFlight.
+          // Its star flies off to the player: see PrizeFlight.
           <span data-star aria-hidden className="absolute" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2) }} />
         ) : (
           <span key={`tile${now!.seq}`} aria-hidden className="tile-zoom" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2), width: CELL * unit, height: CELL * unit }}>
             <TileIcon tile={tile} className="size-full" angle={(Math.atan2(tileShape.dir.y, tileShape.dir.x) * 180) / Math.PI} />
           </span>
         ))}
+        {event?.type === "finished" && unit > 0 && (
+          // Its trophy or medal flies off to the player: see PrizeFlight.
+          <span data-won aria-hidden className="absolute" style={{ left: px(prizeAt.x + CELL / 2), top: px(prizeAt.y + CELL / 2) }} />
+        )}
         {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} width={width} height={height} />}
       </div>
       {event?.type === "rolled" && (

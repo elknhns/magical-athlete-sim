@@ -105,7 +105,11 @@ export function soundOf(e: GameEvent): Sound | undefined {
     case "ferried":
       return [...bell(196, 0.7, 0.6), noise([400, 1300], 0.5, 0.5, { attack: 0.15, at: 0.1 })];
     case "finished":
-      return e.place === 1 ? fanfare([[523, 0, 0.12], [523, 0.13, 0.12], [659, 0.26, 0.12], [784, 0.39, 0.6], [1047, 0.39, 0.6]]) : fanfare([[523, 0, 0.12], [659, 0.13, 0.12], [784, 0.26, 0.4]], 0.24);
+      // Then the trophy or medal rings when it lands on the player.
+      return [
+        ...(e.place === 1 ? fanfare([[523, 0, 0.12], [523, 0.13, 0.12], [659, 0.26, 0.12], [784, 0.39, 0.6], [1047, 0.39, 0.6]]) : fanfare([[523, 0, 0.12], [659, 0.13, 0.12], [784, 0.26, 0.4]], 0.24)),
+        ...later(1.36, (e.place === 1 ? [1047, 1319, 1568, 2093] : [784, 988, 1175]).flatMap((f, i) => bell(f, 0.45, 0.24, i * 0.07))),
+      ];
     case "drafted":
       return [noise([900, 2600], 0.14, 0.45, { attack: 0.04 }), noise([2400, 900], 0.2, 0.35, { at: 0.6, attack: 0.08 }), ...(e.racerId ? later(0.95, stepOf(e.racerId, 0)) : [])];
     case "draftStarted":

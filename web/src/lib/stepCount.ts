@@ -37,16 +37,17 @@ function changed(shown: Logged[], now: Logged): StepCount | undefined {
   return was && was !== e.value ? { racerId: e.racerId, was, value: e.value } : undefined;
 }
 
-/** The steps still to go for a racer on its way, counting the one it is taking. */
-function left(e: GameEvent, at: number): StepCount | undefined {
+/** The steps still to go for a racer on its way, counting the one it is taking until that lands. */
+function left(e: GameEvent, at: number, landed: boolean): StepCount | undefined {
   const all = Math.abs((e.to ?? 0) - (e.from ?? 0));
-  return e.racerId && all ? { racerId: e.racerId, value: Math.min(all, Math.abs((e.to ?? 0) - at) + 1) } : undefined;
+  const ahead = Math.abs((e.to ?? 0) - at);
+  return e.racerId && all ? { racerId: e.racerId, value: ahead === 0 && landed ? 0 : Math.min(all, ahead + 1) } : undefined;
 }
 
-/** What to show over a token now. at is the space each racer is drawn on, and sliding the racers that don't walk. */
-export function stepCount(shown: Logged[], now: Logged | undefined, at: Map<string, number>, sliding: Set<string>): StepCount | undefined {
+/** What to show over a token now. at is the space each racer is drawn on, sliding the racers that don't walk, and landed whether the last step is done. */
+export function stepCount(shown: Logged[], now: Logged | undefined, at: Map<string, number>, sliding: Set<string>, landed: boolean): StepCount | undefined {
   if (!now) return undefined;
   const e = now.event;
-  if (e.type === "moved") return e.leap || sliding.has(e.racerId ?? "") ? undefined : left(e, at.get(e.racerId ?? "") ?? e.from ?? 0);
+  if (e.type === "moved") return e.leap || sliding.has(e.racerId ?? "") ? undefined : left(e, at.get(e.racerId ?? "") ?? e.from ?? 0, landed);
   return changed(shown, now);
 }

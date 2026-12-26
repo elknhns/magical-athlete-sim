@@ -8,7 +8,7 @@
   {"id": "robin", "name": "Robin Hood", "emoji": "🏹", "pack": "base", "families": ["passing", "moves"], "title": "Rob the Rich", "text": "When I pass anyone, the leader (other than me) moves back 1 and I move forward 1."},
   {"id": "piper", "name": "Pied Piper", "emoji": "🐀", "pack": "base", "families": ["bonus"], "title": "Parade", "text": "I move my roll +1 for every racer within 3 spaces behind me when my turn starts."},
   {"id": "horseman", "name": "Headless Horseman", "emoji": "🎃", "pack": "base", "families": ["trips", "reacts"], "title": "Spooky", "text": "Whenever another racer ends its move on my space, or I end my move on its space, it trips."},
-  {"id": "kraken", "name": "Kraken", "emoji": "🐙", "pack": "base", "families": ["reacts", "moves"], "title": "Tentacles", "text": "When another racer ends its move within 3 spaces ahead of me, I drag it back onto my space."},
+  {"id": "kraken", "name": "Kraken", "emoji": "🐙", "pack": "base", "families": ["reacts", "moves"], "title": "Tentacles", "text": "When another racer ends its move within 2 spaces ahead of me, I drag it back onto my space."},
   {"id": "leprechaun", "name": "Leprechaun", "emoji": "🍀", "pack": "base", "families": ["roll"], "title": "Luck o' the Irish", "text": "Once per turn, I may reroll, and I must keep the second roll."},
   {"id": "babayaga", "name": "Baba Yaga", "emoji": "🧙", "pack": "base", "families": ["reacts"], "title": "Chicken-Leg Hut", "text": "Whenever another racer rolls a 6, I move 2."},
   {"id": "loki", "name": "Loki", "emoji": "🦎", "pack": "base", "families": ["moves"], "title": "Shapeshifter's Trick", "text": "After I move, I may swap places with a racer on the space directly ahead of me."},

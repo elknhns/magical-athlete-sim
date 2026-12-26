@@ -112,6 +112,48 @@ export function TileIcon({ tile, className = "size-7", angle = 0 }: { tile: Tile
   );
 }
 
+/** What 2nd place wins, round 0 0. */
+function Medal() {
+  return (
+    <>
+      <g stroke={INK} strokeWidth={2} strokeLinejoin="round">
+        <path d="M-9 -14L-3 -2L1 -4L-4 -14Z" fill="#e4572e" />
+        <path d="M9 -14L3 -2L-1 -4L4 -14Z" fill="#2f8cff" />
+        <circle cy={4} r={9} fill="#dfe6f0" />
+      </g>
+      <Word x={0} y={4} size={12} fill="#7c3aed">
+        2
+      </Word>
+    </>
+  );
+}
+
+/** What 1st place wins, round 0 0. */
+function Trophy() {
+  return (
+    <>
+      <g stroke={INK} strokeWidth={2} strokeLinejoin="round">
+        <path d="M-8 -9C-15 -9 -15 0 -6 2M8 -9C15 -9 15 0 6 2" fill="none" />
+        <path d="M-9 -12H9V-6C9 3 4 6 0 6C-4 6 -9 3 -9 -6Z" fill="#ffc21a" />
+        <path d="M-2 6H2V9H-2Z" fill="#ffc21a" />
+        <path d="M-7 9H7V13H-7Z" fill="#b45309" />
+      </g>
+      <Word x={0} y={-3} size={11} fill="#fff">
+        1
+      </Word>
+    </>
+  );
+}
+
+/** The trophy or the medal by itself. */
+export function PrizeIcon({ place, className }: { place: number; className?: string }) {
+  return (
+    <svg aria-hidden viewBox="-16 -16 32 32" className={className}>
+      {place === 1 ? <Trophy /> : <Medal />}
+    </svg>
+  );
+}
+
 function Second({ shape }: { shape: Shape }) {
   const { x, y } = middle(shape);
   const third = CELL / 6;
@@ -124,14 +166,9 @@ function Second({ shape }: { shape: Shape }) {
           <rect key={i} y={i * third} width={5} height={third} />
         ))}
       </g>
-      <g transform={`translate(${x + 2 * shape.dir.x} ${y + 2 * shape.dir.y})`} stroke={INK} strokeWidth={2} strokeLinejoin="round">
-        <path d="M-9 -14L-3 -2L1 -4L-4 -14Z" fill="#e4572e" />
-        <path d="M9 -14L3 -2L-1 -4L4 -14Z" fill="#2f8cff" />
-        <circle cy={4} r={9} fill="#dfe6f0" />
+      <g transform={`translate(${x + 2 * shape.dir.x} ${y + 2 * shape.dir.y})`}>
+        <Medal />
       </g>
-      <Word x={x + 2 * shape.dir.x} y={y + 4 + 2 * shape.dir.y} size={12} fill="#7c3aed">
-        2
-      </Word>
     </>
   );
 }
@@ -143,15 +180,9 @@ function First({ shape }: { shape: Shape }) {
   return (
     <>
       <path d={shape.path} fill="#ffe680" />
-      <g transform={`translate(${x} ${y})`} stroke={INK} strokeWidth={2} strokeLinejoin="round">
-        <path d="M-8 -9C-15 -9 -15 0 -6 2M8 -9C15 -9 15 0 6 2" fill="none" />
-        <path d="M-9 -12H9V-6C9 3 4 6 0 6C-4 6 -9 3 -9 -6Z" fill="#ffc21a" />
-        <path d="M-2 6H2V9H-2Z" fill="#ffc21a" />
-        <path d="M-7 9H7V13H-7Z" fill="#b45309" />
+      <g transform={`translate(${x} ${y})`}>
+        <Trophy />
       </g>
-      <Word x={x} y={y - 3} size={11} fill="#fff">
-        1
-      </Word>
     </>
   );
 }

@@ -13,12 +13,13 @@ export const SLIDE_MS = 150;
  * follows the track around the corners instead of cutting across. Leaping
  * racers go straight there, and everyone does without motion. Sliding
  * racers take the track too, only faster. Returns
- * the space to draw each racer on, and which racers are mid-walk. Every
- * step on foot is reported to onStep.
+ * the space to draw each racer on, which racers are mid-walk, and whether
+ * the last step has landed. Every step on foot is reported to onStep.
  */
-export function useSteppedPositions(runners: Runner[], leaping: Set<string>, sliding: Set<string>, onStep?: (racerId: string) => void): { pos: Map<string, number>; walking: Set<string> } {
+export function useSteppedPositions(runners: Runner[], leaping: Set<string>, sliding: Set<string>, onStep?: (racerId: string) => void): { pos: Map<string, number>; walking: Set<string>; landed: boolean } {
   const key = runners.map((r) => `${r.racerId}:${r.pos}${leaping.has(r.racerId) ? "!" : sliding.has(r.racerId) ? "~" : ""}`).join(",");
   const [pos, setPos] = useState(() => parse(key).pos);
+  const [landed, setLanded] = useState(true);
   const current = useRef(pos);
   const stepped = useEffectEvent((racerId: string) => onStep?.(racerId));
 
@@ -31,6 +32,7 @@ export function useSteppedPositions(runners: Runner[], leaping: Set<string>, sli
       const cur = current.current;
       const next = new Map<string, number>();
       let again = false;
+      let moving = false;
       for (const [id, want] of target) {
         const at = cur.get(id);
         if (at === undefined || at === want || still || leaps.has(id)) {
@@ -40,12 +42,15 @@ export function useSteppedPositions(runners: Runner[], leaping: Set<string>, sli
         }
         const step = at + Math.sign(want - at);
         next.set(id, step);
+        moving = true;
         if (!slid) stepped(id);
         if (step !== want) again = true;
       }
       current.current = next;
       setPos(next);
-      if (again) timer = setTimeout(tick, slid ? SLIDE_MS : STEP_MS);
+      setLanded(!moving);
+      // The last step takes as long as the others before its token is there.
+      if (moving) timer = setTimeout(again ? tick : () => setLanded(true), slid ? SLIDE_MS : STEP_MS);
     };
     tick();
     return () => clearTimeout(timer);
@@ -53,7 +58,7 @@ export function useSteppedPositions(runners: Runner[], leaping: Set<string>, sli
 
   const walking = new Set<string>();
   for (const r of runners) if (pos.get(r.racerId) !== r.pos) walking.add(r.racerId);
-  return { pos, walking };
+  return { pos, walking, landed };
 }
 
 function parse(key: string): { pos: Map<string, number>; leaps: Set<string> } {

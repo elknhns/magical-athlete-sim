@@ -14,14 +14,17 @@ const distance = (e: GameEvent) => Math.abs((e.to ?? 0) - (e.from ?? 0));
 /** A laurel's star flies to its player. */
 export const LAUREL_MS = 1500;
 
+/** The trophy or medal flies to its player, who then gets the points. */
+export const FINISH_MS = 2000;
+
 /** How long to linger on an event before showing the next one. The server's showTime (pace.go) follows this. */
 function pause(e: GameEvent): number {
   switch (e.type) {
     case "moved":
       if (e.leap) return 850;
       if (slides(e)) return 500 + distance(e) * SLIDE_MS;
-      // Let the token walk the whole way, a space at a time.
-      return Math.max(650, distance(e) * STEP_MS + 150);
+      // Let the token walk the whole way, a space at a time, and its count reach 0.
+      return Math.max(650, distance(e) * STEP_MS + 450);
     case "swapped":
       return 950;
     case "rolled":
@@ -41,6 +44,7 @@ function pause(e: GameEvent): number {
     case "flipped":
       return 300;
     case "finished":
+      return FINISH_MS;
     case "ferried":
       return 700;
     case "pickStarted":

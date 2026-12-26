@@ -27,11 +27,13 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 			case e.Tile != "" || e.Ability != "" && e.To < e.From: // it slides
 				d += step + step*3/10*n
 			default:
-				d += max(step*13/10, step*n+step*3/10)
+				d += max(step*13/10, step*n+step*9/10)
 			}
 		case engine.EvSwapped:
 			d += step * 19 / 10
-		case engine.EvFinished, engine.EvFerried:
+		case engine.EvFinished: // its trophy or medal flies to the player
+			d += step * 4
+		case engine.EvFerried:
 			d += step * 14 / 10
 		case engine.EvRolled:
 			d += step * 24 / 10

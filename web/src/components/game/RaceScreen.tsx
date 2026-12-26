@@ -6,15 +6,16 @@ import { effectOf, showsCard } from "@/lib/effects";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import { pointsNow } from "@/lib/seats";
-import type { Playback } from "@/lib/usePlayback";
+import { FINISH_MS, LAUREL_MS, type Playback } from "@/lib/usePlayback";
 import type { Timer } from "@/lib/useRoom";
 import { SoundButton } from "../Sound";
 import { Button, iconButton, Modal } from "../ui";
 import { OnceCard } from "./AbilityCard";
+import { PrizeIcon, StarIcon } from "./BoardArt";
 import { EventLog } from "./EventLog";
 import { Portrait } from "./Portrait";
+import { PrizeFlight } from "./PrizeFlight";
 import { RacerBar } from "./RacerBar";
-import { StarFlight } from "./StarFlight";
 import { Standings } from "./Standings";
 import { Track } from "./Track";
 import { TurnSheet } from "./TurnSheet";
@@ -39,6 +40,8 @@ export function RaceScreen({
 }) {
   const match = room.match!;
   const { shown, pending, runners, now } = playback;
+  /** The event whose prize has reached its player. */
+  const [arrived, setArrived] = useState(0);
   const [power, setPower] = useState(0.5);
   const [open, setOpen] = useState<"log" | "scores" | null>(null);
   // The server is done, but the last moves are still playing.
@@ -51,9 +54,13 @@ export function RaceScreen({
   const choosing = decision?.choose && decision.playerId === room.youId;
   const me = match.players.find((p) => p.id === room.youId);
   const points = pointsNow(match, runners, finishing);
-  // A laurel counts once its star has reached the player.
-  const gainer = now?.event.type === "tile" && now.event.tile === "laurel" ? now.event.playerId : undefined;
-  if (gainer) points.set(gainer, (points.get(gainer) ?? 1) - 1);
+  // A laurel or a place counts once its star, trophy or medal has reached the player.
+  const e = now?.event;
+  const laurel = e?.type === "tile" && e.tile === "laurel";
+  const finish = e?.type === "finished";
+  const gainer = laurel || finish ? e.playerId : undefined;
+  const flying = gainer !== undefined && arrived !== now!.seq;
+  if (flying) points.set(gainer, (points.get(gainer) ?? 0) - (laurel ? 1 : (e!.points ?? 0)));
   const score = points.get(room.youId) ?? 0;
   // Don't say what was rolled before the dice have landed.
   const landed = now?.event.type === "rolled" ? shown.filter((x) => x !== now) : shown;
@@ -99,7 +106,7 @@ export function RaceScreen({
       />
 
       <div className="race-side">
-        <RacerBar match={match} runners={runners} points={points} settled={settled} l={l} onCard={onCard} />
+        <RacerBar match={match} runners={runners} points={points} winning={finish && flying ? e.racerId : undefined} settled={settled} l={l} onCard={onCard} />
         <EventLog log={landed} match={match} l={l} limit={40} className="race-log px-4 py-2 min-[760px]:p-0" />
         <TurnSheet
           room={room}
@@ -113,7 +120,16 @@ export function RaceScreen({
         />
       </div>
 
-      {gainer && <StarFlight key={now!.seq} playerId={gainer} />}
+      {laurel && (
+        <PrizeFlight key={now!.seq} from="[data-star]" to={`[data-points="${gainer}"]`} time={LAUREL_MS} lands={0.88} onLand={() => setArrived(now!.seq)}>
+          <StarIcon className="size-full" />
+        </PrizeFlight>
+      )}
+      {finish && (
+        <PrizeFlight key={now!.seq} from="[data-won]" to={`[data-prize="${gainer}"]`} time={FINISH_MS} lands={0.68} onLand={() => setArrived(now!.seq)}>
+          <PrizeIcon place={e.place ?? 1} className="size-full" />
+        </PrizeFlight>
+      )}
       <OnceCard playing={now} l={l} />
 
       {open && (
