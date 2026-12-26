@@ -22,7 +22,7 @@ interface Question {
 }
 
 /** What each ability prompt asks. */
-function question(d: Decision, l: Lookup): Question {
+function question(d: Decision, l: Lookup, runners: Runner[]): Question {
   const target = d.targets?.[0] ? l.racer(d.targets[0]).name : "";
   switch (d.kind) {
     case "stone":
@@ -46,8 +46,13 @@ function question(d: Decision, l: Lookup): Question {
       return { text: `Repeat ${target}'s ${d.roll} now? Then you won't roll on your turn.`, yes: `Move ${d.roll}`, no: "Wait" };
     case "dice":
       return { text: "Roll 2 dice? If they add up to 10 or more, you fall back 4.", yes: "Roll 2 dice", no: "Roll 1", rolls: "both" };
-    case "discord":
-      return { text: `Flip everyone's order, yours too? ${d.to ? `You go to space ${d.to}` : "You stay where you are"}. Once per race.`, yes: "Flip them", no: "Roll instead", rolls: "no" };
+    case "discord": {
+      // Protected (Barong, Hermes), or in the middle of the order.
+      const still = runners.filter((r) => !r.place && !r.out && r.racerId !== d.racerId && !d.targets?.includes(r.racerId)).map((r) => l.racer(r.racerId).name);
+      const you = d.to ? `You go to space ${d.to}.` : "You stay where you are.";
+      const others = still.length ? ` ${new Intl.ListFormat("en").format(still)} ${still.length > 1 ? "stay" : "stays"} put.` : "";
+      return { text: `Flip everyone's order, yours too? ${you}${others} Once per race.`, yes: "Flip them", no: "Roll instead", rolls: "no" };
+    }
     case "leap":
       return { text: `Leap straight to ${target} on space ${d.to}? Once per race.`, yes: "Leap", no: "Roll instead", rolls: "no" };
     case "dawn":
@@ -115,7 +120,7 @@ export function TurnSheet({
   let actions: ReactNode = null;
   let ask: Question | undefined;
   if (d) {
-    ask = question(d, l);
+    ask = question(d, l, match.runners);
     title = yours ? (ask.title?.[0] ?? `${racer.title}?`) : `${l.player(d.playerId)} ${ask.title?.[1] ?? "is deciding"}`;
     text = yours || ask.title ? ask.text : `${racer.name}: ${racer.title}`;
     const answer = (use: boolean, racerId?: string) => () => send({ type: "decide", use, racerId });
