@@ -187,48 +187,6 @@ function First({ shape }: { shape: Shape }) {
   );
 }
 
-const PROPS = {
-  gong: (
-    <>
-      <path d="M-11 12V-11H11V12H7.5V-7H-7.5V12Z" fill="#c8372d" />
-      <path d="M-12.5 -9C-12.5 -13 -9 -12 0 -12S12.5 -13 12.5 -9L10 -8H-10Z" fill="#ffc21a" />
-      <circle cy={2} r={7.5} fill="#ffc21a" />
-      <circle cy={2} r={2.8} fill="#ffe680" />
-    </>
-  ),
-  kenong: (
-    <>
-      <path d="M-11 4H11L9 12H-9Z" fill="#c8372d" />
-      <path d="M-9.5 5C-11 -1 -7 -5 -3.5 -6C-3.5 -10 3.5 -10 3.5 -6C7 -5 11 -1 9.5 5Z" fill="#ffc21a" />
-    </>
-  ),
-  stupa: (
-    <>
-      <path d="M-1.6 -6V-12.5H1.6V-6Z" fill="#dfe6f0" />
-      <path d="M-8.5 7C-9.5 -3 -5 -7 0 -7S9.5 -3 8.5 7Z" fill="#b9c2d0" />
-      <path d="M-3.5 -1L-1.5 1.5L-3.5 4L-5.5 1.5ZM3.5 -1L5.5 1.5L3.5 4L1.5 1.5Z" fill={INK} stroke="none" />
-      <path d="M-11 7H11V12H-11Z" fill="#dfe6f0" />
-    </>
-  ),
-  flower: (
-    <>
-      {[0, 72, 144, 216, 288].map((turn) => (
-        <ellipse key={turn} cy={-4.4} rx={3} ry={4.2} fill="#fff" transform={`rotate(${turn})`} />
-      ))}
-      <circle r={2.2} fill="#ffd23f" />
-    </>
-  ),
-};
-
-/** What stands beside the track: a prop on a cell that no space uses. */
-const SCENERY: Record<string, [prop: keyof typeof PROPS, col: number, row: number][]> = {
-  temple: [
-    ["gong", 1, 1], ["flower", 1, 2.5], ["stupa", 1, 4], ["flower", 1, 5.5], ["kenong", 1, 7],
-    ["stupa", 3, 1], ["flower", 3, 2.5], ["gong", 3, 4], ["flower", 3, 5.5], ["stupa", 3, 7],
-    ["kenong", 5, 1], ["flower", 5, 2.5], ["stupa", 5, 4], ["flower", 5, 5.5], ["gong", 5, 7],
-  ],
-};
-
 /** The whole board, from the file the server plays by (docs/boards.md says how it looks). */
 export function BoardArt({ board, layout, className }: { board: Board; layout: BoardLayout; className?: string }) {
   const id = useId();
@@ -240,17 +198,6 @@ export function BoardArt({ board, layout, className }: { board: Board; layout: B
       viewBox={`${-MARGIN} ${-MARGIN} ${layout.cols * CELL + 2 * MARGIN} ${layout.rows * CELL + 2 * MARGIN}`}
       className={className}
     >
-      {SCENERY[board.art]?.map(([prop, col, row]) => (
-        <g
-          key={`${col} ${row}`}
-          transform={`translate(${((layout.turned ? row : col) + 0.5) * CELL} ${((layout.turned ? col : row) + 0.5) * CELL}) scale(0.88)`}
-          stroke={INK}
-          strokeWidth={2}
-          strokeLinejoin="round"
-        >
-          {PROPS[prop]}
-        </g>
-      ))}
       {[start, ...spaces, second, first].map((s, i) => (
         <path key={i} d={s.path} fill={INK} stroke={INK} strokeWidth={2 * MARGIN - 1} strokeLinejoin="round" />
       ))}

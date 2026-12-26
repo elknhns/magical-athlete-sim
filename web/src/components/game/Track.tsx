@@ -9,6 +9,7 @@ import type { Playback } from "@/lib/usePlayback";
 import type { Logged } from "@/lib/useRoom";
 import { lying } from "@/lib/effects";
 import { ordinal, type Lookup } from "@/lib/names";
+import { setScenery, type Rect } from "@/lib/scenery";
 import { seatColor } from "@/lib/seats";
 import { step } from "@/lib/audio";
 import { stepCount } from "@/lib/stepCount";
@@ -19,6 +20,7 @@ import { BoardEffects } from "./BoardEffects";
 import { Die } from "./Die";
 import { Glyph } from "./Glyph";
 import { RacerFace } from "./RacerFace";
+import { Scenery, useSurroundings } from "./Scenery";
 
 /** A space's side on screen, at most, and a token's, at least, in pixels. */
 const MAX_CELL = 72;
@@ -76,6 +78,7 @@ export function Track({
   const board = boardById(match.board);
   const { runners, leaping, sliding, shown, pending, now } = playback;
   const { ref, size } = useSize();
+  const around = useSurroundings(ref);
   const layouts = useMemo(() => [layoutBoard(board, false), layoutBoard(board, true)], [board]);
   const { pos, walking, landed } = useSteppedPositions(runners, leaping, sliding, step);
 
@@ -90,6 +93,16 @@ export function Track({
   const width = (layout.cols * CELL + 2 * MARGIN) * unit;
   const height = (layout.rows * CELL + 2 * MARGIN) * unit;
   const px = (v: number) => (v + MARGIN) * unit;
+
+  // The props of the board's background stand clear of its track.
+  const [left, top] = [(size.w - width) / 2, (size.h - height) / 2];
+  const standing = useMemo(() => {
+    if (!around || unit <= 0) return { onPage: [], inShot: [] };
+    const track = [layout.start, ...layout.spaces, layout.second, layout.first].map((s) => ({ x: left + s.x * unit, y: top + s.y * unit, w: (s.w + 2 * MARGIN) * unit, h: (s.h + 2 * MARGIN) * unit }));
+    const clearOf = (taken: Rect[]) => setScenery(board.art, around.page, taken, around.panels, CELL * unit);
+    // Up close there is a window on the board, with props of its own in it.
+    return close ? { onPage: clearOf([{ x: 0, y: 0, ...size }]), inShot: clearOf(track) } : { onPage: clearOf(track), inShot: [] };
+  }, [around, layout, board.art, unit, left, top, close, size]);
 
   // Who is drawn on each spot, in a stable order. A racer that has just
   // reached the finish takes the next free place.
@@ -153,7 +166,7 @@ export function Track({
   const shot: CSSProperties = {
     width,
     height,
-    transform: `translate(${camera.x - (size.w - width) / 2}px, ${camera.y - (size.h - height) / 2}px) scale(${camera.scale})`,
+    transform: `translate(${camera.x - left}px, ${camera.y - top}px) scale(${camera.scale})`,
     // In step with a token that moves, slower on its way to another racer.
     transitionDuration: event?.type === "moved" ? "0.45s" : "0.8s",
   };
@@ -230,30 +243,34 @@ export function Track({
   };
 
   return (
-    <section ref={ref} aria-label={`${board.name}: ${board.length} spaces to the finish`} className={`race-board flex items-center justify-center ${close ? "close" : ""}`}>
-      <div className="shot relative shrink-0 select-none" style={shot}>
-        {close && <span aria-hidden className="meadow" />}
-        <BoardArt board={board} layout={layout} className="absolute inset-0 h-full w-full" />
-        {/* Tokens are drawn in the racers' own order, so that a move is a transition and not a new element. */}
-        {unit > 0 &&
-          runners.map((run) => {
-            const p = stand.get(run.racerId);
-            return p && token(run, p.x, p.y, p.scale);
-          })}
-        {unit > 0 && decider && ghostAt && token(decider, ghostAt.x, ghostAt.y, ghostAt.scale * 0.9, true)}
-        {tile && tileShape && (tile.kind === "laurel" ? (
-          // Its star flies off to the player: see PrizeFlight.
-          <span data-star aria-hidden className="absolute" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2) }} />
-        ) : (
-          <span key={`tile${now!.seq}`} aria-hidden className="tile-zoom" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2), width: CELL * unit, height: CELL * unit }}>
-            <TileIcon tile={tile} className="size-full" angle={(Math.atan2(tileShape.dir.y, tileShape.dir.x) * 180) / Math.PI} />
-          </span>
-        ))}
-        {event?.type === "finished" && unit > 0 && (
-          // Its trophy or medal flies off to the player: see PrizeFlight.
-          <span data-won aria-hidden className="absolute" style={{ left: px(prizeAt.x + CELL / 2), top: px(prizeAt.y + CELL / 2) }} />
-        )}
-        {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} width={width} height={height} />}
+    <section ref={ref} aria-label={`${board.name}: ${board.length} spaces to the finish`} className={`race-board ${close ? "close" : ""}`}>
+      {around && <Scenery page={around.page} standing={standing.onPage} />}
+      <div className="view absolute inset-0 flex items-center justify-center">
+        <div className="shot relative shrink-0 select-none" style={shot}>
+          {close && <span aria-hidden className="scene" />}
+          {close && around && <Scenery page={around.page} standing={standing.inShot} x={-left} y={-top} />}
+          <BoardArt board={board} layout={layout} className="absolute inset-0 h-full w-full" />
+          {/* Tokens are drawn in the racers' own order, so that a move is a transition and not a new element. */}
+          {unit > 0 &&
+            runners.map((run) => {
+              const p = stand.get(run.racerId);
+              return p && token(run, p.x, p.y, p.scale);
+            })}
+          {unit > 0 && decider && ghostAt && token(decider, ghostAt.x, ghostAt.y, ghostAt.scale * 0.9, true)}
+          {tile && tileShape && (tile.kind === "laurel" ? (
+            // Its star flies off to the player: see PrizeFlight.
+            <span data-star aria-hidden className="absolute" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2) }} />
+          ) : (
+            <span key={`tile${now!.seq}`} aria-hidden className="tile-zoom" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2), width: CELL * unit, height: CELL * unit }}>
+              <TileIcon tile={tile} className="size-full" angle={(Math.atan2(tileShape.dir.y, tileShape.dir.x) * 180) / Math.PI} />
+            </span>
+          ))}
+          {event?.type === "finished" && unit > 0 && (
+            // Its trophy or medal flies off to the player: see PrizeFlight.
+            <span data-won aria-hidden className="absolute" style={{ left: px(prizeAt.x + CELL / 2), top: px(prizeAt.y + CELL / 2) }} />
+          )}
+          {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} width={width} height={height} />}
+        </div>
       </div>
       {event?.type === "rolled" && (
         <div key={`dice${now!.seq}`} className="dice-throw" role="img" aria-label={`rolled ${event.value}`}>

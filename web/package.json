@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "gen": "node --no-warnings scripts/gen-types.ts",
-    "meadow-art": "node --no-warnings scripts/meadow-art.ts"
+    "background-art": "node --no-warnings scripts/background-art.ts"
   },
   "dependencies": {
     "next": "16.4.6",

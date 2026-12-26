@@ -1,0 +1,296 @@
+{
+  "meadow": [
+    {
+      "name": "tree",
+      "box": [
+        -44,
+        -44,
+        90,
+        90
+      ],
+      "share": 3,
+      "small": false
+    },
+    {
+      "name": "tree2",
+      "box": [
+        -44,
+        -44,
+        90,
+        90
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "bush",
+      "box": [
+        -36,
+        -26,
+        72,
+        52
+      ],
+      "share": 3,
+      "small": false
+    },
+    {
+      "name": "mushroom",
+      "box": [
+        -22,
+        -24,
+        46,
+        44
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "rock",
+      "box": [
+        -26,
+        -18,
+        54,
+        38
+      ],
+      "share": 1,
+      "small": false
+    },
+    {
+      "name": "white-flower",
+      "box": [
+        -13,
+        -13,
+        26,
+        26
+      ],
+      "share": 1,
+      "small": true
+    },
+    {
+      "name": "pink-flower",
+      "box": [
+        -13,
+        -13,
+        26,
+        26
+      ],
+      "share": 1,
+      "small": true
+    },
+    {
+      "name": "yellow-flower",
+      "box": [
+        -13,
+        -13,
+        26,
+        26
+      ],
+      "share": 1,
+      "small": true
+    }
+  ],
+  "ruins": [
+    {
+      "name": "pillar",
+      "box": [
+        -26,
+        -37,
+        62,
+        82
+      ],
+      "share": 3,
+      "small": false
+    },
+    {
+      "name": "fallen-pillar",
+      "box": [
+        -52,
+        -19,
+        106,
+        48
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "cactus",
+      "box": [
+        -31,
+        -47,
+        64,
+        88
+      ],
+      "share": 3,
+      "small": false
+    },
+    {
+      "name": "pot",
+      "box": [
+        -22,
+        -25,
+        46,
+        52
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "rock",
+      "box": [
+        -26,
+        -18,
+        54,
+        38
+      ],
+      "share": 2,
+      "small": false
+    }
+  ],
+  "crossing": [
+    {
+      "name": "lantern",
+      "box": [
+        -46,
+        -64,
+        92,
+        112
+      ],
+      "share": 4,
+      "small": false
+    },
+    {
+      "name": "signpost",
+      "box": [
+        -36,
+        -40,
+        74,
+        86
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "bare-tree",
+      "box": [
+        -40,
+        -47,
+        76,
+        90
+      ],
+      "share": 3,
+      "small": false
+    },
+    {
+      "name": "rock",
+      "box": [
+        -26,
+        -18,
+        54,
+        38
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "firefly",
+      "box": [
+        -11,
+        -11,
+        22,
+        22
+      ],
+      "share": 1,
+      "small": true
+    }
+  ],
+  "temple": [
+    {
+      "name": "gong",
+      "box": [
+        -50,
+        -48,
+        98,
+        98
+      ],
+      "share": 4,
+      "small": false
+    },
+    {
+      "name": "candi",
+      "box": [
+        -46,
+        -70,
+        102,
+        126
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "stupa",
+      "box": [
+        -38,
+        -48,
+        82,
+        92
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "banana",
+      "box": [
+        -60,
+        -48,
+        120,
+        92
+      ],
+      "share": 1,
+      "small": false
+    },
+    {
+      "name": "pond",
+      "box": [
+        -66,
+        -40,
+        132,
+        80
+      ],
+      "share": 1,
+      "small": false
+    },
+    {
+      "name": "rock",
+      "box": [
+        -26,
+        -18,
+        54,
+        38
+      ],
+      "share": 1,
+      "small": false
+    },
+    {
+      "name": "white-flower",
+      "box": [
+        -13,
+        -13,
+        26,
+        26
+      ],
+      "share": 2,
+      "small": true
+    },
+    {
+      "name": "pink-flower",
+      "box": [
+        -13,
+        -13,
+        26,
+        26
+      ],
+      "share": 1,
+      "small": true
+    }
+  ]
+}

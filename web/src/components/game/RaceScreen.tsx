@@ -74,7 +74,7 @@ export function RaceScreen({
   const racing = match.runners.find((r) => r.playerId === room.youId)?.racerId;
 
   return (
-    <main className={`race ${shake ? (isOnce(now?.event.racerId) ? "shake late" : "shake") : ""}`}>
+    <main data-art={boardById(match.board).art} className={`race ${shake ? (isOnce(now?.event.racerId) ? "shake late" : "shake") : ""}`}>
       <header className="race-head flex items-center justify-between gap-3 px-4 pt-3 pb-1">
         <div className="sign-text">
           <h1 className="font-title text-2xl leading-none">{boardById(match.board).name}</h1>

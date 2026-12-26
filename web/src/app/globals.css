@@ -95,10 +95,13 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Every screen sits in a meadow. A fixed layer rather than
+/* Every screen sits in a meadow, except a race on a board with a place of its
+   own (scripts/background-art.ts draws them all). A fixed layer rather than
    background-attachment: fixed, which phones ignore. */
 body {
-  background: #8fd16a;
+  --ground: #8fd36b;
+  --scene: url("/board/meadow.svg");
+  background: var(--ground);
   color: #141414;
 }
 body::before {
@@ -106,10 +109,25 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: url("/board/meadow.svg") center / cover no-repeat;
+  background: var(--scene) center / cover no-repeat;
+}
+body:has(.race[data-art="meadow"]) {
+  --scene: url("/board/meadow/ground.svg");
+}
+body:has(.race[data-art="ruins"]) {
+  --ground: #f0d08a;
+  --scene: url("/board/ruins/ground.svg");
+}
+body:has(.race[data-art="crossing"]) {
+  --ground: #8f8be0;
+  --scene: url("/board/crossing/ground.svg");
+}
+body:has(.race[data-art="temple"]) {
+  --ground: #b7b1a8;
+  --scene: url("/board/temple/ground.svg");
 }
 
-/* Big cartoon lettering over the meadow: white fill, thick ink outline. */
+/* Big cartoon lettering over the background: white fill, thick ink outline. */
 .sign-text {
   color: #fff;
   -webkit-text-stroke: 0.14em #141414;
@@ -139,7 +157,7 @@ body::before {
   border-width: 3px 0 0;
   border-radius: 24px 24px 0 0;
   /* As tall as on your own turn, so that the board doesn't resize every turn. */
-  min-height: 196px;
+  min-height: 198px;
   box-shadow: none;
 }
 @media (min-width: 760px) {
@@ -218,12 +236,28 @@ body::before {
   }
 }
 
+/* What stands around the board (Scenery), all over the page but behind
+   everything. Up close it is part of the picture the camera looks at. */
+.scenery {
+  position: absolute;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.shot > .scenery {
+  z-index: auto;
+}
+.scenery img {
+  position: absolute;
+  max-width: none;
+}
+
 /* The board up close: a window on a stretch of it, that moves along with the
    racers. The transition's time is set in Track. */
 .race-board .shot {
   transform-origin: 0 0;
 }
-.race-board.close {
+.race-board.close .view {
   overflow: hidden;
   border-radius: 24px;
 }
@@ -239,10 +273,10 @@ body::before {
   border-radius: 24px;
   pointer-events: none;
 }
-.race-board.close .meadow {
+.race-board.close .scene {
   position: absolute;
   inset: -60%;
-  background: #8fd16a url("/board/meadow.svg") center / cover;
+  background: var(--ground) var(--scene) center / cover;
 }
 /* The dice fall above the racer, which is in the middle. */
 .race-board.close .dice-throw {
