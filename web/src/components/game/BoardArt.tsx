@@ -36,6 +36,32 @@ const ARROW = "M-19 -10H3V-17L17 0L3 17V10H-19Z";
 const BURST =
   "24,0 14.4,3.4 20.2,10.4 9.8,9.1 10,17.5 2.1,11.9 -3.4,19 -6.2,10.9 -15.7,14.5 -12.6,6.5 -23,5.4 -15,0 -23,-5.4 -12.6,-6.5 -15.7,-14.5 -6.2,-10.9 -3.4,-19 2.1,-11.9 10,-17.5 9.8,-9.1 20.2,-10.4 14.4,-3.4";
 
+function LaurelStar() {
+  return (
+    <>
+      {[
+        [40, "#ff5a5f"],
+        [26, "#ff9f1c"],
+        [14.5, "#ffe14d"],
+      ].map(([size, fill]) => (
+        <path key={size} d={STAR} transform={`translate(0 1.5) scale(${size})`} fill={String(fill)} stroke={INK} strokeWidth={2 / Number(size)} strokeLinejoin="round" />
+      ))}
+      <Word x={0} y={2} size={14} fill="#7c3aed">
+        1
+      </Word>
+    </>
+  );
+}
+
+/** The laurel tile's whole star, off its tile. */
+export function StarIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="-42 -42 84 84" className={className}>
+      <LaurelStar />
+    </svg>
+  );
+}
+
 /** A tile's art, drawn round 0 0 and cropped by its space. The board's direction there turns the arrows. */
 function TileArt({ tile, angle }: { tile: Tile; angle: number }) {
   switch (tile.kind) {
@@ -54,20 +80,7 @@ function TileArt({ tile, angle }: { tile: Tile; angle: number }) {
       );
     }
     case "laurel":
-      return (
-        <>
-          {[
-            [40, "#ff5a5f"],
-            [26, "#ff9f1c"],
-            [14.5, "#ffe14d"],
-          ].map(([size, fill]) => (
-            <path key={size} d={STAR} transform={`translate(0 1.5) scale(${size})`} fill={String(fill)} stroke={INK} strokeWidth={2 / Number(size)} strokeLinejoin="round" />
-          ))}
-          <Word x={0} y={2} size={14} fill="#7c3aed">
-            1
-          </Word>
-        </>
-      );
+      return <LaurelStar />;
     case "trip":
       return (
         <g transform="rotate(-30)">

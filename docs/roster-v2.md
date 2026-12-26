@@ -35,10 +35,10 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 4 | **The Hare** | *Overconfident.* I move my roll +2, but I skip my turn if I'm alone in 1st place when it starts. | turn start | implemented |
 | 5 | **The Tortoise** | *Slow and Steady.* I never roll. I always move exactly 3, or 5 if I'm alone in last place when my turn starts. | roll replacement | implemented |
 | 6 | **Cyclops** | *Stomp.* After I move, every other racer on my space is knocked back 2. | own landing | implemented |
-| 7 | **Robin Hood** | *Rob the Rich.* When I pass the race leader, it moves back 1 and I move forward 1. | own pass | implemented |
+| 7 | **Robin Hood** | *Rob the Rich.* When I pass anyone, the leader (other than me) moves back 1 and I move forward 1. | own pass | implemented |
 | 8 | **Pied Piper** | *Parade.* I move my roll +1 for every racer within 3 spaces behind me when my turn starts. | turn start | implemented |
 | 9 | **Headless Horseman** | *Spooky.* Whenever another racer ends its move on my space, or I end my move on its space, it trips. | landing, mine and others' | implemented |
-| 10 | **Kraken** | *Tentacles.* When another racer ends its move exactly 1 space ahead of me, I drag it back onto my space. | others' landing | implemented |
+| 10 | **Kraken** | *Tentacles.* When another racer ends its move within 3 spaces ahead of me, I drag it back onto my space. | others' landing | implemented |
 | 11 | **Leprechaun** | *Luck o' the Irish.* Once per turn, I may reroll, and I must keep the second roll. | decision, roll | implemented |
 | 12 | **Baba Yaga** | *Chicken-Leg Hut.* Whenever another racer rolls a 6, I move 2. | others' roll | implemented |
 | 13 | **Loki** | *Shapeshifter's Trick.* After I move, I may swap places with a racer on the space directly ahead of me. | decision, own landing | implemented |
@@ -50,7 +50,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 19 | **Achilles** | *Swift-Footed.* I move my roll +1. Whenever another racer ends its move on my space, I trip. | own move + others' landing | implemented |
 | 20 | **Atalanta** | *Golden Apples.* I move my roll +1. But if I roll a 1, a golden apple distracts me and I don't move. | own roll | implemented |
 | 21 | **Sphinx** | *Riddle.* Whenever another racer rolls the same number as the roll just before it, it doesn't move. | passive, others' roll | implemented |
-| 22 | **Morpheus** | *Sleep.* Whenever another racer rolls a 1, it moves 1, then trips. | passive, others' roll | implemented |
+| 22 | **Morpheus** | *Sleep.* Whenever another racer rolls a 1 on any die, it moves 1, then trips. | passive, others' roll | implemented |
 | 23 | **Charon** | *Ferryman.* When I pass exactly one racer, it leaves the race and scores nothing. | own pass, elimination | implemented |
 | 24 | **Eris** | *Apple of Discord.* Once per race, instead of rolling, I may flip everyone's order, mine too: first swaps with last, second with second-to-last, and so on. | decision, roll replacement, once per race | implemented |
 | 25 | **Phaethon** | *Sun Chariot.* Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip at every corner, even when moved. | own move, board shape | implemented |
@@ -147,6 +147,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Charon's passenger.** His own move has to pass exactly one racer still in the race, wherever it stands: two or more, even on one space, and he takes nobody. Landing on a racer's space isn't passing it, and leaving a space he shared isn't either.
 - **Race end with Charon.** The race ends when two racers have finished, or when no unfinished racer is left. If only one racer finishes, nobody scores 2nd place.
 - **Barong vs. Nyi Roro Kidul's tide.** The aura wins: racers on Barong's space don't move back.
+- **Landing on Kumbakarna.** The racer first reaches his space, he wakes, and then it is placed just ahead of him and trips. Only the space where it ends up counts for landing abilities and tiles.
 - **Kumbakarna landing on others.** Any move that ends on an occupied space counts, including moves caused by abilities or tiles. Each racer there moves to the space just ahead of him, trips, and sets off what it lands on, tile included. If that space is the finish, it finishes and doesn't trip. Nothing happens on the start space. Racers on Barong's space stay with him.
 - **Hermes vs. Kumbakarna.** Hermes is still placed ahead of Kumbakarna, because that isn't a stop or a move back, but he doesn't trip.
 - **Loki swapping with Gatotkaca or Hermes.** The swap would move them back, so it can't be chosen.
@@ -159,9 +160,10 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **The Horseman's scare.** Any move counts, including moves caused by abilities or tiles. Every other racer on the shared space trips. It doesn't work on the start space or the finish spots. If he lands on Achilles, both rules trip Achilles, once.
 - **Tiles and immunity.** Tiles belong to the board, so Hermes, Gatotkaca and Barong's aura don't protect against them.
 - **What a total roll is.** Sun Wukong's extra dice and Icarus's two dice count together as one roll. Baba Yaga reacts only when that total is 6.
-- **Morpheus.** The racer moves exactly 1, so Dracula can't fly on a 1 while Morpheus is racing.
+- **Robin Hood robs once per move**, however many racers he passes. The leader is whoever is furthest ahead apart from him, whether or not he passed it. If that racer can't be moved back, he still moves forward 1.
+- **Morpheus.** Any single die showing a 1 counts: one of Icarus's two dice, or an extra die of Sun Wukong's. The racer moves exactly 1, whatever the total, so Dracula can't fly on a 1 while Morpheus is racing.
 - **The start space.** Landing abilities do nothing there, except that the Kraken can still drag a racer back onto it.
-- **The Kraken drags a racer once per move**, so two abilities can't pull the same racer to and fro.
+- **The Kraken drags a racer once per move**, so two abilities can't pull the same racer to and fro. A tile that then blows the racer on is a new move, so he may drag it back once more.
 - **Eris's flip** sets off no tiles.
 - **Hermes** can't be ferried by Charon or stopped by the Sphinx.
 - **Leaps, flights and swaps** aren't the racer walking, so Naga Basuki doesn't slow them.

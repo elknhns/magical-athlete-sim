@@ -6,6 +6,7 @@ import { boardById, isOnce } from "@/lib/content";
 import type { Decision, MatchView, Runner } from "@/lib/protocol";
 import type { Playback } from "@/lib/usePlayback";
 import type { Logged } from "@/lib/useRoom";
+import { lying } from "@/lib/effects";
 import { ordinal, type Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
 import { step } from "@/lib/audio";
@@ -204,16 +205,19 @@ export function Track({
             return p && token(run, p.x, p.y, p.scale);
           })}
         {unit > 0 && decider && ghostAt && token(decider, ghostAt.x, ghostAt.y, ghostAt.scale * 0.9, true)}
-        {tile && tileShape && (
+        {tile && tileShape && (tile.kind === "laurel" ? (
+          // Its star flies off to the player: see StarFlight.
+          <span data-star aria-hidden className="absolute" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2) }} />
+        ) : (
           <span key={`tile${now!.seq}`} aria-hidden className="tile-zoom" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2), width: CELL * unit, height: CELL * unit }}>
             <TileIcon tile={tile} className="size-full" angle={(Math.atan2(tileShape.dir.y, tileShape.dir.x) * 180) / Math.PI} />
           </span>
-        )}
+        ))}
         {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} width={width} height={height} />}
       </div>
       {event?.type === "rolled" && (
         <div key={`dice${now!.seq}`} className="dice-throw" role="img" aria-label={`rolled ${event.value}`}>
-          {event.dice?.map((v, i) => <Die key={i} value={v} motion="thrown" power={power} delay={i * 0.07} />)}
+          {event.dice?.map((v, i) => (i < lying(event) ? <Die key={i} value={v} /> : <Die key={i} value={v} motion="thrown" power={power} delay={(i - lying(event)) * 0.07} />))}
         </div>
       )}
       {caption && <AbilityCaption key={caption.seq} caption={caption} l={l} low={!speaker || speaker.y < height / 2} />}

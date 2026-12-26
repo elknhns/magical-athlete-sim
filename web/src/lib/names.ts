@@ -156,7 +156,7 @@ function describeAbility(e: GameEvent, l: Lookup): string {
     case "morpheus":
       return `${target} rolled a 1: Morpheus sends it to sleep`;
     case "wukong":
-      return `A 6! Sun Wukong rolls again: ${v} in all`;
+      return "A 6! Sun Wukong rolls again";
     case "charon":
       return `Charon passes only ${target}, who now has to board`;
     case "eris":

@@ -62,7 +62,7 @@ export function Game({ room, log, timer, send }: { room: RoomView; log: Logged[]
           {phase === "secretPick" ? <SecretPick key={match.race} {...props} /> : phase === "raceEnd" ? <RaceResults {...props} /> : <FinalStandings {...props} />}
         </Page>
       )}
-      <RaceIntro playing={playback.now} match={match} l={l} />
+      <RaceIntro playing={playback.now} pending={playback.pending} match={match} l={l} />
       {open && (
         <RacerDialog
           key={open}

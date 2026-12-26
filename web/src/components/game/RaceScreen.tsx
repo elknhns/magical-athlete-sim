@@ -14,6 +14,7 @@ import { OnceCard } from "./AbilityCard";
 import { EventLog } from "./EventLog";
 import { Portrait } from "./Portrait";
 import { RacerBar } from "./RacerBar";
+import { StarFlight } from "./StarFlight";
 import { Standings } from "./Standings";
 import { Track } from "./Track";
 import { TurnSheet } from "./TurnSheet";
@@ -50,6 +51,9 @@ export function RaceScreen({
   const choosing = decision?.choose && decision.playerId === room.youId;
   const me = match.players.find((p) => p.id === room.youId);
   const points = pointsNow(match, runners, finishing);
+  // A laurel counts once its star has reached the player.
+  const gainer = now?.event.type === "tile" && now.event.tile === "laurel" ? now.event.playerId : undefined;
+  if (gainer) points.set(gainer, (points.get(gainer) ?? 1) - 1);
   const score = points.get(room.youId) ?? 0;
   // Don't say what was rolled before the dice have landed.
   const landed = now?.event.type === "rolled" ? shown.filter((x) => x !== now) : shown;
@@ -109,6 +113,7 @@ export function RaceScreen({
         />
       </div>
 
+      {gainer && <StarFlight key={now!.seq} playerId={gainer} />}
       <OnceCard playing={now} l={l} />
 
       {open && (

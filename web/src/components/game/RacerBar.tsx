@@ -80,7 +80,7 @@ export function RacerBar({
               <RacerFace racer={racer} className="h-full w-full" />
               {started && !run.out && <span className={`place ${run.place > 0 ? "finished" : ""}`}>{ordinal(place)}</span>}
             </span>
-            <span key={score} className="points">
+            <span key={score} data-points={run.playerId} className="points">
               <svg aria-hidden viewBox="-11 -12 22 22">
                 <path d="M0 -11L3.2 -4.4L10.5 -3.4L5.2 1.7L6.5 8.9L0 5.5L-6.5 8.9L-5.2 1.7L-10.5 -3.4L-3.2 -4.4Z" fill="#ffd23f" stroke="#141414" strokeWidth={2} strokeLinejoin="round" />
               </svg>

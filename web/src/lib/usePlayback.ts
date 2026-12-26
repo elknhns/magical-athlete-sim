@@ -11,6 +11,9 @@ const slides = (e: GameEvent) => e.type === "moved" && !e.leap && (!!e.tile || (
 
 const distance = (e: GameEvent) => Math.abs((e.to ?? 0) - (e.from ?? 0));
 
+/** A laurel's star flies to its player. */
+export const LAUREL_MS = 1500;
+
 /** How long to linger on an event before showing the next one. The server's showTime (pace.go) follows this. */
 function pause(e: GameEvent): number {
   switch (e.type) {
@@ -28,6 +31,7 @@ function pause(e: GameEvent): number {
     case "blocked":
       return 1500;
     case "tile":
+      return e.tile === "laurel" ? LAUREL_MS : 900;
     case "tripped":
       return 900;
     case "skipped":
@@ -81,7 +85,9 @@ export function usePlayback(log: Logged[], runners: Runner[]): Playback {
   const [done, setDone] = useState(played);
   const playedAt = useRef(0);
 
-  const next = log.find((x) => x.seq > played);
+  // Locking in a racer shows nothing, so it goes along with what comes after
+  // it: the race's intro would blink away otherwise.
+  const next = log.find((x) => x.seq > played && x.event.type !== "picked") ?? log.find((x) => x.seq > played);
   const last = log.findLast((x) => x.seq <= played);
 
   useEffect(() => {

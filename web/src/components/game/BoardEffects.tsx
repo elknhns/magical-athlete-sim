@@ -162,7 +162,7 @@ export function BoardEffects({ event, pending, at, cell, width, height }: { even
         return (
           <span key={i}>
             <svg className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${width} ${height}`}>
-              <polygon className="fx-beam" points={`${from.x},${from.y} ${p.x},${p.y} ${q.x},${q.y}`} fill={fx.tone} stroke={INK} strokeWidth={2} strokeLinejoin="round" style={{ animationDelay: `${start}s` }} />
+              <polygon className="fx-beam" points={`${from.x},${from.y} ${p.x},${p.y} ${q.x},${q.y}`} fill={fx.tone} style={{ animationDelay: `${start}s` }} />
             </svg>
             <span className="fx-pop" style={{ left: from.x, top: from.y, width: big * 1.7, height: big * 1.7, animationDelay: `${start - 0.15}s` }}>
               {glyph}

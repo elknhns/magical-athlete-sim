@@ -70,6 +70,9 @@ const EFFECTS: Record<string, Effect> = {
 
 export const effectOf = (racerId: string | undefined): Effect => EFFECTS[racerId ?? ""] ?? { motion: "burst", glyph: "star", tone: "#ffd23f" };
 
+/** How many of a roll's dice were already on the table: Sun Wukong adds them one at a time. */
+export const lying = (e: GameEvent) => (e.racerId === "wukong" && !e.ability ? (e.dice?.length ?? 1) - 1 : 0);
+
 /** Whether an ability is about to do something, rather than wear off: then its card's words show. */
 export const showsCard = (e: GameEvent) => e.type === "ability" || e.type === "blocked" || (e.type === "skipped" && e.ability === "hare");
 

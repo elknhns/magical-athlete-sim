@@ -209,9 +209,8 @@ func (s *State) hut(roller *Runner) {
 
 // ---- When someone passes ----
 
-// pass: x's own move took it past these racers. leaderPos is where the
-// race leader was before the move.
-func (s *State) pass(x *Runner, passed []*Runner, leaderPos int) {
+// pass: x's own move took it past these racers.
+func (s *State) pass(x *Runner, passed []*Runner) {
 	for _, r := range passed {
 		switch {
 		case s.has(r, "kabayan"):
@@ -222,13 +221,11 @@ func (s *State) pass(x *Runner, passed []*Runner, leaderPos int) {
 		}
 	}
 	switch {
-	case s.has(x, "robin"):
-		i := slices.IndexFunc(passed, func(r *Runner) bool { return r.Pos == leaderPos })
-		if i >= 0 {
-			s.emit(ability(x, passed[i], 0))
-			s.shift(passed[i], -1, x)
-			s.place(x, x.Pos+1, how{by: x})
-		}
+	case s.has(x, "robin") && len(passed) > 0:
+		rich := s.leader(x)
+		s.emit(ability(x, rich, 0))
+		s.shift(rich, -1, x)
+		s.place(x, x.Pos+1, how{by: x})
 	case s.has(x, "charon") && len(passed) == 1:
 		if r := passed[0]; s.canStop(x, r) {
 			s.emit(ability(x, r, 0))
@@ -261,7 +258,7 @@ func (s *State) land(x *Runner) {
 				s.spring(x, o)
 			case s.has(o, "achilles") && same:
 				s.spring(o, o)
-			case s.has(o, "kraken") && x.Pos == o.Pos+1 && !dragged:
+			case s.has(o, "kraken") && x.Pos > o.Pos && x.Pos <= o.Pos+3 && !dragged:
 				dragged = true
 				if s.canPushBack(o, x) {
 					s.emit(ability(o, x, 0))

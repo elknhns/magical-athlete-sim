@@ -3,6 +3,7 @@ package room
 import (
 	"time"
 
+	"github.com/mythmarathon/content"
 	"github.com/mythmarathon/server/internal/engine"
 )
 
@@ -49,7 +50,11 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 				d += step
 			}
 		case engine.EvTile, engine.EvTripped:
-			d += step * 18 / 10
+			if e.Tile == content.TileLaurel {
+				d += step * 3
+			} else {
+				d += step * 18 / 10
+			}
 		case engine.EvDrafted:
 			d += step * 22 / 10
 		case engine.EvFlipped:

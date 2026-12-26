@@ -85,7 +85,7 @@ function StartRoll({ event, match, l }: { event: GameEvent; match: MatchView; l:
 }
 
 /** Between the results and the race: which track it is, who is racing, and the roll for who goes first. */
-export function RaceIntro({ playing, match, l }: { playing?: Logged; match: MatchView; l: Lookup }) {
+export function RaceIntro({ playing, pending, match, l }: { playing?: Logged; pending: GameEvent[]; match: MatchView; l: Lookup }) {
   const event = playing?.event;
   switch (event?.type) {
     case "pickStarted":
@@ -105,5 +105,7 @@ export function RaceIntro({ playing, match, l }: { playing?: Logged; match: Matc
         </div>
       );
   }
-  return null;
+  // The room is already on its next screen when the intro is about to start: cover it.
+  const next = pending.find((e) => e.type !== "picked")?.type;
+  return next === "pickStarted" || next === "revealed" || next === "startRolled" ? <div className="race-intro" /> : null;
 }

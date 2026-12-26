@@ -149,7 +149,7 @@ func (s *State) rollAndMove(dice int) {
 		// could be stuck in front of a pitfall for good. Nobody reacts.
 		steps := s.Race.LastRoll
 		if steps == 0 || s.Race.Repeated {
-			steps = s.rollFor(a, 1)
+			steps, _ = s.rollFor(a, 1)
 		} else {
 			s.emit(ability(a, nil, steps))
 		}
@@ -158,10 +158,10 @@ func (s *State) rollAndMove(dice int) {
 		return
 	}
 
-	v := s.rollFor(a, dice)
+	v, one := s.rollFor(a, dice)
 	if s.has(a, "leprechaun") && s.ask(prompt(a, DecideReroll, Decision{Roll: v})).Use {
 		s.emit(ability(a, nil, v))
-		v = s.rollFor(a, dice)
+		v, one = s.rollFor(a, dice)
 	}
 	prev := s.Race.LastRoll
 	s.Race.LastRoll, s.Race.Repeated = v, false
@@ -171,7 +171,7 @@ func (s *State) rollAndMove(dice int) {
 	}
 
 	asleep := s.owner("morpheus", a)
-	if v != 1 || asleep != nil && !s.canTrip(asleep, a) {
+	if !one || asleep != nil && !s.canTrip(asleep, a) {
 		asleep = nil
 	}
 	if x := s.owner("sphinx", a); x != nil && prev == v && s.canStop(x, a) {
@@ -188,20 +188,26 @@ func (s *State) rollAndMove(dice int) {
 	}
 }
 
-// rollFor rolls for a's move. Sun Wukong adds another die after every 6.
-func (s *State) rollFor(a *Runner, dice int) int {
-	e := event(EvRolled, a)
-	e.Auto = s.step.Auto
-	for k := 0; k < dice || s.has(a, "wukong") && e.Dice[k-1] == 6; k++ {
-		v := s.rollDie()
-		e.Dice = append(e.Dice, v)
-		e.Value += v
+// rollFor rolls for a's move, and reports whether any die shows a 1. Sun
+// Wukong rolls another die after every 6, one at a time.
+func (s *State) rollFor(a *Runner, dice int) (total int, one bool) {
+	var rolled []int
+	throw := func(n int) {
+		for range n {
+			v := s.rollDie()
+			rolled = append(rolled, v)
+			total += v
+		}
+		e := event(EvRolled, a)
+		e.Value, e.Dice, e.Auto = total, slices.Clone(rolled), s.step.Auto
+		s.emit(e)
 	}
-	s.emit(e)
-	if len(e.Dice) > dice {
-		s.emit(ability(a, nil, e.Value))
+	throw(dice)
+	for s.has(a, "wukong") && rolled[len(rolled)-1] == 6 {
+		s.emit(ability(a, nil, 0))
+		throw(1)
 	}
-	return e.Value
+	return total, slices.Contains(rolled, 1)
 }
 
 // moveByRoll moves a for a roll of v that nothing interfered with.
@@ -279,12 +285,7 @@ func (s *State) walk(x *Runner, steps int) {
 // finishMove makes x's own move to a space and everything that follows.
 func (s *State) finishMove(x *Runner, to int, h how, passes bool) {
 	from := x.Pos
-	leader := s.leader(x)
 	ahead := s.others(x)
-	leaderPos := -1
-	if leader != nil {
-		leaderPos = leader.Pos
-	}
 	woke, moved := s.place(x, to, h)
 	if !moved {
 		return
@@ -296,7 +297,7 @@ func (s *State) finishMove(x *Runner, to int, h how, passes bool) {
 				passed = append(passed, r)
 			}
 		}
-		s.pass(x, passed, leaderPos)
+		s.pass(x, passed)
 	}
 	s.land(x)
 	s.afterMove(x)
@@ -322,33 +323,26 @@ func (s *State) shift(r *Runner, delta int, by *Runner) {
 	}
 }
 
-// place puts r on a space, or where Kumbakarna or Roro Jonggrang sends it
-// instead, and records a finish. It reports whether r moved, and whether
-// it woke Kumbakarna.
+// place puts r on a space, or just before the finish if Roro Jonggrang
+// stops it there, and records a finish. If Kumbakarna sleeps on the space,
+// he wakes, and then puts r just ahead of him. It reports whether r ended up
+// somewhere else, and whether it woke him.
 func (s *State) place(r *Runner, to int, h how) (woke *Runner, moved bool) {
 	if !r.racing() || s.raceOver() {
 		return nil, false
 	}
-	finish := s.Board().Length
+	from, finish := r.Pos, s.Board().Length
 	to = max(0, min(to, finish))
 	if k := s.owner("kumbakarna", r); k != nil && to > 0 && k.Pos == to && to != r.Pos && !s.shelteredAt(to, r) {
 		woke = k
-		to++
+		s.put(r, to, h)
+		s.emit(ability(k, r, 0))
+		to, h = to+1, how{by: k}
 	}
 	if to == finish && s.falseDawn(r) {
 		to = finish - 1
 	}
-	if to != r.Pos {
-		e := event(EvMoved, r)
-		e.From, e.To, e.Leap, e.Tile = r.Pos, to, h.leap, h.tile
-		if h.by != nil {
-			e.Ability = h.by.RacerID
-		}
-		r.Pos = to
-		moved = true
-		s.emit(e)
-		s.turnSun(r)
-	}
+	s.put(r, to, h)
 	if r.Pos == finish {
 		s.Race.Finished++
 		r.Place = s.Race.Finished
@@ -359,10 +353,24 @@ func (s *State) place(r *Runner, to int, h how) (woke *Runner, moved bool) {
 			s.liftCurse()
 		}
 	} else if woke != nil {
-		s.emit(ability(woke, r, 0))
 		s.trip(r, woke)
 	}
-	return woke, moved
+	return woke, r.Pos != from
+}
+
+// put moves r's figure, if it isn't there already.
+func (s *State) put(r *Runner, to int, h how) {
+	if to == r.Pos {
+		return
+	}
+	e := event(EvMoved, r)
+	e.From, e.To, e.Leap, e.Tile = r.Pos, to, h.leap, h.tile
+	if h.by != nil {
+		e.Ability = h.by.RacerID
+	}
+	r.Pos = to
+	s.emit(e)
+	s.turnSun(r)
 }
 
 // turnSun keeps Phaethon's direction in step with his space, whatever moved

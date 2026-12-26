@@ -143,8 +143,17 @@ func TestWukongKeepsRollingSixes(t *testing.T) {
 	s := race(t, []int{6, 6, 2}, at{"wukong", 0}, at{plain, 20})
 	ev := roll(t, s)
 	wantPos(t, s, map[string]int{"wukong": 14})
-	if e := ev[0]; e.Value != 14 || !reflect.DeepEqual(e.Dice, []int{6, 6, 2}) {
-		t.Fatalf("one roll with three dice: %+v", e)
+	// One die at a time, with his ability in between.
+	for i, dice := range [][]int{{6}, {6, 6}, {6, 6, 2}} {
+		if e := ev[2*i]; e.Type != EvRolled || !slices.Equal(e.Dice, dice) {
+			t.Fatalf("throw %d: %+v", i+1, e)
+		}
+		if i > 0 && (ev[2*i-1].Type != EvAbility || ev[2*i-1].RacerID != "wukong") {
+			t.Fatalf("before throw %d: %+v", i+1, ev[2*i-1])
+		}
+	}
+	if ev[4].Value != 14 || count(ev, EvRolled, "wukong") != 3 {
+		t.Fatalf("got %+v", ev)
 	}
 }
 
@@ -210,9 +219,14 @@ func TestRobinRobsTheLeader(t *testing.T) {
 	if !fired(ev, "robin") {
 		t.Fatal("Robin should report the robbery")
 	}
-	s = race(t, []int{3}, at{"robin", 0}, at{"wukong", 2}, at{"babayaga", 4})
+	// Passing anyone will do; the leader pays.
+	s = race(t, []int{3}, at{"robin", 0}, at{"wukong", 2}, at{"babayaga", 9})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"robin": 3, "babayaga": 4})
+	wantPos(t, s, map[string]int{"robin": 4, "wukong": 2, "babayaga": 8})
+	s = race(t, []int{3}, at{"robin", 0}, at{"wukong", 5}, at{"babayaga", 9})
+	if ev := roll(t, s); fired(ev, "robin") {
+		t.Fatal("he passed nobody")
+	}
 }
 
 func TestPiperParades(t *testing.T) {
@@ -249,9 +263,12 @@ func TestKrakenDragsBack(t *testing.T) {
 	s := race(t, []int{4}, at{plain, 0}, at{"kraken", 3})
 	roll(t, s)
 	wantPos(t, s, map[string]int{plain: 3})
-	s = race(t, []int{5}, at{plain, 0}, at{"kraken", 3})
+	s = race(t, []int{6}, at{"piper", 0}, at{"kraken", 3}) // 3 ahead is still in reach
 	roll(t, s)
-	wantPos(t, s, map[string]int{plain: 5})
+	wantPos(t, s, map[string]int{"piper": 3})
+	s = race(t, []int{6}, at{"piper", 0}, at{"kraken", 2})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"piper": 6})
 }
 
 func TestLeprechaunRerollsOnce(t *testing.T) {
@@ -497,6 +514,16 @@ func TestMorpheus(t *testing.T) {
 	wantPos(t, s, map[string]int{"atalanta": 0})
 	wantTripped(t, s, true, "atalanta")
 
+	// Any die counts, not the total.
+	s = race(t, []int{5, 1}, at{"icarus", 0}, at{"morpheus", 9})
+	decide(t, s, DecideDice, true, "")
+	wantPos(t, s, map[string]int{"icarus": 1})
+	wantTripped(t, s, true, "icarus")
+	s = race(t, []int{6, 1}, at{"wukong", 0}, at{"morpheus", 9})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"wukong": 1})
+	wantTripped(t, s, true, "wukong")
+
 	// With the Sphinx: rolled the same 1, so it doesn't move, and sleeps.
 	s = race(t, []int{1, 1}, at{plain, 0}, at{plain2, 0}, at{"morpheus", 9}, at{"sphinx", 9})
 	roll(t, s)
@@ -710,8 +737,13 @@ func TestKumbakarna(t *testing.T) {
 	ev := roll(t, s)
 	wantPos(t, s, map[string]int{plain: 4})
 	wantTripped(t, s, true, plain)
-	if count(ev, EvMoved, plain) != 1 {
-		t.Fatalf("straight to the space ahead: %+v", ev)
+	// He is announced before he puts them ahead of him.
+	var order []EventType
+	for _, e := range ev[:5] {
+		order = append(order, e.Type)
+	}
+	if !slices.Equal(order, []EventType{EvRolled, EvMoved, EvAbility, EvMoved, EvTripped}) || ev[1].To != 3 || ev[3].To != 4 || ev[3].Ability != "kumbakarna" {
+		t.Fatalf("got %+v", ev)
 	}
 	s = race(t, []int{3}, at{"hermes", 0}, at{"kumbakarna", 3})
 	roll(t, s)
@@ -843,10 +875,14 @@ func TestTilesComeAfterLandingAbilitiesAndDontChain(t *testing.T) {
 	s = raceOn(t, "serpent-path", []int{3}, nil, at{"cyclops", 14}, at{plain, 17})
 	roll(t, s)
 	wantPos(t, s, map[string]int{plain: 13})
-	// Dragged onto a tailwind that blows it on: 6 → 5 → 7.
+	// Dragged onto a tailwind that blows it on, within reach again, but it
+	// blows only once: 6 → 5 → 7 → 5.
 	s = raceOn(t, "serpent-path", []int{4}, nil, at{"hare", 0}, at{"kraken", 5})
-	roll(t, s)
-	wantPos(t, s, map[string]int{"hare": 7})
+	ev := roll(t, s)
+	wantPos(t, s, map[string]int{"hare": 5})
+	if count(ev, EvTile, "hare") != 1 || count(ev, EvAbility, "kraken") != 2 {
+		t.Fatalf("got %+v", ev)
+	}
 }
 
 func TestLaurelsScore(t *testing.T) {
@@ -877,9 +913,9 @@ func TestKrakenAndKumbakarnaTogetherEnd(t *testing.T) {
 }
 
 func TestStompIntoTentacles(t *testing.T) {
-	s := race(t, []int{5}, at{"cyclops", 0}, at{plain, 5}, at{"kraken", 2})
+	s := race(t, []int{5}, at{"cyclops", 0}, at{plain, 5}, at{"kraken", 1})
 	roll(t, s)
-	wantPos(t, s, map[string]int{plain: 2}) // knocked to 3, dragged to 2
+	wantPos(t, s, map[string]int{plain: 1}) // knocked to 3, dragged to 1
 }
 
 func TestTwoPromptsInOneTurn(t *testing.T) {

@@ -1,6 +1,6 @@
 // What the rest of the game sounds like: dice, tiles, abilities and jingles.
 import { isOnce } from "../content";
-import { effectOf, type Motion } from "../effects";
+import { effectOf, lying, type Motion } from "../effects";
 import type { GameEvent } from "../protocol";
 import { stepOf } from "./steps";
 import { bell, later, noise, thud, tone, type Sound } from "./synth";
@@ -65,24 +65,29 @@ const WHOOSH: Sound = [noise([500, 2600], 0.4, 0.6, { attack: 0.15 }), tone("sin
 /** The sound of an event, or nothing. Steps along the track are not in here: see useSteppedPositions. */
 export function soundOf(e: GameEvent): Sound | undefined {
   switch (e.type) {
-    case "rolled":
-      if (e.value === 6) return dice(e.dice?.length ?? 1, later(0.82, [...bell(1319, 0.3, 0.22), ...bell(1760, 0.4, 0.22, 0.08)]));
+    case "rolled": {
+      const thrown = (e.dice?.length ?? 1) - lying(e);
+      if ((lying(e) ? e.dice!.at(-1) : e.value) === 6) return dice(thrown, later(0.82, [...bell(1319, 0.3, 0.22), ...bell(1760, 0.4, 0.22, 0.08)]));
       if (e.value === 1) return dice(1, [tone("triangle", [330, 220], 0.3, 0.4, { at: 0.86 })]);
-      return dice(e.dice?.length ?? 1);
+      return dice(thrown);
+    }
     case "moved":
       if (e.leap) return [...WHOOSH, ...later(0.55, e.racerId ? stepOf(e.racerId, 0) : [])];
-      if (e.tile || !e.ability) return undefined;
+      // Blown by a tile: it sounds as the racer goes, not as the tile lights up.
+      if (e.tile === "tailwind") return [noise([500, 3800], 0.6, 0.8, { attack: 0.12 }), tone("sine", [440, 1320], 0.5, 0.36, { attack: 0.04 })];
+      if (e.tile === "pitfall") return [tone("sine", [980, 170], 0.4, 0.42), thud(120, 0.2, 0.9, 0.4), noise(300, 0.18, 0.6, { at: 0.4 })];
+      if (!e.ability) return undefined;
       return (e.to ?? 0) < (e.from ?? 0) ? [tone("sine", [620, 240], 0.45, 0.42, { wobble: [14, 0.03] }), noise([1800, 500], 0.4, 0.3)] : undefined;
     case "swapped":
       return [...WHOOSH, tone("sine", [900, 300], 0.6, 0.34), tone("sine", [300, 900], 0.6, 0.34), thud(170, 0.12, 0.7, 0.62)];
     case "tile":
       switch (e.tile) {
         case "tailwind":
-          return [noise([500, 3800], 0.6, 0.8, { attack: 0.2 }), tone("sine", [440, 1320], 0.5, 0.36, { attack: 0.05 })];
         case "pitfall":
-          return [tone("sine", [980, 170], 0.65, 0.42), thud(120, 0.2, 0.9, 0.66), noise(300, 0.18, 0.6, { at: 0.66 })];
+          return undefined; // it sounds with the move that follows
         case "laurel":
-          return [784, 988, 1175, 1568].flatMap((f, i) => bell(f, 0.4, 0.24, i * 0.08));
+          // The star pops up, flies, and rings when it lands on the points.
+          return [tone("sine", [500, 1000], 0.14, 0.3), noise([700, 2800], 0.6, 0.3, { at: 0.65, attack: 0.35 }), ...later(1.33, [784, 988, 1175, 1568].flatMap((f, i) => bell(f, 0.4, 0.24, i * 0.07)))];
         default:
           return [...knock(0, 1, 900), ...bell(330, 0.25, 0.5)];
       }

@@ -33,7 +33,7 @@ const (
 	EvRevealed     EventType = "revealed"
 	EvStartRolled  EventType = "startRolled" // everyone in Rolls rolled to go first; PlayerID did, or is empty after a tie
 	EvRaceStarted  EventType = "raceStarted"
-	EvRolled       EventType = "rolled" // Value is the total, Dice each die; Ability is set on a roll that moves nobody
+	EvRolled       EventType = "rolled" // Value is the total, Dice each die (Sun Wukong adds one at a time: each is a new event with all of them so far); Ability is set on a roll that moves nobody
 	EvMoved        EventType = "moved"
 	EvSwapped      EventType = "swapped" // several racers change places at once: Moves
 	EvFinished     EventType = "finished"
