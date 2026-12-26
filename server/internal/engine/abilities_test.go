@@ -278,10 +278,10 @@ func TestKrakenDragsBack(t *testing.T) {
 	s := race(t, []int{4}, at{plain, 0}, at{"kraken", 3})
 	roll(t, s)
 	wantPos(t, s, map[string]int{plain: 3})
-	s = race(t, []int{5}, at{"piper", 0}, at{"kraken", 3}) // 2 ahead is still in reach
+	s = race(t, []int{6}, at{"piper", 0}, at{"kraken", 3}) // 3 ahead is still in reach
 	roll(t, s)
 	wantPos(t, s, map[string]int{"piper": 3})
-	s = race(t, []int{6}, at{"piper", 0}, at{"kraken", 3}) // 3 is not
+	s = race(t, []int{6}, at{"piper", 0}, at{"kraken", 2})
 	roll(t, s)
 	wantPos(t, s, map[string]int{"piper": 6})
 }

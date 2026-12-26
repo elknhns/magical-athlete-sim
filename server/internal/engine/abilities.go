@@ -270,7 +270,7 @@ func (s *State) land(x *Runner) {
 				s.spring(x, o)
 			case s.has(o, "achilles") && same:
 				s.spring(o, o)
-			case s.has(o, "kraken") && x.Pos > o.Pos && x.Pos <= o.Pos+2 && !dragged:
+			case s.has(o, "kraken") && x.Pos > o.Pos && x.Pos <= o.Pos+3 && !dragged:
 				dragged = true
 				if s.canPushBack(o, x) {
 					s.emit(ability(o, x, 0))

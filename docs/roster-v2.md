@@ -38,7 +38,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 7 | **Robin Hood** | *Rob the Rich.* When I pass anyone, the leader (other than me) moves back 1 and I move forward 1. | own pass | implemented |
 | 8 | **Pied Piper** | *Parade.* I move my roll +1 for every racer within 3 spaces behind me when my turn starts. | turn start | implemented |
 | 9 | **Headless Horseman** | *Spooky.* Whenever another racer ends its move on my space, or I end my move on its space, it trips. | landing, mine and others' | implemented |
-| 10 | **Kraken** | *Tentacles.* When another racer ends its move within 2 spaces ahead of me, I drag it back onto my space. | others' landing | implemented |
+| 10 | **Kraken** | *Tentacles.* When another racer ends its move within 3 spaces ahead of me, I drag it back onto my space. | others' landing | implemented |
 | 11 | **Leprechaun** | *Luck o' the Irish.* Once per turn, I may reroll, and I must keep the second roll. | decision, roll | implemented |
 | 12 | **Baba Yaga** | *Chicken-Leg Hut.* Whenever another racer rolls a 6, I move 2. | others' roll | implemented |
 | 13 | **Loki** | *Shapeshifter's Trick.* After I move, I may swap places with a racer on the space directly ahead of me. | decision, own landing | implemented |
