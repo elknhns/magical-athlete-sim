@@ -121,7 +121,6 @@ type RoomView struct {
 type MatchPlayerView struct {
 	ID     string   `json:"id"`
 	Score  int      `json:"score"`
-	Firsts int      `json:"firsts"`
 	Racers []string `json:"racers"` // drafted, public
 	Used   []string `json:"used"`   // already raced, public
 }
@@ -142,7 +141,7 @@ type MatchView struct {
 	TimerMs    int64               `json:"timerMs"` // the timer's full length; it starts once the last events have been shown, so more can be left
 	Results    []engine.RaceResult `json:"results"`
 	Winners    []string            `json:"winners,omitempty"`
-	Points     []int               `json:"points"` // for finishing 1st, 2nd…
+	Prizes     [][]int             `json:"prizes"` // race by race: points for finishing 1st, 2nd…
 
 	// Draft, while drafting and until the first race, so that clients can
 	// show the last pick.

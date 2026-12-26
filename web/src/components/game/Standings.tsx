@@ -12,9 +12,9 @@ export function Standings({ room, l, caption, hideLast = false }: { room: RoomVi
       const places = mine.map((x) => x.points);
       const laurels = mine.reduce((sum, x) => sum + (x.laurels ?? 0), 0);
       const total = places.reduce((a, b) => a + b, laurels);
-      return { id: p.id, places, laurels, total, wins: mine.filter((x) => x.place === 1).length };
+      return { id: p.id, places, laurels, total };
     })
-    .sort((a, b) => b.total - a.total || b.wins - a.wins);
+    .sort((a, b) => b.total - a.total);
   return (
     <table className="w-full border-collapse text-right text-sm font-bold tabular-nums">
       <caption className="px-1.5 pb-1 text-left font-title text-lg">{caption}</caption>

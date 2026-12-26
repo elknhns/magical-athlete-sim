@@ -138,11 +138,11 @@ What each racer needs on the table in a physical edition. Racers not listed need
 
 ## Rulings
 
-- **What "roll" means.** For Echo, Sphinx, Morpheus and Baba Yaga, a roll is the final number a racer rolls for its move: after Leprechaun's reroll, and including Sun Wukong's extra dice, but before modifiers like the Hare's +2. Pandora's forced roll counts only for Baba Yaga.
+- **What "roll" means.** For Echo, Sphinx, Morpheus and Baba Yaga, a roll is the final number a racer rolls for its move: after Leprechaun's reroll, and including Sun Wukong's extra dice, but before modifiers like the Hare's +2. Pandora's forced roll counts only for Baba Yaga; the player she picks throws that die.
 - **Echo's round.** It runs from the start of the turn after Echo's to the end of Echo's own turn.
 - **Echo and roll effects.** Echo never rolls, so Sphinx, Morpheus and Baba Yaga never react to her.
 - **Cassandra on passive racers.** Naming Sphinx or Morpheus switches their rule off for everyone until Cassandra's next turn.
-- **Eris and protected racers.** Hermes, Gatotkaca (if the swap would move him back) and racers on Barong's space stay where they are and are left out of the reversal. The reversal triggers no pass or landing abilities. Eris always takes part, even from Barong's space.
+- **Eris and protected racers.** Hermes, Gatotkaca (if the swap would move him back) and racers on Barong's space stay where they are and are left out of the reversal. The reversal triggers no pass or landing abilities, only tiles. Eris always takes part, even from Barong's space.
 - **Roro Jonggrang vs. Hermes.** Hermes can't be stopped, so she can't use her ability on him.
 - **Charon's passenger.** His own move has to pass exactly one racer still in the race, wherever it stands: two or more, even on one space, and he takes nobody. Landing on a racer's space isn't passing it, and leaving a space he shared isn't either.
 - **Race end with Charon.** The race ends when two racers have finished, or when no unfinished racer is left. If only one racer finishes, nobody scores 2nd place.
@@ -164,7 +164,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Morpheus.** Any single die showing a 1 counts: one of Icarus's two dice, or an extra die of Sun Wukong's. The racer moves exactly 1, whatever the total, so Dracula can't fly on a 1 while Morpheus is racing.
 - **The start space.** Landing abilities do nothing there, except that the Kraken can still drag a racer back onto it.
 - **The Kraken drags a racer once per move**, so two abilities can't pull the same racer to and fro. A tile that then blows the racer on is a new move, so he may drag it back once more.
-- **Eris's flip** sets off no tiles.
+- **Eris's flip** sets off tiles: every racer it moves gets the tile it ends on, Eris first, then in turn order. A racer that keeps its space gets nothing.
 - **Hermes** can't be ferried by Charon or stopped by the Sphinx.
 - **Leaps, flights and swaps** aren't the racer walking, so Naga Basuki doesn't slow them.
 - **Tripping before the roll.** A racer that trips during its own turn but before it rolls loses that roll, and the trip is then over. Only Pandora can: her box may move her onto a trip tile, Kumbakarna or the Horseman.

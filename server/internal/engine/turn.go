@@ -52,6 +52,7 @@ func (s *State) Decide(playerID string, use bool, target string, throw int) ([]E
 	if d.PlayerID != playerID {
 		return nil, ErrNotYourTurn
 	}
+	use = use || d.Kind == DecideThrow
 	if !use || !d.Choose {
 		target = ""
 	} else if !slices.Contains(d.Targets, target) {
@@ -66,7 +67,9 @@ func (s *State) AutoAct() ([]Event, error) {
 	if s.Phase != PhaseRacing {
 		return nil, ErrWrongPhase
 	}
-	if d := s.Race.Decision; d != nil {
+	if d := s.Race.Decision; d != nil && d.Kind == DecideThrow {
+		return s.answer(Answer{}, false), nil
+	} else if d != nil {
 		ev := []Event{{Type: EvDeclined, PlayerID: d.PlayerID, RacerID: d.RacerID, Auto: true}}
 		return append(ev, s.answer(Answer{}, d.PlayerID == s.Active().PlayerID)...), nil
 	}
@@ -443,8 +446,9 @@ func (s *State) raceOver() bool {
 }
 
 func (s *State) pointsFor(place int) int {
-	if place >= 1 && place <= len(s.Config.Points) {
-		return s.Config.Points[place-1]
+	prizes := Prizes[s.Race.Number-1]
+	if place >= 1 && place <= len(prizes) {
+		return prizes[place-1]
 	}
 	return 0
 }

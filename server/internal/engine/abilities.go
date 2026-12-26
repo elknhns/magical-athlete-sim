@@ -56,13 +56,14 @@ func (s *State) startAbilities(a *Runner) {
 	}
 }
 
-// openBox: Pandora makes t roll. The roll moves nobody, so only Baba Yaga
+// openBox: Pandora makes t roll, and t's player throws. The roll moves nobody, so only Baba Yaga
 // cares about it.
 func (s *State) openBox(a, t *Runner) {
 	s.emit(ability(a, t, 0))
+	thrown := s.ask(prompt(t, DecideThrow, Decision{})).Use
 	e := event(EvRolled, t)
 	e.Value = s.rollDie()
-	e.Dice, e.Ability = []int{e.Value}, a.RacerID
+	e.Dice, e.Ability, e.Auto = []int{e.Value}, a.RacerID, !thrown
 	s.emit(e)
 	switch e.Value {
 	case 1:
@@ -148,6 +149,13 @@ func (s *State) replaceRoll(a *Runner) bool {
 			a.UsedOnce = true
 			s.emit(ability(a, nil, 0))
 			s.swap(a, moves)
+			for _, r := range append([]*Runner{a}, s.others(a)...) {
+				i := slices.IndexFunc(moves, func(m Move) bool { return m.RacerID == r.RacerID })
+				// If an earlier tile's move got it moved again, that set off its own tile.
+				if i >= 0 && r.Pos == moves[i].To {
+					s.tile(r, moves[i].From)
+				}
+			}
 			return true
 		}
 	case s.has(a, "kancil"):

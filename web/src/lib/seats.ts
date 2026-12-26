@@ -23,7 +23,7 @@ export function pointsNow(match: MatchView, runners: Runner[], /** The race is o
       const run = runners.find((r) => r.playerId === p.id);
       const end = counted?.find((x) => x.playerId === p.id);
       const before = p.score - (end ? end.points + (end.laurels ?? 0) : 0);
-      const race = !run || run.out ? 0 : (run.laurels ?? 0) + (match.points?.[run.place - 1] ?? 0);
+      const race = !run || run.out ? 0 : (run.laurels ?? 0) + (match.prizes?.[match.race - 1]?.[run.place - 1] ?? 0);
       return [p.id, before + race];
     }),
   );

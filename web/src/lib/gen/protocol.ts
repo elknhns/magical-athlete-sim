@@ -127,7 +127,6 @@ export interface RoomView {
 export interface MatchPlayerView {
   id: string;
   score: number /* int */;
-  firsts: number /* int */;
   racers: string[]; // drafted, public
   used: string[]; // already raced, public
 }
@@ -151,7 +150,7 @@ export interface MatchView {
   timerMs: number /* int64 */; // the timer's full length; it starts once the last events have been shown, so more can be left
   results: engine.RaceResult[];
   winners?: string[];
-  points: number /* int */[]; // for finishing 1st, 2nd…
+  prizes: number /* int */[][]; // race by race: points for finishing 1st, 2nd…
   /**
    * Draft, while drafting and until the first race, so that clients can
    * show the last pick.

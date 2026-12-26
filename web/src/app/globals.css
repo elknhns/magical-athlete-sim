@@ -663,8 +663,10 @@ body::before {
   84% { translate: 0 -0.18em; animation-timing-function: ease-in; }
   100% { translate: 0 0; }
 }
+/* Spelled out to the end: left out, Safari sees whole turns as no turn at all. */
 @keyframes die-roll {
   from { transform: rotateX(calc(var(--tilt) - var(--spin))) rotateY(calc(var(--yaw) + var(--spin))) rotateX(90deg) rotateX(var(--x)) rotateY(var(--y)); }
+  to { transform: rotateX(var(--tilt)) rotateY(var(--yaw)) rotateX(90deg) rotateX(var(--x)) rotateY(var(--y)); }
 }
 .die.held .cube {
   animation: die-held 0.32s linear infinite;
@@ -753,6 +755,7 @@ body::before {
 @keyframes intro-flip {
   from { transform: perspective(600px) rotateY(180deg) scale(0.6); opacity: 0; }
   50% { opacity: 1; }
+  to { transform: perspective(600px) rotateY(0deg) scale(1); opacity: 1; }
 }
 /* These wait for the dice to land. */
 .intro-best {

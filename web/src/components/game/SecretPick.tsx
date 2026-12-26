@@ -4,13 +4,14 @@ import { useMemo, useState } from "react";
 import { greet } from "@/lib/audio";
 import { layoutBoard } from "@/lib/board";
 import { boardById, cornersOf } from "@/lib/content";
-import type { Board, ClientMessage, RoomView, TileKind } from "@/lib/protocol";
+import type { Board, ClientMessage, MatchView, RoomView, TileKind } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import type { Timer } from "@/lib/useRoom";
 import { Button, Card, TimerBar } from "../ui";
 import { BoardArt, TileIcon } from "./BoardArt";
 import { PlayingCard } from "./PlayingCard";
 import { Portrait } from "./Portrait";
+import { Prizes } from "./Prizes";
 
 const LEGEND: Record<TileKind, string> = {
   tailwind: "Tailwind: forward",
@@ -19,7 +20,7 @@ const LEGEND: Record<TileKind, string> = {
   trip: "Trip: skip a turn",
 };
 
-function NextBoard({ board }: { board: Board }) {
+function NextBoard({ board, match }: { board: Board; match: MatchView }) {
   const layout = useMemo(() => layoutBoard(board, false), [board]);
   const kinds = [...new Map(board.spaces.flatMap((s) => (s.tile ? [[s.tile.kind, s.tile] as const] : []))).values()];
   return (
@@ -30,6 +31,7 @@ function NextBoard({ board }: { board: Board }) {
           {board.length - 1} spaces, {cornersOf(board)} corners
         </span>
       </div>
+      <Prizes match={match} race={match.race} />
       <BoardArt board={board} layout={layout} className="mx-auto max-h-60 w-full" />
       {kinds.length > 0 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-extrabold">
@@ -78,7 +80,7 @@ export function SecretPick({
         </Card>
       </header>
 
-      <NextBoard board={boardById(match.board)} />
+      <NextBoard board={boardById(match.board)} match={match} />
 
       {locked ? (
         <Card className="flex flex-col items-center gap-3">

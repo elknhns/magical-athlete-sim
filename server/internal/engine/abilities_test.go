@@ -440,20 +440,26 @@ func TestHermesCantBeStoppedTrippedOrPushedBack(t *testing.T) {
 
 func TestPandora(t *testing.T) {
 	s := race(t, []int{1, 3}, at{"pandora", 0}, at{plain, 5}, at{"babayaga", 5})
-	ev := decide(t, s, DecideBox, true, plain)
+	decide(t, s, DecideBox, true, plain)
+	if d := s.Race.Decision; d == nil || d.PlayerID != "B" || d.RacerID != plain || !slices.Equal(s.WaitingOn(), []string{"B"}) {
+		t.Fatalf("the picked player throws: %+v", d)
+	}
+	ev := decide(t, s, DecideThrow, true, "")
 	wantTripped(t, s, true, plain)
-	if s.Race.LastRoll != 0 || ev[1].Ability != "pandora" {
+	if s.Race.LastRoll != 0 || ev[0].Type != EvRolled || ev[0].Ability != "pandora" || ev[0].Auto {
 		t.Fatal("a forced roll isn't a roll for a move")
 	}
 	s = race(t, []int{6, 3}, at{"pandora", 0}, at{plain, 5}, at{"babayaga", 5})
 	decide(t, s, DecideBox, true, plain)
+	decide(t, s, DecideThrow, false, "") // no way out
 	wantPos(t, s, map[string]int{"pandora": 2, plain: 5, "babayaga": 7})
 	roll(t, s)
 	wantPos(t, s, map[string]int{"pandora": 5})
 
 	// Tripping before she rolls costs her this turn's roll, and no other.
 	s = raceOn(t, "sungai", []int{6, 1, 3, 2}, nil, at{"pandora", 13}, at{plain, 5})
-	ev = decide(t, s, DecideBox, true, plain) // onto the trip tile on 15
+	decide(t, s, DecideBox, true, plain)
+	ev = decide(t, s, DecideThrow, true, "") // onto the trip tile on 15
 	wantPos(t, s, map[string]int{"pandora": 15})
 	wantTripped(t, s, false, "pandora")
 	if s.Active().RacerID != plain || count(ev, EvTripped, "pandora") != 1 || count(ev, EvSkipped, "pandora") != 1 {
@@ -467,9 +473,19 @@ func TestPandora(t *testing.T) {
 	// So does crossing the finish: there is nothing left to roll for.
 	s = race(t, []int{6}, at{"pandora", 28}, at{plain, 5}, at{plain2, 4})
 	decide(t, s, DecideBox, true, plain)
+	decide(t, s, DecideThrow, true, "")
 	if s.runner("pandora").Place != 1 || s.Active().RacerID != plain {
 		t.Fatalf("a finished racer is asked to roll: %+v", s.Race)
 	}
+
+	// If the picked player takes too long, the server throws, and Pandora still gets her own turn.
+	s = race(t, []int{6, 3}, at{"pandora", 0}, at{plain, 5})
+	decide(t, s, DecideBox, true, plain)
+	ev, err := s.AutoAct()
+	if err != nil || ev[0].Type != EvRolled || !ev[0].Auto || s.Active().RacerID != "pandora" || s.Race.Decision != nil {
+		t.Fatalf("got %+v, %v", ev, err)
+	}
+	wantPos(t, s, map[string]int{"pandora": 2})
 }
 
 func TestAchilles(t *testing.T) {
@@ -588,6 +604,24 @@ func TestEris(t *testing.T) {
 	s = race(t, nil, at{"eris", 1}, at{"hermes", 14}, at{"gatotkaca", 12}, at{plain, 9}, at{plain2, 4})
 	decide(t, s, DecideDiscord, true, "")
 	wantPos(t, s, map[string]int{"hermes": 14, "gatotkaca": 12, "eris": 9, plain2: 4, plain: 1})
+}
+
+// Everyone the flip moves sets off the tile it ends on: Eris first, then in
+// turn order. A racer that keeps its space doesn't.
+func TestErisSetsOffTiles(t *testing.T) {
+	s := raceOn(t, "serpent-path", nil, nil, at{"eris", 5}, at{plain, 25}, at{plain2, 20}, at{"tortoise", 15}, at{"horseman", 10})
+	ev := decide(t, s, DecideDiscord, true, "")
+	// Eris 25 trips; plain 5 → 7; plain2 10 has no tile; the Horseman takes the laurel; the Tortoise stays on the pitfall.
+	wantPos(t, s, map[string]int{"eris": 25, plain: 7, plain2: 10, "tortoise": 15, "horseman": 20})
+	var order []string
+	for _, e := range ev {
+		if e.Type == EvTile {
+			order = append(order, e.RacerID)
+		}
+	}
+	if !slices.Equal(order, []string{"eris", plain, "horseman"}) || !s.runner("eris").Tripped || s.runner("horseman").Laurels != 1 {
+		t.Fatalf("tiles %v: %+v", order, ev)
+	}
 }
 
 func TestPhaethon(t *testing.T) {

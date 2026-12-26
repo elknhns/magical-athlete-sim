@@ -9,6 +9,7 @@ import { seatColor } from "@/lib/seats";
 import type { Logged } from "@/lib/useRoom";
 import { BoardArt } from "./BoardArt";
 import { Die } from "./Die";
+import { Prizes } from "./Prizes";
 import { RacerFace } from "./RacerFace";
 
 function TrackReveal({ event, match }: { event: GameEvent; match: MatchView }) {
@@ -25,6 +26,7 @@ function TrackReveal({ event, match }: { event: GameEvent; match: MatchView }) {
         <p className="mt-2 inline-block rounded-full border-2 border-ink bg-white px-3 py-0.5 text-sm font-extrabold">
           {board.length - 1} spaces, {cornersOf(board)} corners
         </p>
+        <Prizes match={match} race={event.race ?? 0} className="mt-3 justify-center" />
       </div>
     </>
   );

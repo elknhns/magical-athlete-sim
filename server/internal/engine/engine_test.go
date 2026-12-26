@@ -484,9 +484,12 @@ func TestFullMatchUsesEveryRacerOnce(t *testing.T) {
 		t.Fatalf("%d results for %d races", len(s.Results), s.TotalRaces)
 	}
 	total, scored := 0, 0
-	for _, res := range s.Results {
+	for i, res := range s.Results {
 		for _, pl := range res.Placings {
 			scored += pl.Points + pl.Laurels
+			if want := [][]int{{0, 3, 1}, {0, 4, 2}, {0, 4, 2}, {0, 5, 3}}[i][pl.Place]; pl.Points != want {
+				t.Fatalf("race %d, place %d gave %d points, want %d", i+1, pl.Place, pl.Points, want)
+			}
 		}
 	}
 	for _, p := range s.Players {
@@ -512,17 +515,17 @@ func TestFullMatchUsesEveryRacerOnce(t *testing.T) {
 	}
 }
 
-func TestWinnerTiebreaks(t *testing.T) {
+func TestTiesAreShared(t *testing.T) {
 	s := &State{Players: []Player{
-		{ID: "A", Score: 4, Firsts: 1},
-		{ID: "B", Score: 4, Firsts: 0},
-		{ID: "C", Score: 2, Firsts: 0},
+		{ID: "A", Score: 5},
+		{ID: "B", Score: 4},
+		{ID: "C", Score: 2},
 	}}
 	if w := s.winners(); !reflect.DeepEqual(w, []string{"A"}) {
-		t.Fatalf("more race wins should break the tie, got %v", w)
+		t.Fatalf("the highest score wins, got %v", w)
 	}
-	s.Players[1].Firsts = 1
+	s.Players[1].Score = 5
 	if w := s.winners(); !reflect.DeepEqual(w, []string{"A", "B"}) {
-		t.Fatalf("full tie should be shared, got %v", w)
+		t.Fatalf("a tie should be shared, got %v", w)
 	}
 }

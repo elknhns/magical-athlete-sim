@@ -5,6 +5,7 @@ import { seatColor } from "@/lib/seats";
 import type { Timer } from "@/lib/useRoom";
 import { Button, Card, TimerBar } from "../ui";
 import { Portrait } from "./Portrait";
+import { Prizes } from "./Prizes";
 import { Standings } from "./Standings";
 
 /** The board of a race that hasn't started, if it's known. */
@@ -104,6 +105,7 @@ export function RaceResults({
 
       <Card className="mt-auto flex flex-col gap-2.5">
         <p className="text-center text-[13px] font-extrabold">Next is race {match.race + 1} on {nextBoard(room.settings, match.race + 1)}</p>
+        <Prizes match={match} race={match.race + 1} className="justify-center" />
         {room.youId === room.hostId ? (
           <Button onClick={() => send({ type: "nextRace" })} className="min-h-14 text-lg">
             On to race {match.race + 1}

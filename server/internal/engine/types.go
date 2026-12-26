@@ -119,6 +119,7 @@ const (
 	DecideDice    DecisionKind = "dice"    // Icarus: roll 2 dice; declining rolls 1
 	DecideCurse   DecisionKind = "curse"   // Cassandra: switch off one of Targets
 	DecideBox     DecisionKind = "box"     // Pandora: make one of Targets roll
+	DecideThrow   DecisionKind = "throw"   // whoever Pandora picked: roll for the box; there is no declining
 	DecideDiscord DecisionKind = "discord" // Eris: flip the order of Targets and herself
 	DecideLeap    DecisionKind = "leap"    // Hanuman: leap to To; declining rolls
 	DecideJump    DecisionKind = "jump"    // Kancil: jump to one of Targets; declining rolls
@@ -127,7 +128,8 @@ const (
 )
 
 // Decision is an open ability prompt. It can be for a player whose turn it
-// isn't. Declining is always allowed, and is what happens on a timeout.
+// isn't. Declining is always allowed, and is what happens on a timeout,
+// except for DecideThrow: then the server rolls.
 type Decision struct {
 	PlayerID string       `json:"playerId"`
 	RacerID  string       `json:"racerId"`

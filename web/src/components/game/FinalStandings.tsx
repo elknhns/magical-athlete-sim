@@ -37,7 +37,6 @@ export function FinalStandings({ room, l, send, onCard }: { room: RoomView; l: L
 
       <Card className="px-2.5!">
         <Standings room={room} l={l} caption="Final standings" />
-        <p className="px-1.5 pt-2 text-xs font-bold text-muted">Ties are broken by most races won.</p>
       </Card>
 
       <Card>

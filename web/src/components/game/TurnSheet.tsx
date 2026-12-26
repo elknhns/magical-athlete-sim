@@ -9,9 +9,12 @@ import { ThrowButton, type Throw } from "./ThrowButton";
 
 interface Question {
   text: string;
+  /** Instead of the ability's name, for you and for the others. */
+  title?: [string, string];
   /** The button that uses the ability. Left out when using it means choosing a racer. */
   yes?: string;
-  no: string;
+  /** The button that declines, if you may. */
+  no?: string;
   /** The answer that rolls: you throw the die with its button. */
   rolls?: "yes" | "no" | "both";
   /** What happens to the racers it is about, shown next to them. */
@@ -28,6 +31,8 @@ function question(d: Decision, l: Lookup): Question {
       return { text: "Name a racer: its ability does nothing until your next turn.", no: "No thanks" };
     case "box":
       return { text: "Make a racer roll a die? On a 1 it trips, on a 6 you move 2.", no: "Keep it shut" };
+    case "throw":
+      return { text: "On a 1 you trip, on a 6 Pandora moves 2.", title: ["Pandora makes you roll!", "has to roll for Pandora"], yes: "Roll the die", rolls: "yes" };
     case "swap":
       return { text: "Swap places with a racer just ahead of you?", no: "Stay here" };
     case "jump":
@@ -108,8 +113,8 @@ export function TurnSheet({
   let ask: Question | undefined;
   if (d) {
     ask = question(d, l);
-    title = yours ? `${racer.title}?` : `${l.player(d.playerId)} is deciding`;
-    text = yours ? ask.text : `${racer.name}: ${racer.title}`;
+    title = yours ? (ask.title?.[0] ?? `${racer.title}?`) : `${l.player(d.playerId)} ${ask.title?.[1] ?? "is deciding"}`;
+    text = yours || ask.title ? ask.text : `${racer.name}: ${racer.title}`;
     const answer = (use: boolean, racerId?: string) => () => send({ type: "decide", use, racerId });
     if (yours) {
       actions = (
@@ -121,7 +126,7 @@ export function TurnSheet({
                 <span className="font-title font-normal">{l.racer(id).name}</span>
               </Button>
             ))}
-          {ask.rolls === "no" || ask.rolls === "both" ? (
+          {!ask.no ? null : ask.rolls === "no" || ask.rolls === "both" ? (
             <ThrowButton variant="secondary" onThrow={toss({ type: "decide", use: false })} className="min-h-14 flex-1 font-title font-normal">
               {ask.no}
             </ThrowButton>
@@ -198,7 +203,7 @@ export function TurnSheet({
       )}
       {actions && <div className="flex flex-col">{actions}</div>}
       <div className={`mt-auto ${moving ? "invisible" : ""}`}>
-        <TimerBar timer={timer} secondsLeft={secondsLeft} label={!yours ? undefined : d ? "then no" : "then you roll"} />
+        <TimerBar timer={timer} secondsLeft={secondsLeft} label={!yours ? undefined : d && ask?.no ? "then no" : "then you roll"} />
       </div>
     </section>
   );

@@ -91,7 +91,7 @@ export function RaceScreen({
         playback={playback}
         settled={settled}
         caption={caption}
-        power={thrower === room.youId && !now?.event.auto && !now?.event.ability ? power : 0.5}
+        power={thrower === room.youId && !now?.event.auto ? power : 0.5}
         l={l}
         onCard={onCard}
         decision={decision}

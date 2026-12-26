@@ -139,6 +139,7 @@ export type DecisionKind =
   | typeof DecideDice
   | typeof DecideCurse
   | typeof DecideBox
+  | typeof DecideThrow
   | typeof DecideDiscord
   | typeof DecideLeap
   | typeof DecideJump
@@ -152,6 +153,7 @@ export const DecideEcho = "echo"; // Echo: move the Roll that Targets[0] just ro
 export const DecideDice = "dice"; // Icarus: roll 2 dice; declining rolls 1
 export const DecideCurse = "curse"; // Cassandra: switch off one of Targets
 export const DecideBox = "box"; // Pandora: make one of Targets roll
+export const DecideThrow = "throw"; // whoever Pandora picked: roll for the box; there is no declining
 export const DecideDiscord = "discord"; // Eris: flip the order of Targets and herself
 export const DecideLeap = "leap"; // Hanuman: leap to To; declining rolls
 export const DecideJump = "jump"; // Kancil: jump to one of Targets; declining rolls
@@ -159,7 +161,8 @@ export const DecideDawn = "dawn"; // Roro Jonggrang: stop Targets[0] short of th
 export const DecideVolley = "volley"; // Arjuna: trip Targets and stay; declining rolls
 /**
  * Decision is an open ability prompt. It can be for a player whose turn it
- * isn't. Declining is always allowed, and is what happens on a timeout.
+ * isn't. Declining is always allowed, and is what happens on a timeout,
+ * except for DecideThrow: then the server rolls.
  */
 export interface Decision {
   playerId: string;

@@ -25,17 +25,20 @@ const (
 )
 
 type Config struct {
-	FinishersPerRace int   // the race ends once this many racers finish
-	Points           []int // points by finishing place: Points[0] for 1st
+	FinishersPerRace int // the race ends once this many racers finish
 }
 
 func DefaultConfig() Config {
-	return Config{FinishersPerRace: 2, Points: []int{3, 1}}
+	return Config{FinishersPerRace: 2}
 }
 
 // RacersPerPlayer is how many racers each player drafts, which is also the
 // number of races.
 const RacersPerPlayer = 4
+
+// Prizes are the points for finishing 1st and 2nd, race by race. Later races
+// are worth more, so it pays to save a strong racer.
+var Prizes = [RacersPerPlayer][]int{{3, 1}, {4, 2}, {4, 2}, {5, 3}}
 
 func DefaultSettings() Settings {
 	return Settings{BoardMode: BoardModeOne, Boards: []string{content.Boards[0].ID}, Packs: []content.Pack{}}
@@ -85,7 +88,6 @@ type Player struct {
 	Racers []string `json:"racers"` // drafted racer ids, in draft order
 	Used   []string `json:"used"`   // racers that have already raced
 	Score  int      `json:"score"`
-	Firsts int      `json:"firsts"` // races won; first tiebreaker
 }
 
 func (p *Player) hasUnused(racerID string) bool {
@@ -371,9 +373,6 @@ func (s *State) endRace() {
 		result.Placings = append(result.Placings, x)
 		p := s.player(r.PlayerID)
 		p.Score += x.Points + x.Laurels
-		if r.Place == 1 {
-			p.Firsts++
-		}
 	}
 	s.Results = append(s.Results, result)
 	s.emit(Event{Type: EvRaceEnded, Race: s.Race.Number})
@@ -387,17 +386,15 @@ func (s *State) endRace() {
 	s.Phase = PhaseRaceEnd
 }
 
-// winners: highest score; ties broken by most race wins; still tied = shared.
+// winners: highest score; a tie is shared.
 func (s *State) winners() []string {
-	best := s.Players[0]
-	for _, p := range s.Players[1:] {
-		if p.Score > best.Score || (p.Score == best.Score && p.Firsts > best.Firsts) {
-			best = p
-		}
+	best := 0
+	for _, p := range s.Players {
+		best = max(best, p.Score)
 	}
 	var ids []string
 	for _, p := range s.Players {
-		if p.Score == best.Score && p.Firsts == best.Firsts {
+		if p.Score == best {
 			ids = append(ids, p.ID)
 		}
 	}

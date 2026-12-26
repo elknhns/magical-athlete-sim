@@ -63,7 +63,7 @@ func (s *State) BotAct(playerID string) ([]Event, error) {
 		if p == nil || !slices.Contains(s.WaitingOn(), playerID) {
 			return nil, ErrNotYourTurn
 		}
-		// Any order is fine: every racer races once. Keep it unpredictable.
+		// Later races pay more, but always saving the best would give it away.
 		return s.SecretPick(playerID, s.randomOf(p.unused()))
 
 	case PhaseRacing:
@@ -106,7 +106,7 @@ func (s *State) botAnswer(d *Decision) (use bool, target string) {
 		return true, s.furthest(d.Targets)
 	case DecideSwap:
 		return true, d.Targets[0]
-	case DecideDice, DecideDawn:
+	case DecideDice, DecideDawn, DecideThrow:
 		return true, ""
 	}
 	return false, ""
