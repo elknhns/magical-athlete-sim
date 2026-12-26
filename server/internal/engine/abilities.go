@@ -149,12 +149,15 @@ func (s *State) replaceRoll(a *Runner) bool {
 			a.UsedOnce = true
 			s.emit(ability(a, nil, 0))
 			s.swap(a, moves)
+			var blown []*Runner
 			for _, r := range append([]*Runner{a}, s.others(a)...) {
 				i := slices.IndexFunc(moves, func(m Move) bool { return m.RacerID == r.RacerID })
-				// If an earlier tile's move got it moved again, that set off its own tile.
-				if i >= 0 && r.Pos == moves[i].To {
-					s.tile(r, moves[i].From)
+				if i >= 0 && s.tile(r, moves[i].From) {
+					blown = append(blown, r)
 				}
+			}
+			for _, r := range blown {
+				s.land(r)
 			}
 			return true
 		}
@@ -190,26 +193,23 @@ func (s *State) replaceRoll(a *Runner) bool {
 
 // ---- When someone else rolls ----
 
-// othersReact: a rolled v for its move, and Echo hears one die of it.
-func (s *State) othersReact(a *Runner, v, die int) {
-	if v == 6 {
-		s.hut(a)
-	}
+// earshot is how far away Echo hears another racer.
+const earshot = 3
+
+// repeat: a has rolled this die and made its move. If that ended close enough
+// for Echo to hear, she may move as far, instead of rolling on her own turn.
+func (s *State) repeat(a *Runner, die int) {
 	e := s.owner("echo", a)
-	if e == nil || e.Echoed || e.Tripped {
+	if e == nil || e.Echoed || e.Tripped || s.raceOver() || a.Pos < e.Pos-earshot || a.Pos > e.Pos+earshot {
 		return
 	}
-	steps := faded(die)
-	to, _ := s.reach(e, steps)
-	if s.ask(prompt(e, DecideEcho, Decision{Roll: steps, Targets: []string{a.RacerID}, To: to})).Use {
-		e.Echoed, s.Race.Repeated = true, true
-		s.emit(ability(e, a, steps))
-		s.walk(e, steps)
+	to, _ := s.reach(e, die)
+	if s.ask(prompt(e, DecideEcho, Decision{Roll: die, Targets: []string{a.RacerID}, To: to})).Use {
+		e.Echoed = true
+		s.emit(ability(e, a, die))
+		s.walk(e, die)
 	}
 }
-
-// faded is how far Echo gets on a die that she repeats.
-func faded(die int) int { return max(1, die-1) }
 
 // hut: Baba Yaga moves 2 when another racer rolls a 6, unless she is tripped.
 func (s *State) hut(roller *Runner) {
@@ -221,14 +221,17 @@ func (s *State) hut(roller *Runner) {
 
 // ---- When someone passes ----
 
-// pass: x's own move took it past these racers.
+// pass: x's own move took it past these racers, wherever a tile then put it.
 func (s *State) pass(x *Runner, passed []*Runner) {
+	if s.raceOver() {
+		return
+	}
 	for _, r := range passed {
 		switch {
 		case s.has(r, "kabayan"):
 			r.Tokens++
 			s.emit(ability(r, x, r.Tokens))
-		case s.has(r, "kuntilanak") && x.Pos-r.Pos <= 2:
+		case s.has(r, "kuntilanak") && x.Pos > r.Pos && x.Pos <= r.Pos+2:
 			s.spring(x, r)
 		}
 	}
@@ -237,7 +240,7 @@ func (s *State) pass(x *Runner, passed []*Runner) {
 		rich := s.leader(x)
 		s.emit(ability(x, rich, 0))
 		s.shift(rich, -1, x)
-		s.place(x, x.Pos+1, how{by: x})
+		s.push(x, 1, x)
 	case s.has(x, "charon") && len(passed) == 1:
 		if r := passed[0]; s.canStop(x, r) {
 			s.emit(ability(x, r, 0))
@@ -254,10 +257,11 @@ func (s *State) pass(x *Runner, passed []*Runner) {
 
 // ---- When someone lands ----
 
-// land sets off the landing abilities for x, which just ended a move. They
-// don't work on the start space, where everyone stands together.
+// land sets off the landing abilities for x, which just ended a move and has
+// had the tile there. They don't work on the start space, where everyone
+// stands together. One that moves x sets off the tile x comes to.
 func (s *State) land(x *Runner) {
-	dragged := false
+	dragged, woke := false, false
 	for again := true; again; {
 		again = false
 		for _, o := range s.others(x) {
@@ -274,9 +278,16 @@ func (s *State) land(x *Runner) {
 				dragged = true
 				if s.canPushBack(o, x) {
 					s.emit(ability(o, x, 0))
-					s.place(x, o.Pos, how{by: o})
+					s.push(x, o.Pos-x.Pos, o)
 					again = true
 				}
+			case s.has(o, "kumbakarna") && same && !woke && !s.sheltered(x):
+				woke = true
+				s.emit(ability(o, x, 0))
+				s.place(x, x.Pos+1, how{by: o})
+				s.trip(x, o)
+				s.tile(x, o.Pos)
+				again = true
 			}
 			if again {
 				break
@@ -294,7 +305,7 @@ func (s *State) land(x *Runner) {
 }
 
 // flop: Kumbakarna lies down on an occupied space. Whoever was there ends
-// up just ahead of him and trips, as when they land on him (see place).
+// up just ahead of him and trips, as when they land on him (see land).
 func (s *State) flop(k *Runner) {
 	under := s.touchable(k, s.within(k, 0, 0))
 	if len(under) == 0 {
@@ -330,12 +341,13 @@ func (s *State) afterMove(x *Runner) {
 			return !s.has(r, "hermes") && !s.has(r, "gatotkaca") // it would move them back
 		})
 		if t := s.choose(x, DecideSwap, targets); t != nil {
-			from := t.Pos
+			mine, theirs := x.Pos, t.Pos
 			s.emit(ability(x, t, 0))
-			s.swap(x, []Move{{RacerID: x.RacerID, From: x.Pos, To: t.Pos}, {RacerID: t.RacerID, From: t.Pos, To: x.Pos}})
+			s.swap(x, []Move{{RacerID: x.RacerID, From: mine, To: theirs}, {RacerID: t.RacerID, From: theirs, To: mine}})
+			s.tile(x, mine)
+			s.tile(t, theirs)
 			s.land(x)
 			s.land(t)
-			s.tile(t, from)
 		}
 	}
 }

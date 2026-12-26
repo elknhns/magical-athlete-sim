@@ -21,7 +21,7 @@ var botRank = map[string]int{
 	"wukong":     15,
 	"atalanta":   15,
 	"pandora":    14,
-	"echo":       14,
+	"echo":       18,
 	"horseman":   14,
 	"sphinx":     14,
 	"piper":      13,
@@ -90,7 +90,7 @@ func (s *State) botAnswer(d *Decision) (use bool, target string) {
 		return gain > d.Roll, ""
 	case DecideEcho:
 		// Moving now costs Echo her own turn, so wait for a decent roll.
-		return d.Roll >= 3 || d.To == s.Board().Length, ""
+		return d.Roll >= 4 || d.To == s.Board().Length, ""
 	case DecideLeap:
 		// Once per race: save it until it beats two average rolls.
 		return gain >= 7, ""

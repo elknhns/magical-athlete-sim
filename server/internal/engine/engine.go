@@ -136,7 +136,6 @@ type Race struct {
 	Active   int       `json:"active"`  // index into Runners
 	Finished int       `json:"finished"`
 	LastRoll int       `json:"lastRoll,omitempty"` // the last die thrown for a move; of two at once, the higher
-	Repeated bool      `json:"repeated,omitempty"` // Echo has already moved that number
 	Bonus    int       `json:"bonus,omitempty"`    // extra spaces the active racer earned at the start of its turn
 	Double   bool      `json:"double,omitempty"`   // Garuda had clear sky at the start of its turn
 	Decision *Decision `json:"decision,omitempty"` // open ability prompt; the game waits for it

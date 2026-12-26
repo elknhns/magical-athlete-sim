@@ -42,7 +42,8 @@ Rules for every board:
 How tiles resolve:
 
 - A tile fires when a racer **ends any move** on it, its own move or one caused by an ability. Being knocked onto a pitfall is part of the fun, and so is pulling a rival onto a laurel by mistake.
-- The tile resolves **last**: first the racers' landing abilities, then the tile on the space where the racer finally rests.
+- The tile resolves **first**, then the racers' abilities (passing, landing, "after I move"), counted from the space where the tile leaves the racer. If an ability then moves a racer onto another tile, that tile goes off before the next ability.
+- What a tile gives is kept: a racer that lands on a laurel and is then dragged off it still has the point.
 - Movement caused by a tile **never triggers another tile**, and it doesn't trigger passing abilities. That stops chains like a tailwind onto a tailwind.
 - Tiles belong to the board, not to a racer, so immunity (Hermes, Gatotkaca, Barong's aura) **doesn't** protect against them.
 - Laurel points count toward the match total, on top of 1st and 2nd place.
@@ -107,7 +108,7 @@ The board for the next race is shown before the secret pick, so players can choo
 |---|---|
 | Board files | `boards/*.json` in a shared folder, plus a build script that checks the grid path and marks the corners. |
 | Web | `board.ts` and `scripts/board-art.ts` read the board file instead of hard-coded segments. Tiles and corner colouring get designs that stay readable on a phone. |
-| Server | Race state holds the board id. Tile resolution joins the turn flow after landing abilities. |
+| Server | Race state holds the board id. Tile resolution joins the turn flow before the racers' abilities. |
 | Scoring | Laurel points are added to the match total and shown on the scoreboard. Tie-break rules in PLAN.md stay as they are. |
 | Protocol | The projected view carries the board id. Tiles never change, so there is no tile state to send. |
 | Tests | Every board file is checked: one continuous path, at least 2 corners, within 12 by 12 cells, every space has a zone, tiles only on multiples of 5, no tile on the start or the finish. Plus golden replays on each board. |
@@ -119,7 +120,7 @@ The digital game comes first, but nothing in it should stop a printed version. R
 1. **Everything the server tracks must be visible on the table.** Each piece of state needs a physical form: a token, a flipped card, a die left showing. If a rule can only work because a computer remembers something, it gets redesigned.
 2. **Boards are fixed prints.** Zones and tiles are printed, which is why tiles are permanent.
 3. **Only six-sided dice.** At most two at once (Icarus).
-4. **Resolution order must be learnable without a screen.** The order "active racer first, then turn order; landing abilities, then the tile" goes on a player aid card.
+4. **Resolution order must be learnable without a screen.** The order "active racer first, then turn order; the tile, then the racers' abilities" goes on a player aid card.
 5. **Keep the component list short.** Shared tokens are preferred over racer-specific ones. [roster-v2.md](roster-v2.md#physical-components) lists what each racer needs.
 
 ## 8. Effect on the roster

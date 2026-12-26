@@ -98,13 +98,13 @@ func TestBotAnswers(t *testing.T) {
 	botAct(t, s)
 	wantTripped(t, s, true, plain2)
 	// Echo answers out of turn, and only takes a decent roll.
-	s = race(t, []int{5}, at{plain, 0}, at{"echo", 0})
+	s = race(t, []int{5}, at{plain, 0}, at{"echo", 3})
 	botAct(t, s)
 	if _, err := s.BotAct("A"); err != ErrNotYourTurn {
 		t.Fatalf("the active player isn't being asked: %v", err)
 	}
 	botAct(t, s)
-	wantPos(t, s, map[string]int{"echo": 4})
+	wantPos(t, s, map[string]int{"echo": 8})
 }
 
 // How well each racer does when bots draft at random. Run it after changing

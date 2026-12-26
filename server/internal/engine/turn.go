@@ -14,15 +14,16 @@ import (
 //     the roll. A racer that trips here loses this turn's roll instead of
 //     its next turn.
 //  2. Roll (rollAndMove): the racer rolls and may change the roll. The
-//     others react to the final number. Then it moves.
-//  3. Move (finishMove): pass abilities, landing abilities, "after I move"
-//     abilities, and last the tile on the space where the racer rests.
+//     others react to the final number. Then it moves, and Echo may follow.
+//  3. Move (finishMove): first the tile on the space where the racer ends
+//     up, then the racers' abilities: passing, landing, "after I move".
 //
 // Only a racer's own move counts as passing. A move caused by an ability or
-// a tile sets off landing abilities, and an ability's move sets off a tile,
-// but a tile's move never sets off another tile, and each landing ability
-// works once per move, so a chain always ends. When several abilities
-// apply, their owners go in turn order from the active racer.
+// a tile sets off landing abilities, and an ability's move sets off the tile
+// it ends on before any other ability. But a tile's move never sets off
+// another tile, and each landing ability works once per move, so a chain
+// always ends. When several abilities apply, their owners go in turn order
+// from the active racer.
 
 // Roll takes the active player's turn, once no prompt is open. throw is how
 // they threw the die (see stir), or 0.
@@ -147,21 +148,6 @@ func (s *State) rollAndMove(dice int) {
 		s.walk(a, steps)
 		return
 	}
-	if s.has(a, "echo") {
-		// With no new roll to repeat she has to roll after all, or she
-		// could be stuck in front of a pitfall for good. Nobody reacts.
-		steps := s.Race.LastRoll
-		if steps == 0 || s.Race.Repeated {
-			steps = total(s.rollFor(a, 1))
-		} else {
-			steps = faded(steps)
-			s.emit(ability(a, nil, steps))
-		}
-		s.Race.Repeated = true
-		s.walk(a, steps)
-		return
-	}
-
 	rolled := s.rollFor(a, dice)
 	if s.has(a, "leprechaun") && s.ask(prompt(a, DecideReroll, Decision{Roll: total(rolled)})).Use {
 		s.emit(ability(a, nil, total(rolled)))
@@ -170,8 +156,10 @@ func (s *State) rollAndMove(dice int) {
 	v := total(rolled)
 	first, last := s.remembered(a, rolled)
 	prev := s.Race.LastRoll
-	s.Race.LastRoll, s.Race.Repeated = last, false
-	s.othersReact(a, v, last)
+	s.Race.LastRoll = last
+	if v == 6 {
+		s.hut(a)
+	}
 	if s.raceOver() {
 		return
 	}
@@ -192,6 +180,7 @@ func (s *State) rollAndMove(dice int) {
 	if asleep != nil {
 		s.spring(a, asleep)
 	}
+	s.repeat(a, last)
 }
 
 // total is what the dice add up to.
@@ -309,23 +298,17 @@ func (s *State) walk(x *Runner, steps int) {
 // finishMove makes x's own move to a space and everything that follows.
 func (s *State) finishMove(x *Runner, to int, h how, passes bool) {
 	from := x.Pos
-	ahead := s.others(x)
-	woke, moved := s.place(x, to, h)
-	if !moved {
+	if !s.place(x, to, h) {
 		return
 	}
+	var passed []*Runner
 	if passes {
-		var passed []*Runner
-		for _, r := range ahead {
-			if from < r.Pos && r.Pos < x.Pos && r != woke {
-				passed = append(passed, r)
-			}
-		}
-		s.pass(x, passed)
+		passed = keep(s.others(x), func(r *Runner) bool { return from < r.Pos && r.Pos < x.Pos })
 	}
+	s.tile(x, from)
+	s.pass(x, passed)
 	s.land(x)
 	s.afterMove(x)
-	s.tile(x, from)
 }
 
 // how says what caused a move.
@@ -340,29 +323,30 @@ func (s *State) shift(r *Runner, delta int, by *Runner) {
 	if delta < 0 && r != by && !s.canPushBack(by, r) {
 		return
 	}
-	from := r.Pos
-	if _, moved := s.place(r, r.Pos+delta, how{by: by}); moved {
+	if s.push(r, delta, by) {
 		s.land(r)
-		s.tile(r, from)
 	}
 }
 
+// push moves r because of by's ability and sets off the tile there. Unlike
+// shift it leaves the landing abilities to the caller.
+func (s *State) push(r *Runner, delta int, by *Runner) (moved bool) {
+	from := r.Pos
+	if moved = s.place(r, r.Pos+delta, how{by: by}); moved {
+		s.tile(r, from)
+	}
+	return moved
+}
+
 // place puts r on a space, or just before the finish if Roro Jonggrang
-// stops it there, and records a finish. If Kumbakarna sleeps on the space,
-// he wakes, and then puts r just ahead of him. It reports whether r ended up
-// somewhere else, and whether it woke him.
-func (s *State) place(r *Runner, to int, h how) (woke *Runner, moved bool) {
+// stops it there, and records a finish. It reports whether r ended up
+// somewhere else.
+func (s *State) place(r *Runner, to int, h how) (moved bool) {
 	if !r.racing() || s.raceOver() {
-		return nil, false
+		return false
 	}
 	from, finish := r.Pos, s.Board().Length
 	to = max(0, min(to, finish))
-	if k := s.owner("kumbakarna", r); k != nil && to > 0 && k.Pos == to && to != r.Pos && !s.shelteredAt(to, r) {
-		woke = k
-		s.put(r, to, h)
-		s.emit(ability(k, r, 0))
-		to, h = to+1, how{by: k}
-	}
 	if to == finish && s.falseDawn(r) {
 		to = finish - 1
 	}
@@ -376,10 +360,8 @@ func (s *State) place(r *Runner, to int, h how) (woke *Runner, moved bool) {
 		if r.RacerID == "cassandra" {
 			s.liftCurse()
 		}
-	} else if woke != nil {
-		s.trip(r, woke)
 	}
-	return woke, r.Pos != from
+	return r.Pos != from
 }
 
 // put moves r's figure, if it isn't there already.
@@ -416,18 +398,19 @@ func (s *State) turnSun(r *Runner) {
 	s.emit(e)
 }
 
-// tile sets off the tile r rests on after a move that began on from.
-func (s *State) tile(r *Runner, from int) {
+// tile sets off the tile r stands on after a move that began on from. It
+// reports whether that moved r; the landing abilities are up to the caller.
+func (s *State) tile(r *Runner, from int) (moved bool) {
 	if !r.racing() || s.raceOver() {
-		return
+		return false
 	}
 	space := s.Board().At(r.Pos)
 	if space == nil || space.Tile == nil {
-		return
+		return false
 	}
 	t := *space.Tile
 	if t.Kind == content.TileLaurel && r.Pos == from {
-		return // it never left
+		return false // it never left
 	}
 	e := event(EvTile, r)
 	e.Tile = t.Kind
@@ -450,10 +433,9 @@ func (s *State) tile(r *Runner, from int) {
 			e.Value = -t.N
 		}
 		s.emit(e)
-		if _, moved := s.place(r, r.Pos+e.Value, how{tile: t.Kind}); moved {
-			s.land(r)
-		}
+		return s.place(r, r.Pos+e.Value, how{tile: t.Kind})
 	}
+	return false
 }
 
 func (r *Runner) racing() bool { return r.Place == 0 && !r.Out }
@@ -534,23 +516,21 @@ func (s *State) nearestAhead(x *Runner) (best *Runner) {
 	return best
 }
 
-// soleFirst: strictly ahead of every other racer, finished ones included.
+// soleFirst: strictly ahead of every other racer still in the race. Finished
+// ones don't count, and a racer with nobody left to beat isn't in the lead.
 func (s *State) soleFirst(x *Runner) bool {
-	return s.alone(x, func(r Runner) bool { return r.Pos < x.Pos })
+	l := s.leader(x)
+	return l != nil && l.Pos < x.Pos
 }
 
 // soleLast: strictly behind every other racer, finished ones included.
 func (s *State) soleLast(x *Runner) bool {
-	return s.alone(x, func(r Runner) bool { return r.Pos > x.Pos })
-}
-
-func (s *State) alone(x *Runner, than func(Runner) bool) bool {
 	n := 0
 	for _, r := range s.Race.Runners {
 		if r.RacerID == x.RacerID || r.Out {
 			continue
 		}
-		if !than(r) {
+		if r.Pos <= x.Pos {
 			return false
 		}
 		n++

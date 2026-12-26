@@ -54,7 +54,7 @@ From roster-v2.md and boards.md, grouped by the mechanism they need rather than 
 | **Group move** | Eris | One ability move that places several racers in a single step and one event. |
 | **Elimination** | Charon | An `Eliminated` racer status and the new end-of-race rule. |
 | **Path tracing** | Phaethon, tiles | The resolver records every space a move goes through, so "entered a corner" and passing are computed from the same path. Tokens already animate space by space, so this data is useful to the client too. |
-| **Tiles** | Boards | After landing abilities resolve, the tile on the racer's final space fires. Tile movement triggers no other tile and no passing abilities. |
+| **Tiles** | Boards | The tile on the space where a racer ends its move fires before any passing or landing ability. Tile movement triggers no other tile and no passing abilities. |
 | **Laurel scoring** | Boards | Laurel points are added to the match total alongside place points. |
 
 All of these keep the engine pure and deterministic: `Apply(state, action) → (state', events[])` with the seeded RNG in the state. Golden replays from fixed seeds remain the main safety net. Changing Pied Piper, Medusa, Dracula and Sun Wukong will change existing goldens, which is expected and should be reviewed as such.

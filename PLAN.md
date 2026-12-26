@@ -27,7 +27,7 @@ All numbers live in one rules config so they are easy to tune.
 3. **Each race**
    1. **Secret pick.** Every player chooses one racer they haven't used yet. All picks are revealed at once.
    2. **Setup.** Racers start on space 0; how many spaces there are to the finish depends on the board (30 on Meadow Run). Everyone rolls a die: the highest goes first (ties roll again), and the others follow in seat order.
-   3. **Turn.** The active racer rolls 1d6, then: ability hooks → movement → pass/land triggers → the tile it stands on → next racer. Any number of racers can share a space.
+   3. **Turn.** The active racer rolls 1d6, then: ability hooks → movement → the tile it lands on → pass/land triggers → next racer. Any number of racers can share a space.
    4. **Finish.** The race ends as soon as **two racers** reach or cross the finish line.
    5. **Score.** 1st place gets **3 points**, 2nd place gets **1 point**. Every laurel tile a racer moves onto is **1 more point**.
 4. **Winner.** After the last race, the highest total wins. Ties are broken by most 1st places; if still tied, the players share the win.
@@ -163,4 +163,4 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 
 - Game name: keep "Myth Marathon"?
 - Fly region (`primary_region` in `fly.toml`, currently `sin`), and a custom domain later?
-- Points (3/1), the boards' tiles and the racers' strength are first guesses; they will be tuned through playtesting. In bot matches Echo is clearly the strongest racer (about 2.7 points a race; the next one gets 2.0).
+- Points (3/1), the boards' tiles and the racers' strength are first guesses; they will be tuned through playtesting. In bot matches Icarus is the strongest racer (about 2.6 points a race), with Echo, Baba Yaga and the Hare next (2.3 to 2.4).

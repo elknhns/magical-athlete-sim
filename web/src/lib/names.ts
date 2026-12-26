@@ -142,7 +142,7 @@ function describeAbility(e: GameEvent, l: Lookup): string {
     case "loki":
       return `Loki swaps places with ${target}`;
     case "echo":
-      return target ? `Echo repeats ${target}, fainter: she moves ${v}` : `Echo repeats the last roll, fainter: she moves ${v}`;
+      return `Echo repeats ${target} and moves ${v}`;
     case "icarus":
       return `Icarus flew too high with ${v} and falls back 4`;
     case "cassandra":

@@ -115,7 +115,7 @@ const (
 	DecideBat     DecisionKind = "bat"     // Dracula: fly to To instead of moving Roll
 	DecideReroll  DecisionKind = "reroll"  // Leprechaun: reroll Roll
 	DecideSwap    DecisionKind = "swap"    // Loki: swap places with one of Targets
-	DecideEcho    DecisionKind = "echo"    // Echo: move Roll, one less than Targets[0] just rolled
+	DecideEcho    DecisionKind = "echo"    // Echo: move Roll, as Targets[0] just did
 	DecideDice    DecisionKind = "dice"    // Icarus: roll 2 dice; declining rolls 1
 	DecideCurse   DecisionKind = "curse"   // Cassandra: switch off one of Targets
 	DecideBox     DecisionKind = "box"     // Pandora: make one of Targets roll

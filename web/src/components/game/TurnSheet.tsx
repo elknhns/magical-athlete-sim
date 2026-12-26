@@ -43,7 +43,7 @@ function question(d: Decision, l: Lookup): Question {
     case "reroll":
       return { text: `You rolled ${d.roll}. Reroll? You must keep the second roll.`, yes: "Reroll", no: `Keep the ${d.roll}`, rolls: "yes" };
     case "echo":
-      return { text: `Echo ${target}'s roll now, one fainter? You can only do this once a round.`, yes: `Move ${d.roll}`, no: "Wait" };
+      return { text: `Repeat ${target}'s ${d.roll} now? Then you won't roll on your turn.`, yes: `Move ${d.roll}`, no: "Wait" };
     case "dice":
       return { text: "Roll 2 dice? If they add up to 10 or more, you fall back 4.", yes: "Roll 2 dice", no: "Roll 1", rolls: "both" };
     case "discord":
@@ -102,7 +102,7 @@ export function TurnSheet({
   const yours = !moving && actor.playerId === room.youId;
   const racer = l.racer(actor.racerId);
   const roll = lastRoll?.event.dice ?? (match.lastRoll ? [match.lastRoll] : []);
-  // The die that stays on the table for Echo and the Sphinx (see remembered in turn.go).
+  // The die that stays on the table for the Sphinx (see remembered in turn.go).
   const kept = lastRoll?.event.racerId === "wukong" ? roll.length - 1 : roll.indexOf(Math.max(...roll));
 
   const toss = (m: ClientMessage) => (t: Throw) => {
@@ -155,14 +155,14 @@ export function TurnSheet({
     title = `Your turn, ${racer.name}!`;
     text = stateNote(match.runners.find((r) => r.racerId === racer.id)) ?? racer.text;
     const big = "min-h-15 flex-1 rounded-[18px] font-title text-[22px] font-normal";
-    const rolls = !["tortoise", "echo"].includes(racer.id) || match.runners.find((r) => r.racerId === racer.id)?.cursed;
+    const rolls = racer.id !== "tortoise" || match.runners.find((r) => r.racerId === racer.id)?.cursed;
     actions = rolls ? (
       <ThrowButton onThrow={toss({ type: "roll" })} className={big} hint="Hold to shake, let go to throw">
         Roll the die
       </ThrowButton>
     ) : (
       <Button onClick={() => send({ type: "roll" })} className={big}>
-        {racer.id === "tortoise" ? "Plod forward" : "Move"}
+        Plod forward
       </Button>
     );
   } else {

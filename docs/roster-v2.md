@@ -32,7 +32,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 1 | **Medusa** | *Stone Gaze.* At the start of my turn, I may turn one racer within 2 spaces ahead of me to stone: it trips. | decision, turn start | implemented |
 | 2 | **Sun Wukong** | *Cloud Somersault.* Whenever I roll a 6, I roll again and add it to my move, for as long as I keep rolling 6s. | own roll | implemented |
 | 3 | **Count Dracula** | *Bat Form.* When I roll a 1 or 2, I may instead fly straight to the space of the nearest racer ahead of me. | decision, roll | implemented |
-| 4 | **The Hare** | *Overconfident.* I move my roll +2, but I skip my turn if I'm alone in 1st place when it starts. | turn start | implemented |
+| 4 | **The Hare** | *Overconfident.* I move my roll +2, but I skip my turn if I'm alone in the lead when it starts. | turn start | implemented |
 | 5 | **The Tortoise** | *Slow and Steady.* I never roll. I always move exactly 3, or 5 if I'm alone in last place when my turn starts. | roll replacement | implemented |
 | 6 | **Cyclops** | *Stomp.* After I move, every other racer on my space is knocked back 2. | own landing | implemented |
 | 7 | **Robin Hood** | *Rob the Rich.* When I pass anyone, the leader (other than me) moves back 1 and I move forward 1. | own pass | implemented |
@@ -42,7 +42,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 11 | **Leprechaun** | *Luck o' the Irish.* Once per turn, I may reroll, and I must keep the second roll. | decision, roll | implemented |
 | 12 | **Baba Yaga** | *Chicken-Leg Hut.* Whenever another racer rolls a 6, I move 2. | others' roll | implemented |
 | 13 | **Loki** | *Shapeshifter's Trick.* After I move, I may swap places with a racer on the space directly ahead of me. | decision, own landing | implemented |
-| 14 | **Echo** | *Repeat.* I never roll. Once per round, right after another racer rolls, I may move that number −1 (at least 1). If I haven't moved by my turn, I move the last roll −1. | decision, others' roll | implemented |
+| 14 | **Echo** | *Repeat.* Once per round, after another racer rolls and ends its move within 3 spaces of me, I may move the number it rolled instead of rolling on my turn. | decision, others' roll | implemented |
 | 15 | **Icarus** | *Too Close to the Sun.* I may roll 2 dice instead of 1. If they add up to 10 or more, I fall and move back 4 instead. | decision, roll | implemented |
 | 16 | **Cassandra** | *Curse of Disbelief.* At the start of my turn, I name another racer. Its ability does nothing until my next turn starts. | decision, turn start | implemented |
 | 17 | **Hermes** | *Winged Sandals.* Other racers' abilities can't stop me, trip me or move me back. | immunity | implemented |
@@ -117,7 +117,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 | **Curse token** | Cassandra | Put it on the named racer; take it back at the start of her next turn. |
 | **Echo token** | Echo | Flip it to "used" when she moves; flip it back when the turn after hers starts. |
 | **+1 tokens** (shared) | Si Kabayan | Take one each time a racer passes him; spend them all on his next move. |
-| **Last die left showing** | Sphinx, Echo | House rule for everyone: leave your die on the table until the next racer rolls, so the previous roll is always visible. |
+| **Last die left showing** | Sphinx | House rule for everyone: leave your die on the table until the next racer rolls, so the previous roll is always visible. |
 | **Off-board area** | Charon | A ferried racer is taken off the board. |
 | **Score track** | Everyone | Already needed for race points; laurel points go on it too. |
 
@@ -141,37 +141,40 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **What "roll" means.** For Baba Yaga, a roll is the final number a racer rolls for its move: after Leprechaun's reroll, and including Sun Wukong's extra dice, but before modifiers like the Hare's +2. Morpheus looks at every die. Pandora's forced roll counts only for Baba Yaga; the player she picks throws that die.
 - **Echo's round.** It runs from the start of the turn after Echo's to the end of Echo's own turn.
 - **The last roll is one die.** For Echo and the Sphinx only one die counts, the one left on the table. Of Icarus's two dice that is the higher. Sun Wukong throws one at a time: the Sphinx compares his first die with the last roll, and his last die is what stays. When the Sphinx stops him he still throws until he rolls no 6, but doesn't move.
-- **Echo fades.** She moves one less than the die she repeats, but at least 1. Moving the full number made her by far the strongest racer.
-- **Echo and roll effects.** Echo never rolls, so Sphinx, Morpheus and Baba Yaga never react to her.
+- **Echo goes last.** She is asked once the racer that rolled has made its whole move, tile and landing abilities included, and she moves the full number on the die, not what the racer made of it. So it can finish before her, and if that ends the race she doesn't move.
+- **Echo hears 3 spaces, both ways,** counted from where the racer that rolled ends its turn's move. A racer that just finished counts too.
+- **Echo and roll effects.** A repeat isn't a roll, so Sphinx, Morpheus and Baba Yaga don't react to it. When she rolls on her own turn, they do.
 - **Cassandra on passive racers.** Naming Sphinx or Morpheus switches their rule off for everyone until Cassandra's next turn.
 - **Eris and protected racers.** Hermes, Gatotkaca (if the swap would move him back) and racers on Barong's space stay where they are and are left out of the reversal. The reversal triggers no pass or landing abilities, only tiles. Eris always takes part, even from Barong's space.
 - **Roro Jonggrang vs. Hermes.** Hermes can't be stopped, so she can't use her ability on him.
 - **Charon's passenger.** His own move has to pass exactly one racer still in the race, wherever it stands: two or more, even on one space, and he takes nobody. Landing on a racer's space isn't passing it, and leaving a space he shared isn't either.
 - **Race end with Charon.** The race ends when two racers have finished, or when no unfinished racer is left. If only one racer finishes, nobody scores 2nd place.
 - **Barong vs. Nyi Roro Kidul's tide.** The aura wins: racers on Barong's space don't move back.
-- **Landing on Kumbakarna.** The racer first reaches his space, he wakes, and then it is placed just ahead of him and trips. Only the space where it ends up counts for landing abilities and tiles.
+- **Landing on Kumbakarna.** If a tile on his space blows the racer away, he sleeps on. Otherwise he wakes, and the racer is placed just ahead of him, trips, and sets off what it lands on, tile included.
 - **Kumbakarna landing on others.** Any move that ends on an occupied space counts, including moves caused by abilities or tiles. Each racer there moves to the space just ahead of him, trips, and sets off what it lands on, tile included. If that space is the finish, it finishes and doesn't trip. Nothing happens on the start space. Racers on Barong's space stay with him.
 - **Hermes vs. Kumbakarna.** Hermes is still placed ahead of Kumbakarna, because that isn't a stop or a move back, but he doesn't trip.
 - **Loki swapping with Gatotkaca or Hermes.** The swap would move them back, so it can't be chosen.
 - **Dracula flying to Kumbakarna.** He is placed just ahead of Kumbakarna and trips.
 - **What a corner is.** A corner is one space where the track turns, as marked on the board. Naga Basuki's effect covers every corner on the board, wherever he is. A move that goes through two corners still loses only 1. Movement caused by abilities or tiles isn't affected. Check the move at its full length first; if it would go through or onto a corner, it is then 1 shorter, even if the shorter move stops before the corner.
-- **Hanuman's leap.** It's a roll replacement, so it counts as his main move: he passes the racers between his space and the leader's, and landing abilities on that space fire as normal. He can't use it while he is the leader.
+- **Hanuman's leap.** It's a roll replacement, so it counts as his main move: he passes the racers between his space and the leader's, and the tile and landing abilities on that space work as normal. He can't use it while he is the leader.
 - **Phaethon's flip.** His direction follows his space: Rising with an even number of corners reached, Falling with an odd number. A corner counts as reached once he stands on it. It doesn't matter what moved him, so pushes, pulls, swaps and tiles count too, and being moved back off or over a corner flips him back. Cassandra's curse stops his roll bonus, but not the flip.
 - **Arjuna's range.** "Within 5 spaces ahead" means spaces 1 to 5 ahead of him, not his own space. If no racer is in range, he must roll. Range 5 is a starting value to tune in playtests.
 - **Atalanta vs. Morpheus.** When Atalanta rolls a 1, she doesn't move and still trips from Morpheus.
 - **The Horseman's scare.** Any move counts, including moves caused by abilities or tiles. Every other racer on the shared space trips. It doesn't work on the start space or the finish spots. If he lands on Achilles, both rules trip Achilles, once.
+- **Tiles come first.** Whenever a racer ends a move, its tile goes off before any racer's ability. Passing and landing abilities then count from where the tile leaves it: blown out of the Kraken's or Kuntilanak's reach, it is safe. Racers it passed on its way still count as passed.
 - **Tiles and immunity.** Tiles belong to the board, so Hermes, Gatotkaca and Barong's aura don't protect against them.
 - **What a total roll is.** Sun Wukong's extra dice and Icarus's two dice count together as one roll. Baba Yaga reacts only when that total is 6.
+- **The Hare's lead.** Racers that have finished don't count, so he still naps when he is alone in front of those still racing. If everyone else has finished or left the race, he runs on.
 - **Robin Hood robs once per move**, however many racers he passes. The leader is whoever is furthest ahead apart from him, whether or not he passed it. If that racer can't be moved back, he still moves forward 1.
 - **Morpheus.** Any single die showing a 1 counts: one of Icarus's two dice, or an extra die of Sun Wukong's. The racer moves exactly 1, whatever the total, so Dracula can't fly on a 1 while Morpheus is racing.
 - **The start space.** Landing abilities do nothing there, except that the Kraken can still drag a racer back onto it.
-- **The Kraken drags a racer once per move**, so two abilities can't pull the same racer to and fro. A tile that then blows the racer on is a new move, so he may drag it back once more.
-- **Eris's flip** sets off tiles: every racer it moves gets the tile it ends on, Eris first, then in turn order. A racer that keeps its space gets nothing.
+- **The Kraken drags a racer once per move**, so two abilities can't pull the same racer to and fro. If he drags it onto a tile that blows it on, it stays where the tile leaves it.
+- **Eris's flip** sets off tiles: every racer it moves gets the tile it ends on, Eris first, then in turn order; then come the landing abilities on racers that a tile moved. A racer that keeps its space gets nothing.
 - **Hermes** can't be ferried by Charon or stopped by the Sphinx.
 - **Leaps, flights and swaps** aren't the racer walking, so Naga Basuki doesn't slow them.
 - **Tripping before the roll.** A racer that trips during its own turn but before it rolls loses that roll, and the trip is then over. Only Pandora can: her box may move her onto a trip tile, Kumbakarna or the Horseman.
 - **Tripped racers stay down.** A tripped racer misses its next turn, and until then its own ability doesn't move it on others' turns either (Baba Yaga, Echo). Others' abilities and tiles can still move it.
-- **Echo.** Her repeat is a move of her own. If she trips after repeating a roll, her spent turn doesn't count as the missed one: she misses the turn after it. If nobody has rolled since she last moved, she rolls on her own turn, and nobody reacts to it.
+- **Echo.** Her repeat is a move of her own. If she trips after repeating a roll, her spent turn doesn't count as the missed one: she misses the turn after it. If she hasn't repeated a roll by her own turn, she rolls like anyone else.
 - **A ferried racer loses the laurels** it picked up in that race.
 - **Cassandra's curse** also ends when she finishes or leaves the race.
 - **Arjuna** can't shoot two turns in a row. Without that, a race could stand still for ever.
