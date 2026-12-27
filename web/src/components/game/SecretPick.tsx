@@ -82,7 +82,7 @@ export function SecretPick({
 
       <NextBoard board={boardById(match.board)} match={match} />
 
-      {locked ? (
+      {!me ? null : locked ? (
         <Card className="flex flex-col items-center gap-3">
           <h2 className="font-title text-xl">Locked in</h2>
           <div className="w-full max-w-60">
@@ -92,7 +92,7 @@ export function SecretPick({
       ) : (
         <section className="flex flex-col gap-2.5" aria-label="Your racers left">
           <h2 className="sign-text font-title text-xl">Pick in secret</h2>
-          {me?.racers.map((id) => {
+          {me.racers.map((id) => {
             const r = l.racer(id);
             const raced = me.used.includes(id);
             const selected = chosen === id;
@@ -119,7 +119,7 @@ export function SecretPick({
       )}
 
       <Card>
-        <h2 className="mb-2 font-title text-lg">What they have left</h2>
+        <h2 className="mb-2 font-title text-lg">{me ? "What they have left" : "Picking in secret"}</h2>
         <ul className="flex flex-col gap-2">
           {match.players
             .filter((p) => p.id !== room.youId)
@@ -139,7 +139,7 @@ export function SecretPick({
         </ul>
       </Card>
 
-      {!locked && (
+      {me && !locked && (
         <div className="sticky bottom-3 mt-auto">
           <Button onClick={() => chosen && send({ type: "secretPick", racerId: chosen })} disabled={!chosen} className="min-h-14 w-full text-lg">
             {chosen ? `Lock in ${l.racer(chosen).name}` : "Choose a racer"}

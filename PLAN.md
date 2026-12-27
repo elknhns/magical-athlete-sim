@@ -140,7 +140,7 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 
 - **Go:** table tests for each racer, pairwise interaction tests (e.g. Medusa vs. Dracula, Kraken vs. Robin Hood), golden replays from fixed seeds, and a fuzz test that random legal play always finishes a match.
 - **Room layer:** WebSocket integration tests with several simulated clients.
-- **Web:** Vitest + React Testing Library for components, plus one Playwright end-to-end test where a host and 2 guests play a full match on docker-compose.
+- **Web:** Vitest + React Testing Library for components, plus Playwright on the real Go server serving the exported site: two players draft, pick in secret and race a few turns while a spectator watches, with refreshes in between. A whole match isn't played in the browser, because the animations make that take many minutes; the Go tests play those.
 
 ## 11. Milestones
 
@@ -156,11 +156,12 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 10. **Boards and tiles ✅** — Meadow Run, Serpent Path, Crossroads and Temple of Gongs; the host picks how they are used.
 11. **UI redesign ✅** — every screen follows the design canvas.
 12. **Nusantara pack ✅** — 12 more racers, switched on per room.
-13. **Next:** print export for paper playtests.
-14. **Stretch:** spectators.
+13. **Rules, spectators, web tests ✅** — the rules at `/rules` and behind the “?” in a game, with each racer's fine print (`content/notes.json`); anyone with the code can watch without a seat, up to 20 per room; Vitest and Playwright run in CI. The three weakest racers (the Tortoise, Si Kabayan, Arjuna) got stronger.
+14. **Next:** print export for paper playtests.
 
 ## 12. Still open
 
-- Game name: keep "Myth Marathon"?
-- Fly region (`primary_region` in `fly.toml`, currently `sin`), and a custom domain later?
-- Points (3/1), the boards' tiles and the racers' strength are first guesses; they will be tuned through playtesting. In bot matches Icarus is the strongest racer (about 2.6 points a race), with Echo, Baba Yaga and the Hare next (2.3 to 2.4).
+Decided: the game is called Myth Marathon and lives at `myth-marathon.fly.dev`.
+
+- Fly region (`primary_region` in `fly.toml`, currently `sin`).
+- Points (3/1), the boards' tiles and the racers' strength are first guesses; they will be tuned through playtesting. In bot matches Icarus is the strongest racer (about 2.5 points a race), with Echo, Baba Yaga and the Hare next (2.3), and Kancil the weakest (1.3).

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api, friendlyError } from "@/lib/api";
 import type { SeatResponse } from "@/lib/protocol";
-import { forgetSeat, getSavedName, getSeat, normalizeCode, saveName, saveSeat } from "@/lib/session";
+import { forgetSeat, getSavedName, getSeat, normalizeCode, saveName, saveSeat, watchSeat } from "@/lib/session";
 import { useRoom } from "@/lib/useRoom";
 import { Game } from "./game/Game";
 import { Lobby } from "./Lobby";
@@ -17,13 +17,18 @@ const BLOCKED = "This network may be blocking the game. Try turning off your VPN
 
 export function RoomScreen() {
   use(browser("Reads the guest seat token from localStorage."));
-  const code = normalizeCode(useSearchParams().get("code") ?? "");
+  const params = useSearchParams();
+  const code = normalizeCode(params.get("code") ?? "");
   // Keyed by code so following a link to a different room starts fresh.
-  return <RoomForCode key={code} code={code} />;
+  return <RoomForCode key={code} code={code} watch={params.has("watch")} />;
 }
 
-function RoomForCode({ code }: { code: string }) {
-  const [seat, setSeat] = useState<SeatResponse | null>(() => (code ? getSeat(code) : null));
+/** Keeps the address in step, so that a refresh does the same again. */
+const setWatching = (code: string, on: boolean) => window.history.replaceState(null, "", `/room?code=${code}${on ? "&watch=1" : ""}`);
+
+function RoomForCode({ code, watch }: { code: string; watch: boolean }) {
+  // Whoever has a seat plays, even through a link to watch.
+  const [seat, setSeat] = useState<SeatResponse | null>(() => (code ? (getSeat(code) ?? (watch ? watchSeat(code) : null)) : null));
 
   if (code.length !== 4) {
     return (
@@ -40,15 +45,15 @@ function RoomForCode({ code }: { code: string }) {
   if (!seat) {
     return (
       <Shell>
-        <JoinByLink code={code} onSeat={setSeat} />
+        <JoinByLink code={code} onSeat={setSeat} onWatch={() => { setWatching(code, true); setSeat(watchSeat(code)); }} />
       </Shell>
     );
   }
-  return <ConnectedRoom seat={seat} onRejoin={() => { forgetSeat(code); setSeat(null); }} />;
+  return <ConnectedRoom seat={seat} onRejoin={() => { forgetSeat(code); setWatching(code, false); setSeat(null); }} />;
 }
 
 /** Someone opened a shared link without a seat yet: ask for a name. */
-function JoinByLink({ code, onSeat }: { code: string; onSeat: (s: SeatResponse) => void }) {
+function JoinByLink({ code, onSeat, onWatch }: { code: string; onSeat: (s: SeatResponse) => void; onWatch: () => void }) {
   const [name, setName] = useState(getSavedName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +82,9 @@ function JoinByLink({ code, onSeat }: { code: string; onSeat: (s: SeatResponse) 
         <NameField value={name} onChange={setName} autoFocus />
         <Button type="submit" disabled={busy || !name.trim()}>
           {busy ? "Joining…" : "Join race"}
+        </Button>
+        <Button variant="secondary" onClick={onWatch} disabled={busy}>
+          Just watch
         </Button>
         <ErrorText>{error}</ErrorText>
       </form>
@@ -119,7 +127,7 @@ function ConnectedRoom({ seat, onRejoin }: { seat: SeatResponse; onRejoin: () =>
     <>
       {room.phase === "lobby" || !room.match ? (
         <Page>
-          <Lobby room={room} send={send} />
+          <Lobby room={room} send={send} onSit={onRejoin} />
         </Page>
       ) : (
         <Game room={room} log={log} timer={timer} send={send} />

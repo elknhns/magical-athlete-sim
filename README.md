@@ -2,7 +2,7 @@
 
 An online racing board game: draft creatures of myth, roll dice, and let their abilities wreck each other's races. See [PLAN.md](PLAN.md) for the full design.
 
-**Status: milestone 12.** Rooms, joining by code, the lobby, reconnecting, the snake draft, secret racer picks, 26 base racers plus a 12-racer Nusantara pack, four boards with tiles and full multi-race matches work, with step-by-step move animation, timer bars and a phone-friendly layout. The host can fill seats with bots, so you can also play alone. It ships as one Docker image for Fly.io, and games survive server restarts and deploys.
+**Status: milestone 13.** Rooms, joining by code, the lobby, reconnecting, the snake draft, secret racer picks, 26 base racers plus a 12-racer Nusantara pack, four boards with tiles and full multi-race matches work, with step-by-step move animation, timer bars and a phone-friendly layout. The host can fill seats with bots, so you can also play alone, and anyone with the code can watch. The rules are at `/rules` and behind the “?” during a game. It ships as one Docker image for Fly.io, and games survive server restarts and deploys.
 
 ## Run locally
 
@@ -45,7 +45,13 @@ cd content && go test ./...
 ```
 
 ```bash
-cd web && pnpm lint && pnpm typecheck && pnpm build
+cd web && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
+
+In Chrome, two players and a spectator on the real server (it serves the last build, and takes about a minute):
+
+```bash
+cd web && pnpm test:e2e
 ```
 
 After changing a Go type that the website uses, run `cd web && pnpm gen` and commit `web/src/lib/gen`; CI checks that it is up to date.
@@ -54,13 +60,13 @@ After changing a Go type that the website uses, run `cd web && pnpm gen` and com
 
 | Path | What |
 |---|---|
-| `content` | What players read: `racers.json` and `boards/*.json`, with a Go module that checks and embeds them |
+| `content` | What players read: `racers.json`, `notes.json` (each racer's fine print, for the rules page) and `boards/*.json`, with a Go module that checks and embeds them |
 | `server/cmd/server` | Entry point: HTTP + WebSocket on `$PORT` (default 8080) |
 | `server/internal/engine` | Rules engine: racer roster and abilities, draft, dice, turns, scoring, match flow, bot moves. Pure and seeded, no I/O |
 | `server/internal/room` | Rooms, seats, bots, host, kick/leave, reconnect grace, idle cleanup, turn timers, snapshots across restarts |
 | `server/internal/httpapi` | REST endpoints, WebSocket handler, CORS, serving the exported site |
 | `server/internal/protocol` | JSON message types (`web/src/lib/gen` is generated from them) |
-| `web/src/app` | Next.js pages: `/` and `/room?code=ABCD` (static export) |
+| `web/src/app` | Next.js pages: `/`, `/rules` and `/room?code=ABCD`, with `&watch=1` to watch (static export) |
 | `web/src/lib` | API client, WebSocket hook with auto-reconnect, event playback for animation, board layout, guest seat storage |
 | `web/src/lib/audio` | All sound, made in the browser with Web Audio (no audio files): `steps.ts` has a footstep for every racer, `sfx.ts` a sound for every game event, `music.ts` the songs |
 | `web/scripts/gen-types.ts` | Generates `web/src/lib/gen` from the Go types with tygo (`pnpm gen`) |
@@ -104,6 +110,7 @@ Keep it to **one machine**: rooms live in that machine's memory. `fly.toml` turn
 ## How rooms behave
 
 - Rooms hold 2–5 players. Codes are 4 letters and case-insensitive, and skip I and O.
+- Up to 20 people can watch a room without a seat, at any point in the game. They see what every player sees, never secret picks, and can't do anything. They don't keep a room open.
 - In the lobby the host can add bots to open seats (and remove them like any player), so one person plus a bot is enough to start. Bots draft strong racers first, pick racers at random and use simple rules for each ability. They move about a second after the last move has been shown. A room closes when no people are left in it, bots or not; bots never become host.
 - The host sets the boards (one, a rotation, or random) and whether the Nusantara pack joins the draft. Everyone in the lobby sees the settings.
 - A match is 4 races. Each ends when two racers finish; later races pay more: 1st and 2nd get 3 and 1 points in race 1, 4 and 2 in races 2 and 3, and 5 and 3 in race 4. Every laurel tile a racer moves onto gives 1 more. The most points win, and a tie is shared.

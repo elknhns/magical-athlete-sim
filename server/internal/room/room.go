@@ -20,11 +20,13 @@ const (
 	MinPlayers  = engine.MinPlayers
 	MaxPlayers  = engine.MaxPlayers
 	MaxNameRune = 16
+	MaxWatchers = 20
 )
 
 var (
 	ErrRoomNotFound = errors.New("room not found")
 	ErrRoomFull     = errors.New("room is full")
+	ErrTooMany      = errors.New("too many people are watching this room")
 	ErrStarted      = errors.New("game already started")
 	ErrBadName      = errors.New("name must be 1-16 characters")
 	ErrBadToken     = errors.New("invalid seat token")
@@ -64,6 +66,7 @@ type Room struct {
 	mu       sync.Mutex
 	hostID   string
 	players  []*player       // seat order
+	watchers map[uint64]Conn // spectators, by connection id: no seat, no secrets
 	settings engine.Settings // for the next match
 	match    *engine.State
 	closed   bool
@@ -90,7 +93,7 @@ type Room struct {
 }
 
 func newRoom(code string, cfg Config, onEmpty func(string)) *Room {
-	return &Room{code: code, cfg: cfg, onEmpty: onEmpty, settings: engine.DefaultSettings(), lastSeen: time.Now()}
+	return &Room{code: code, cfg: cfg, onEmpty: onEmpty, watchers: map[uint64]Conn{}, settings: engine.DefaultSettings(), lastSeen: time.Now()}
 }
 
 func (r *Room) Code() string { return r.code }
@@ -218,6 +221,32 @@ func (r *Room) Attach(token string, c Conn) (string, func(), error) {
 	r.broadcastLocked(nil)
 	playerID := p.id
 	return playerID, func() { r.detach(playerID, id) }, nil
+}
+
+// Watch lets a connection follow the room without a seat. Spectators see
+// what every player sees and can't act; they don't keep a room open. It
+// returns a func to call when the conn ends.
+func (r *Room) Watch(c Conn) (func(), error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return nil, ErrRoomClosed
+	}
+	if len(r.watchers) >= MaxWatchers {
+		return nil, ErrTooMany
+	}
+	r.nextConn++
+	id := r.nextConn
+	r.watchers[id] = c
+	r.broadcastLocked(nil)
+	return func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		delete(r.watchers, id)
+		if !r.closed {
+			r.broadcastLocked(nil)
+		}
+	}, nil
 }
 
 func (r *Room) detach(playerID string, connID uint64) {
@@ -574,6 +603,7 @@ func (r *Room) seed() uint64 {
 	return randomSeed()
 }
 
+// viewLocked is the room as youID may see it; "" is a spectator.
 func (r *Room) viewLocked(youID string) *protocol.RoomView {
 	v := &protocol.RoomView{
 		Code:       r.code,
@@ -583,6 +613,7 @@ func (r *Room) viewLocked(youID string) *protocol.RoomView {
 		Players:    make([]protocol.PlayerView, 0, len(r.players)),
 		MinPlayers: MinPlayers,
 		MaxPlayers: MaxPlayers,
+		Watchers:   len(r.watchers),
 		Settings:   r.settings,
 		Match:      r.matchViewLocked(youID),
 	}
@@ -643,6 +674,13 @@ func (r *Room) broadcastLocked(events []engine.Event) {
 			p.conn.Send(protocol.ServerMessage{Type: protocol.MsgState, Room: r.viewLocked(p.id), Events: events})
 		}
 	}
+	if len(r.watchers) == 0 {
+		return
+	}
+	msg := protocol.ServerMessage{Type: protocol.MsgState, Room: r.viewLocked(""), Events: events}
+	for _, c := range r.watchers {
+		c.Send(msg)
+	}
 }
 
 // Summary is the public, pre-join information about a room.
@@ -680,6 +718,10 @@ func (r *Room) closeLocked() {
 			p.conn.Send(protocol.ServerMessage{Type: protocol.MsgClosed, Message: "The room has closed."})
 			p.conn.Close("room closed")
 		}
+	}
+	for _, c := range r.watchers {
+		c.Send(protocol.ServerMessage{Type: protocol.MsgClosed, Message: "The room has closed."})
+		c.Close("room closed")
 	}
 }
 

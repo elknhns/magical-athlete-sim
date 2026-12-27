@@ -1,0 +1,31 @@
+import { expect, test } from "vitest";
+import { logged } from "@/testing";
+import { stepCount } from "./stepCount";
+
+const none = new Set<string>();
+
+test("an ability that changes the roll shows both numbers", () => {
+  const log = logged({ type: "rolled", racerId: "hare", value: 3 }, { type: "ability", racerId: "hare", value: 5 });
+  expect(stepCount(log, log[1], new Map(), none, true)).toEqual({ racerId: "hare", was: 3, value: 5 });
+});
+
+test("the Tortoise goes from its usual 3 to 5", () => {
+  const log = logged({ type: "ability", racerId: "tortoise", value: 5 });
+  expect(stepCount(log, log[0], new Map(), none, true)).toEqual({ racerId: "tortoise", was: 3, value: 5 });
+});
+
+test("Naga Basuki takes 1 off", () => {
+  const log = logged({ type: "rolled", racerId: "hare", value: 4 }, { type: "ability", racerId: "naga", target: "hare" });
+  expect(stepCount(log, log[1], new Map(), none, true)).toEqual({ racerId: "hare", was: 4, value: 3 });
+});
+
+test("a walk counts down to 0", () => {
+  const log = logged({ type: "moved", racerId: "hare", from: 2, to: 5 });
+  const at = (pos: number, landed: boolean) => stepCount(log, log[0], new Map([["hare", pos]]), none, landed)?.value;
+  expect([at(3, false), at(4, false), at(5, false), at(5, true)]).toEqual([3, 2, 1, 0]);
+});
+
+test("a racer that is blown away has no count", () => {
+  const log = logged({ type: "moved", racerId: "hare", from: 5, to: 3, tile: "pitfall" });
+  expect(stepCount(log, log[0], new Map([["hare", 4]]), new Set(["hare"]), false)).toBeUndefined();
+});

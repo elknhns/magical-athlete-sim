@@ -9,6 +9,7 @@ import type { Playback } from "@/lib/usePlayback";
 import type { Timer } from "@/lib/useRoom";
 import { useScrollToTop } from "@/lib/useScrollToTop";
 import { Button, TimerBar } from "../ui";
+import { RulesButton } from "../Rules";
 import { SoundButton } from "../Sound";
 import { Portrait } from "./Portrait";
 import { RacerCard } from "./RacerCard";
@@ -88,12 +89,13 @@ export function DraftBoard({
       <header className="sticky top-0 z-20 border-b-[3px] border-ink bg-white">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="font-title text-2xl whitespace-nowrap">Snake draft</h1>
+            <h1 className="font-title text-xl whitespace-nowrap sm:text-2xl">Snake draft</h1>
             <span className="ml-auto text-right text-[13px] leading-tight font-extrabold">
               <span className="max-sm:block">Deal {deal} of {perPlayer / 2}</span>
               <span className="max-sm:hidden"> · </span>
               <span className="max-sm:block">pick {Math.min(pickNo + 1, draft.order.length)} of {draft.order.length}</span>
             </span>
+            <RulesButton />
             <SoundButton />
           </div>
           <ul className="grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-2.5" aria-label="Who has which racers">
@@ -140,7 +142,7 @@ export function DraftBoard({
                 racer={l.racer(id)}
                 selected={id === pick?.id}
                 disabled={!!by}
-                onClick={() => { if (by) return onCard(id); setChosen(id); greet(id); }}
+                onClick={() => { if (by || !room.youId) return onCard(id); setChosen(id); greet(id); }}
                 note={
                   by && (
                     <span className="chip" style={{ background: seatColor(match, by).color, color: seatColor(match, by).ink }}>
@@ -154,7 +156,7 @@ export function DraftBoard({
         })}
       </div>
 
-      <footer className="sticky bottom-0 z-20 border-t-[3px] border-ink bg-white">
+      {room.youId && <footer className="sticky bottom-0 z-20 border-t-[3px] border-ink bg-white">
         <div className="mx-auto flex max-w-5xl gap-2 px-4 pt-2.5 pb-4">
           {pick && (
             <Button variant="secondary" onClick={() => onCard(pick.id)}>
@@ -165,7 +167,7 @@ export function DraftBoard({
             {yourTurn ? (pick ? `Draft ${pick.name}` : "Choose a racer") : pick ? `${pick.name}: wait for your pick` : "Wait for your pick"}
           </Button>
         </div>
-      </footer>
+      </footer>}
 
       {/* The card on its way to a player: only seen while it flies. */}
       <div ref={flyer} aria-hidden inert className="pointer-events-none fixed top-0 left-0 z-50 origin-top-left opacity-0">

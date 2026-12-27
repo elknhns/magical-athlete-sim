@@ -111,16 +111,17 @@ export interface PlayerView {
   bot?: boolean; // a computer player
 }
 /**
- * RoomView is what one player is allowed to see of a room.
+ * RoomView is what one player, or a spectator, is allowed to see of a room.
  */
 export interface RoomView {
   code: string;
   phase: Phase;
   hostId: string;
-  youId: string;
+  youId: string; // empty for a spectator
   players: PlayerView[];
   minPlayers: number /* int */;
   maxPlayers: number /* int */;
+  watchers?: number /* int */; // spectators here now
   settings: engine.Settings; // for the next match, or the one being played
   match?: MatchView; // nil in the lobby
 }

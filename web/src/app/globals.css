@@ -1153,3 +1153,17 @@ body:has(.race[data-art="temple"]) {
 .avatar:focus-visible {
   outline: 4px solid #fff;
 }
+
+/* The rules: each racer opens with its own arrow. */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+.rules-arrow {
+  transition: transform 0.15s;
+}
+details[open] .rules-arrow {
+  transform: rotate(180deg);
+}

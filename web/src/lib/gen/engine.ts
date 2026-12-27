@@ -158,7 +158,7 @@ export const DecideDiscord = "discord"; // Eris: flip the order of Targets and h
 export const DecideLeap = "leap"; // Hanuman: leap to To; declining rolls
 export const DecideJump = "jump"; // Kancil: jump to one of Targets; declining rolls
 export const DecideDawn = "dawn"; // Roro Jonggrang: stop Targets[0] short of the finish
-export const DecideVolley = "volley"; // Arjuna: trip Targets and stay; declining rolls
+export const DecideVolley = "volley"; // Arjuna: trip Targets and move 2; declining rolls
 /**
  * Decision is an open ability prompt. It can be for a player whose turn it
  * isn't. Declining is always allowed, and is what happens on a timeout,
@@ -189,6 +189,6 @@ export interface Runner {
   falling?: boolean; // Phaethon
   echoed?: boolean; // Echo has moved this round
   resting?: boolean; // Arjuna shot last turn, so he must roll now
-  tokens?: number /* int */; // Si Kabayan's +1s
+  tokens?: number /* int */; // what Si Kabayan adds to his next move
   laurels?: number /* int */; // points picked up on the track
 }

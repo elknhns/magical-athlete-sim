@@ -33,7 +33,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 2 | **Sun Wukong** | *Cloud Somersault.* Whenever I roll a 6, I roll again and add it to my move, for as long as I keep rolling 6s. | own roll | implemented |
 | 3 | **Count Dracula** | *Bat Form.* When I roll a 1 or 2, I may instead fly straight to the space of the nearest racer ahead of me. | decision, roll | implemented |
 | 4 | **The Hare** | *Overconfident.* I move my roll +2, but I skip my turn if I'm alone in the lead when it starts. | turn start | implemented |
-| 5 | **The Tortoise** | *Slow and Steady.* I never roll. I always move exactly 3, or 5 if I'm alone in last place when my turn starts. | roll replacement | implemented |
+| 5 | **The Tortoise** | *Slow and Steady.* I never roll. I always move exactly 3, or 5 if nobody is behind me when my turn starts. | roll replacement | implemented |
 | 6 | **Cyclops** | *Stomp.* After I move, every other racer on my space is knocked back 2. | own landing | implemented |
 | 7 | **Robin Hood** | *Rob the Rich.* When I pass anyone, the leader (other than me) moves back 1 and I move forward 1. | own pass | implemented |
 | 8 | **Pied Piper** | *Parade.* I move my roll +1 for every racer within 3 spaces behind me when my turn starts. | turn start | implemented |
@@ -66,11 +66,11 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 30 | **Buto Ijo** | *Lapar.* I move +1 for every racer within 3 spaces ahead of me when my turn starts. | turn start |
 | 31 | **Garuda** | *Langit Terbuka.* I move double my roll if no other racer is within 2 spaces of me when my turn starts. | turn start |
 | 32 | **Barong** | *Penjaga.* Racers on my space, me included, can't be affected by other racers' abilities. | aura |
-| 33 | **Si Kabayan** | *Santai.* I never move more than 3 on my own roll. For every racer that passes me, I move +1 on my next move. | own move + others' pass |
+| 33 | **Si Kabayan** | *Santai.* I never move more than 3 on my own roll. For every racer that passes me, I move +2 on my next move. | own move + others' pass |
 | 34 | **Kumbakarna** | *Raksasa Tidur.* I never share my space. Any racer that lands on me, or that I land on, is placed just ahead of me and trips. | others' landing, own landing, space exclusion |
 | 35 | **Kuntilanak** | *Tawa Seram.* A racer that passes me and ends its move within 2 spaces ahead of me trips. | others' pass |
 | 36 | **Roro Jonggrang** | *Fajar Palsu.* Once per race, when another racer would cross the finish line, I may stop it on the last space before the finish. | decision, others' finish, once per race |
-| 37 | **Arjuna** | *Hujan Panah.* Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I don't move this turn. Not two turns in a row. | decision, roll replacement |
+| 37 | **Arjuna** | *Hujan Panah.* Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I move 2. Not two turns in a row. | decision, roll replacement |
 | 38 | **Naga Basuki** | *Melingkar.* Any other racer whose own move goes through or onto a corner moves 1 less (at least 1). | passive, others' move, board shape |
 
 Dropped from the first draft: **Minotaur, Phoenix, Timun Mas, Leak.** Their effects needed tiles or markers on the board, and didn't fit the game.
@@ -116,7 +116,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 | **Two-sided racer card** | Phaethon | Rising on one side, Falling on the other; flip it each time he reaches a corner or is moved back over one. If in doubt, count the corners from the start: even is Rising, odd is Falling. |
 | **Curse token** | Cassandra | Put it on the named racer; take it back at the start of her next turn. |
 | **Echo token** | Echo | Flip it to "used" when she moves; flip it back when the turn after hers starts. |
-| **+1 tokens** (shared) | Si Kabayan | Take one each time a racer passes him; spend them all on his next move. |
+| **+1 tokens** | Si Kabayan | Take two each time a racer passes him; spend them all on his next move. |
 | **Last die left showing** | Sphinx | House rule for everyone: leave your die on the table until the next racer rolls, so the previous roll is always visible. |
 | **Off-board area** | Charon | A ferried racer is taken off the board. |
 | **Score track** | Everyone | Already needed for race points; laurel points go on it too. |
@@ -177,5 +177,5 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Echo.** Her repeat is a move of her own. If she trips after repeating a roll, her spent turn doesn't count as the missed one: she misses the turn after it. If she hasn't repeated a roll by her own turn, she rolls like anyone else.
 - **A ferried racer loses the laurels** it picked up in that race.
 - **Cassandra's curse** also ends when she finishes or leaves the race.
-- **Arjuna** can't shoot two turns in a row. Without that, a race could stand still for ever.
-- **The Tortoise and Gatotkaca** need to be *alone* in last place for their bonus.
+- **Arjuna** can't shoot two turns in a row. The 2 spaces he moves are a move of his own: he passes, lands and sets off tiles, and Naga Basuki slows him.
+- **Gatotkaca** needs to be *alone* in last place for his bonus. The Tortoise only needs nobody behind it, so a tie counts, and so does the start of the race.

@@ -29,6 +29,9 @@ export function getSeat(code: string): SeatResponse | null {
   return read<Seats>(SEATS_KEY, {})[code.toUpperCase()] ?? null;
 }
 
+/** Stands in for a seat when you only watch a room. */
+export const watchSeat = (code: string): SeatResponse => ({ code, playerId: "", token: "" });
+
 export function saveSeat(seat: SeatResponse) {
   const seats = read<Seats>(SEATS_KEY, {});
   seats[seat.code.toUpperCase()] = seat;

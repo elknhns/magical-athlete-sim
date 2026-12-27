@@ -58,7 +58,7 @@ function question(d: Decision, l: Lookup, runners: Runner[]): Question {
     case "dawn":
       return { text: `${target} is about to finish. Stop it on the last space? Once per race.`, yes: "Stop it", no: "Let it go" };
     case "volley":
-      return { text: "Trip every racer within 5 spaces ahead? You don't move this turn.", yes: "Loose the arrows", no: "Roll instead", rolls: "no", fate: "trips" };
+      return { text: "Trip every racer within 5 spaces ahead, and move 2?", yes: "Loose the arrows", no: "Roll instead", rolls: "no", fate: "trips" };
   }
 }
 

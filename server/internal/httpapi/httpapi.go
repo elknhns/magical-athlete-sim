@@ -185,7 +185,14 @@ func (s *Server) websocket(w http.ResponseWriter, r *http.Request) {
 	ws.SetReadLimit(4 << 10)
 
 	conn := &wsConn{out: make(chan protocol.ServerMessage, 32), done: make(chan struct{})}
-	playerID, detach, err := rm.Attach(r.URL.Query().Get("token"), conn)
+	// Without a seat you can only watch: playerID stays empty.
+	var playerID string
+	var detach func()
+	if r.URL.Query().Has("watch") {
+		detach, err = rm.Watch(conn)
+	} else {
+		playerID, detach, err = rm.Attach(r.URL.Query().Get("token"), conn)
+	}
 	if err != nil {
 		_ = wsjson.Write(r.Context(), ws, protocol.ServerMessage{Type: protocol.MsgClosed, Message: err.Error()})
 		ws.Close(websocket.StatusPolicyViolation, err.Error())
@@ -240,7 +247,9 @@ func (s *Server) websocket(w http.ResponseWriter, r *http.Request) {
 			conn.Close("read ended")
 			return
 		}
-		if err := rm.Handle(playerID, msg); err != nil {
+		if playerID == "" {
+			conn.Send(protocol.ServerMessage{Type: protocol.MsgError, Message: "You're only watching."})
+		} else if err := rm.Handle(playerID, msg); err != nil {
 			conn.Send(protocol.ServerMessage{Type: protocol.MsgError, Message: err.Error()})
 		}
 	}

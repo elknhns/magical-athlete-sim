@@ -44,9 +44,9 @@ var botRank = map[string]int{
 	"cyclops":    10,
 	"kraken":     12,
 	"kancil":     9,
-	"tortoise":   8,
-	"arjuna":     8,
-	"kabayan":    6,
+	"tortoise":   11,
+	"arjuna":     10,
+	"kabayan":    11,
 }
 
 // BotAct makes one move for playerID, if the game is waiting on them.

@@ -178,3 +178,25 @@ func TestErrorsAndCORS(t *testing.T) {
 		t.Fatal("other origins must not get CORS headers")
 	}
 }
+
+func TestWatchOverWebSocket(t *testing.T) {
+	ts := newTestServer(t)
+	_, b := post(t, ts.URL+"/api/rooms", `{"name":"Alice"}`)
+	s := seat(t, b)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	c, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(ts.URL, "http")+"/ws?code="+s.Code+"&watch=1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.CloseNow()
+	m := readUntil(t, c, func(m protocol.ServerMessage) bool { return m.Type == protocol.MsgState })
+	if m.Room.YouID != "" || len(m.Room.Players) != 1 {
+		t.Fatalf("got %+v", m.Room)
+	}
+	// Whatever a spectator sends is refused.
+	if err := wsjson.Write(ctx, c, protocol.ClientMessage{Type: protocol.MsgAddBot}); err != nil {
+		t.Fatal(err)
+	}
+	readUntil(t, c, func(m protocol.ServerMessage) bool { return m.Type == protocol.MsgError })
+}

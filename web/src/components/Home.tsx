@@ -2,6 +2,7 @@
 
 import { use, useState, type FormEvent } from "react";
 import { browser } from "react-dom";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, friendlyError } from "@/lib/api";
 import { getSavedName, normalizeCode, saveName, saveSeat } from "@/lib/session";
@@ -13,7 +14,7 @@ export function Home() {
   const router = useRouter();
   const [name, setName] = useState(getSavedName);
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState<"create" | "join" | null>(null);
+  const [busy, setBusy] = useState<"create" | "join" | "watch" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const nameOk = name.trim().length > 0;
@@ -26,6 +27,18 @@ export function Home() {
       saveName(name.trim());
       saveSeat(seat);
       router.push(`/room?code=${seat.code}`);
+    } catch (err) {
+      setError(friendlyError(err));
+      setBusy(null);
+    }
+  }
+
+  async function watch() {
+    setBusy("watch");
+    setError(null);
+    try {
+      await api.getRoom(code);
+      router.push(`/room?code=${code}&watch=1`);
     } catch (err) {
       setError(friendlyError(err));
       setBusy(null);
@@ -67,8 +80,14 @@ export function Home() {
           {busy === "join" ? "Joining…" : "Join"}
         </Button>
       </form>
+      <button type="button" onClick={watch} disabled={code.length !== 4 || busy !== null} className="-mt-3 min-h-11 cursor-pointer text-sm font-extrabold text-accent underline disabled:cursor-default disabled:text-muted disabled:no-underline">
+        {busy === "watch" ? "Opening…" : "Or just watch that room"}
+      </button>
 
       <ErrorText>{error}</ErrorText>
+      <Link href="/rules" className="btn bg-white text-ink">
+        How to play
+      </Link>
     </Card>
   );
 }

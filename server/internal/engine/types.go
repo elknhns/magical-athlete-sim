@@ -124,7 +124,7 @@ const (
 	DecideLeap    DecisionKind = "leap"    // Hanuman: leap to To; declining rolls
 	DecideJump    DecisionKind = "jump"    // Kancil: jump to one of Targets; declining rolls
 	DecideDawn    DecisionKind = "dawn"    // Roro Jonggrang: stop Targets[0] short of the finish
-	DecideVolley  DecisionKind = "volley"  // Arjuna: trip Targets and stay; declining rolls
+	DecideVolley  DecisionKind = "volley"  // Arjuna: trip Targets and move 2; declining rolls
 )
 
 // Decision is an open ability prompt. It can be for a player whose turn it
@@ -154,6 +154,6 @@ type Runner struct {
 	Falling  bool   `json:"falling,omitempty"`  // Phaethon
 	Echoed   bool   `json:"echoed,omitempty"`   // Echo has moved this round
 	Resting  bool   `json:"resting,omitempty"`  // Arjuna shot last turn, so he must roll now
-	Tokens   int    `json:"tokens,omitempty"`   // Si Kabayan's +1s
+	Tokens   int    `json:"tokens,omitempty"`   // what Si Kabayan adds to his next move
 	Laurels  int    `json:"laurels,omitempty"`  // points picked up on the track
 }

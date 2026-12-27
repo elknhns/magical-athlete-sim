@@ -168,7 +168,7 @@ function describeAbility(e: GameEvent, l: Lookup): string {
     case "kidul":
       return "Nyi Roro Kidul's wave pulls everyone behind her back 1";
     case "kabayan":
-      return target ? `${target} passes Si Kabayan: +1 on his next move` : `Si Kabayan strolls ${v}`;
+      return target ? `${target} passes Si Kabayan: +2 on his next move` : `Si Kabayan strolls ${v}`;
     case "kumbakarna":
       return e.target ? `${target} wakes Kumbakarna` : "Kumbakarna flops down and bumps everyone there ahead";
     case "kuntilanak":

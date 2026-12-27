@@ -13,7 +13,7 @@ import (
 // startBonus is what the active racer's position earns it for this turn.
 func (s *State) startBonus(a *Runner) (bonus int, double bool) {
 	switch {
-	case s.has(a, "tortoise") && s.soleLast(a):
+	case s.has(a, "tortoise") && !slices.ContainsFunc(s.others(a), func(r *Runner) bool { return r.Pos < a.Pos }):
 		return 2, false
 	case s.has(a, "gatotkaca") && s.soleLast(a):
 		return 1, false
@@ -182,6 +182,7 @@ func (s *State) replaceRoll(a *Runner) bool {
 			for _, r := range targets {
 				s.trip(r, a)
 			}
+			s.walk(a, 2)
 			return true
 		}
 	default:
@@ -229,7 +230,7 @@ func (s *State) pass(x *Runner, passed []*Runner) {
 	for _, r := range passed {
 		switch {
 		case s.has(r, "kabayan"):
-			r.Tokens++
+			r.Tokens += 2
 			s.emit(ability(r, x, r.Tokens))
 		case s.has(r, "kuntilanak") && x.Pos > r.Pos && x.Pos <= r.Pos+2:
 			s.spring(x, r)

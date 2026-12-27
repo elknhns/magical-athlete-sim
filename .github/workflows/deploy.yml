@@ -50,7 +50,12 @@ jobs:
           git diff --exit-code src/lib/gen || { echo "::error::Run pnpm gen in web/ and commit src/lib/gen."; exit 1; }
           pnpm typecheck
           pnpm lint
+          pnpm test
           pnpm build
+      # Two players and a spectator in Chrome, on the real server.
+      - name: Browser tests
+        working-directory: web
+        run: pnpm test:e2e
 
   # Fly builds this image only after a merge; build it here to catch problems first.
   image:
@@ -62,7 +67,7 @@ jobs:
       - name: Start it and fetch the pages
         run: |
           docker run -d --name game -p 8080:8080 --tmpfs /data myth-marathon
-          for path in /healthz / /room; do
+          for path in /healthz / /room /rules; do
             curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null "http://localhost:8080$path" \
               || { docker logs game; exit 1; }
           done

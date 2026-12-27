@@ -6,6 +6,8 @@ import type { BoardMode, ClientMessage, RoomView, Settings } from "@/lib/protoco
 import { seatAt } from "@/lib/seats";
 import { useScrollToTop } from "@/lib/useScrollToTop";
 import { BoardShape } from "./game/BoardArt";
+import Link from "next/link";
+import { RulesButton } from "./Rules";
 import { SoundButton } from "./Sound";
 import { Button, Card } from "./ui";
 
@@ -15,9 +17,10 @@ const MODES: [BoardMode, string][] = [
   ["random", "Random"],
 ];
 
-export function Lobby({ room, send }: { room: RoomView; send: (m: ClientMessage) => void }) {
+export function Lobby({ room, send, onSit }: { room: RoomView; send: (m: ClientMessage) => void; /** A spectator wants to play. */ onSit: () => void }) {
   useScrollToTop("lobby");
   const isHost = room.youId === room.hostId;
+  const watching = !room.youId;
   const enough = room.players.length >= room.minPlayers;
   const change = isHost ? (s: Partial<Settings>) => send({ type: "settings", settings: { ...room.settings, ...s } }) : undefined;
 
@@ -36,9 +39,19 @@ export function Lobby({ room, send }: { room: RoomView; send: (m: ClientMessage)
         ) : (
           <Card className="text-center font-extrabold">Waiting for the host to start</Card>
         )}
-        <Button variant="secondary" onClick={() => send({ type: "leave" })} className="self-center">
-          Leave room
-        </Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          {watching && room.players.length < room.maxPlayers && <Button onClick={onSit}>Take a seat</Button>}
+          <RulesButton label="How to play" />
+          {watching ? (
+            <Link href="/" className="btn bg-white text-ink">
+              Stop watching
+            </Link>
+          ) : (
+            <Button variant="secondary" onClick={() => send({ type: "leave" })}>
+              Leave room
+            </Button>
+          )}
+        </div>
       </div>
     </>
   );
@@ -80,6 +93,7 @@ function Players({ room, isHost, send }: { room: RoomView; isHost: boolean; send
     <Card className="flex flex-col gap-1.5">
       <h2 className="font-title text-lg">
         Players · {room.players.length} of {room.maxPlayers}
+        {!!room.watchers && <span className="ml-2 font-sans text-sm font-extrabold text-muted">{room.watchers} watching</span>}
       </h2>
       <ul className="flex flex-col gap-1">
         {room.players.map((p, i) => (

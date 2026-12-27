@@ -105,17 +105,18 @@ type PlayerView struct {
 	Bot       bool   `json:"bot,omitempty"` // a computer player
 }
 
-// RoomView is what one player is allowed to see of a room.
+// RoomView is what one player, or a spectator, is allowed to see of a room.
 type RoomView struct {
 	Code       string          `json:"code"`
 	Phase      Phase           `json:"phase"`
 	HostID     string          `json:"hostId"`
-	YouID      string          `json:"youId"`
+	YouID      string          `json:"youId"` // empty for a spectator
 	Players    []PlayerView    `json:"players"`
 	MinPlayers int             `json:"minPlayers"`
 	MaxPlayers int             `json:"maxPlayers"`
-	Settings   engine.Settings `json:"settings"`        // for the next match, or the one being played
-	Match      *MatchView      `json:"match,omitempty"` // nil in the lobby
+	Watchers   int             `json:"watchers,omitempty"` // spectators here now
+	Settings   engine.Settings `json:"settings"`           // for the next match, or the one being played
+	Match      *MatchView      `json:"match,omitempty"`    // nil in the lobby
 }
 
 type MatchPlayerView struct {

@@ -14,12 +14,14 @@ export function apiBase(): string {
   return "";
 }
 
+/** The live connection to a room: for the seat with this token, or without one to watch. */
 export function wsUrl(code: string, token: string): string {
   const base = apiBase() || window.location.origin;
   const url = new URL("/ws", base);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   url.searchParams.set("code", code);
-  url.searchParams.set("token", token);
+  if (token) url.searchParams.set("token", token);
+  else url.searchParams.set("watch", "1");
   return url.toString();
 }
 

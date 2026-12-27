@@ -1,6 +1,8 @@
 package content
 
 import (
+	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 )
@@ -54,6 +56,23 @@ func TestBadBoardsAreRefused(t *testing.T) {
 		tc.breakIt(b)
 		if err := b.check(b.ID); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: got %v", name, err)
+		}
+	}
+}
+
+// The website shows notes.json next to the cards.
+func TestNotesAreAboutRacers(t *testing.T) {
+	b, err := os.ReadFile("notes.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var notes map[string][]string
+	if err := json.Unmarshal(b, &notes); err != nil {
+		t.Fatal(err)
+	}
+	for id := range notes {
+		if _, ok := RacerByID(id); !ok {
+			t.Errorf("notes for unknown racer %q", id)
 		}
 	}
 }

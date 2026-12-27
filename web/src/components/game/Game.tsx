@@ -8,6 +8,7 @@ import { useGameSound } from "@/lib/useGameSound";
 import { usePlayback } from "@/lib/usePlayback";
 import type { Logged, Timer } from "@/lib/useRoom";
 import { useScrollToTop } from "@/lib/useScrollToTop";
+import { RulesButton } from "../Rules";
 import { SoundButton } from "../Sound";
 import { Page } from "../ui";
 import { DraftBoard } from "./DraftBoard";
@@ -48,6 +49,8 @@ export function Game({ room, log, timer, send }: { room: RoomView; log: Logged[]
   // The racer whose full card is open. It closes when the match moves on to another screen.
   const open = card?.phase === phase ? card.racerId : null;
   const onCard = (racerId: string) => setCard({ racerId, phase });
+  // On the screens between races, your own racers come first in the rules.
+  const mine = match.players.find((p) => p.id === room.youId)?.racers;
   const props = { room, l, secondsLeft, timer, send, onCard };
 
   return (
@@ -58,7 +61,10 @@ export function Game({ room, log, timer, send }: { room: RoomView; log: Logged[]
         <DraftBoard {...props} playback={playback} />
       ) : (
         <Page>
-          <SoundButton className="absolute top-4 right-4 z-10" />
+          <div className="absolute top-4 right-4 z-10 flex gap-2">
+            <RulesButton racing={mine} />
+            <SoundButton />
+          </div>
           {phase === "secretPick" ? <SecretPick key={match.race} {...props} /> : phase === "raceEnd" ? <RaceResults {...props} /> : <FinalStandings {...props} />}
         </Page>
       )}

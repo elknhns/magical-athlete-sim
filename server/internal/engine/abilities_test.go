@@ -220,13 +220,13 @@ func TestHareMovesExtraButSkipsWhenAloneInFront(t *testing.T) {
 }
 
 func TestTortoiseNeverRolls(t *testing.T) {
-	s := race(t, nil, at{"tortoise", 0}, at{plain, 0})
-	if ev := roll(t, s); ev[0].Type != EvAbility || ev[0].Value != 3 {
-		t.Fatalf("tied for last: moves 3, got %+v", ev)
+	for behind, steps := range map[int]int{1: 3, 2: 5, 5: 5} { // tied for last counts too
+		s := race(t, nil, at{"tortoise", 2}, at{plain, behind})
+		if ev := roll(t, s); ev[0].Type != EvAbility || ev[0].Value != steps {
+			t.Fatalf("another racer on %d: want %d, got %+v", behind, steps, ev)
+		}
+		wantPos(t, s, map[string]int{"tortoise": 2 + steps})
 	}
-	s = race(t, nil, at{"tortoise", 2}, at{plain, 5})
-	roll(t, s)
-	wantPos(t, s, map[string]int{"tortoise": 7})
 }
 
 func TestCyclopsStompsHisSpace(t *testing.T) {
@@ -752,7 +752,7 @@ func TestHanuman(t *testing.T) {
 	s := race(t, []int{3, 3, 3}, at{"hanuman", 0}, at{plain, 12}, at{"kabayan", 5})
 	decide(t, s, DecideLeap, true, "")
 	wantPos(t, s, map[string]int{"hanuman": 12})
-	if s.runner("kabayan").Tokens != 1 {
+	if s.runner("kabayan").Tokens != 2 {
 		t.Fatal("his leap passes the racers in between")
 	}
 	roll(t, s)
@@ -835,11 +835,11 @@ func TestKabayan(t *testing.T) {
 	s := race(t, []int{4, 5, 6}, at{plain, 0}, at{plain2, 0}, at{"kabayan", 1})
 	roll(t, s)
 	roll(t, s)
-	if s.runner("kabayan").Tokens != 2 {
+	if s.runner("kabayan").Tokens != 4 {
 		t.Fatal("two racers passed him")
 	}
 	roll(t, s)
-	wantPos(t, s, map[string]int{"kabayan": 6}) // 3 + 2
+	wantPos(t, s, map[string]int{"kabayan": 8}) // 3 + 2 + 2
 	if s.runner("kabayan").Tokens != 0 {
 		t.Fatal("tokens are spent")
 	}
@@ -920,12 +920,12 @@ func TestJonggrang(t *testing.T) {
 }
 
 func TestArjuna(t *testing.T) {
-	s := race(t, []int{3, 2, 4}, at{"arjuna", 5}, at{plain, 10}, at{plain2, 5}, at{"hare", 11})
+	s := race(t, []int{2, 2, 4}, at{"arjuna", 5}, at{plain, 10}, at{plain2, 5}, at{"hare", 11})
 	if d := s.Race.Decision; d == nil || !reflect.DeepEqual(d.Targets, []string{plain}) {
 		t.Fatalf("1 to 5 ahead: %+v", d)
 	}
 	decide(t, s, DecideVolley, true, "")
-	wantPos(t, s, map[string]int{"arjuna": 5})
+	wantPos(t, s, map[string]int{"arjuna": 7})
 	if activeRacer(s) != plain2 {
 		t.Fatal("shooting is his whole turn, and Robin lost his")
 	}

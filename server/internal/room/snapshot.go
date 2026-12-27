@@ -174,6 +174,9 @@ func (r *Room) suspend() {
 			p.conn.Close("server restarting")
 		}
 	}
+	for _, c := range r.watchers {
+		c.Close("server restarting")
+	}
 }
 
 // Suspend stops every room for a restart. Call SaveTo first.

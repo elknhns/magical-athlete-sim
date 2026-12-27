@@ -9,6 +9,7 @@ import { pointsNow } from "@/lib/seats";
 import { getClose, saveClose } from "@/lib/session";
 import { FINISH_MS, LAUREL_MS, type Playback } from "@/lib/usePlayback";
 import type { Timer } from "@/lib/useRoom";
+import { RulesButton } from "../Rules";
 import { SoundButton } from "../Sound";
 import { Button, iconButton, Modal } from "../ui";
 import { OnceCard } from "./AbilityCard";
@@ -71,6 +72,7 @@ export function RaceScreen({
   const caption = latest && showsCard(latest.event) ? latest : undefined;
   const shake = now?.event.type === "ability" && effectOf(now.event.racerId).shake;
   const thrower = match.runners.find((r) => r.racerId === now?.event.racerId)?.playerId;
+  const racers = match.runners.map((r) => r.racerId);
   const racing = match.runners.find((r) => r.playerId === room.youId)?.racerId;
 
   return (
@@ -80,6 +82,11 @@ export function RaceScreen({
           <h1 className="font-title text-2xl leading-none">{boardById(match.board).name}</h1>
           <p className="mt-1.5 font-title text-sm leading-none">
             Race {match.race} of {match.totalRaces}
+            {!room.youId && (
+              <span className="max-[759px]:mt-1 max-[759px]:block">
+                <span className="max-[759px]:hidden"> · </span>watching
+              </span>
+            )}
           </p>
         </div>
         <div className="flex gap-2">
@@ -99,13 +106,15 @@ export function RaceScreen({
             </svg>
           </button>
           <SoundButton />
+          {/* On a phone there is only room for it in the event log. */}
+          <RulesButton racing={racers} className="max-[759px]:hidden" />
           <button type="button" className={`${iconButton} bg-white`} aria-label="Event log" onClick={() => setOpen("log")}>
             <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
               <path d="M5 6h14M5 12h14M5 18h9" />
             </svg>
           </button>
-          <button type="button" className={`${iconButton} bg-gold`} aria-label={`Scores: you have ${score}`} onClick={() => setOpen("scores")}>
-            {score}
+          <button type="button" className={`${iconButton} bg-gold`} aria-label={me ? `Scores: you have ${score}` : "Scores"} onClick={() => setOpen("scores")}>
+            {me ? score : <PrizeIcon place={1} className="size-7" />}
           </button>
         </div>
       </header>
@@ -155,16 +164,19 @@ export function RaceScreen({
           <div className="panel flex max-h-[80svh] flex-col gap-4 overflow-y-auto p-4">
             {open === "log" ? (
               <>
-                <h2 className="font-title text-xl">What happened</h2>
+                <div className="flex items-center justify-between">
+                  <h2 className="font-title text-xl">What happened</h2>
+                  <RulesButton racing={racers} className="min-[760px]:hidden" />
+                </div>
                 <EventLog log={shown} match={match} l={l} limit={40} />
               </>
             ) : (
               <>
                 <Standings room={room} l={l} caption="Match so far" hideLast={finishing} />
-                <div>
+                {me && <div>
                   <h2 className="mb-2 px-1.5 font-title text-lg">Your racers</h2>
                   <ul className="grid grid-cols-4 gap-2 text-center text-[11px] font-extrabold">
-                    {me?.racers.map((id) => (
+                    {me.racers.map((id) => (
                       <li key={id}>
                         <button type="button" onClick={() => { setOpen(null); onCard(id); }} className={`w-full cursor-pointer ${me.used.includes(id) && id !== racing ? "opacity-50" : ""}`}>
                           <Portrait racer={l.racer(id)} className="mx-auto mb-1 size-14" />
@@ -174,7 +186,7 @@ export function RaceScreen({
                       </li>
                     ))}
                   </ul>
-                </div>
+                </div>}
               </>
             )}
             <Button variant="secondary" onClick={() => setOpen(null)}>
