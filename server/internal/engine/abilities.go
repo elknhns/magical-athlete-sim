@@ -162,7 +162,7 @@ func (s *State) replaceRoll(a *Runner) bool {
 			return true
 		}
 	case s.has(a, "kancil"):
-		targets := s.within(a, 1, 4)
+		targets := s.within(a, 1, 5)
 		if len(targets) == 0 {
 			return false
 		}

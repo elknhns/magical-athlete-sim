@@ -433,7 +433,7 @@ func TestIcarus(t *testing.T) {
 	wantPos(t, s, map[string]int{"icarus": 17})
 	s = race(t, []int{5, 5}, at{"icarus", 8}, at{plain, 20})
 	decide(t, s, DecideDice, true, "")
-	wantPos(t, s, map[string]int{"icarus": 4})
+	wantPos(t, s, map[string]int{"icarus": 2})
 	s = race(t, []int{5}, at{"icarus", 8}, at{plain, 20})
 	decide(t, s, DecideDice, false, "") // rolls one die straight away
 	wantPos(t, s, map[string]int{"icarus": 13})
@@ -599,9 +599,22 @@ func TestSphinx(t *testing.T) {
 
 func TestMorpheus(t *testing.T) {
 	s := race(t, []int{1, 2}, at{"hare", 0}, at{"morpheus", 9})
-	roll(t, s)
+	ev := roll(t, s)
 	wantPos(t, s, map[string]int{"hare": 1}) // exactly 1, whatever its ability adds
 	wantTripped(t, s, true, "hare")
+	// Morpheus is announced before what he does.
+	var order []EventType
+	for _, e := range ev {
+		if e.Type == EvRolled && len(order) > 0 {
+			break
+		}
+		if e.Type == EvRolled || e.Type == EvAbility || e.Type == EvMoved || e.Type == EvTripped {
+			order = append(order, e.Type)
+		}
+	}
+	if want := []EventType{EvRolled, EvAbility, EvMoved, EvTripped}; !slices.Equal(order, want) {
+		t.Fatalf("got %v, want %v", order, want)
+	}
 
 	s = race(t, []int{1}, at{"atalanta", 0}, at{"morpheus", 9})
 	roll(t, s)
@@ -768,12 +781,12 @@ func TestHanuman(t *testing.T) {
 // ---- Nusantara ----
 
 func TestKancil(t *testing.T) {
-	s := race(t, nil, at{"kancil", 5}, at{plain, 9}, at{"kabayan", 6}, at{plain2, 10})
+	s := race(t, nil, at{"kancil", 5}, at{plain, 10}, at{"kabayan", 6}, at{plain2, 11})
 	if d := s.Race.Decision; d == nil || !reflect.DeepEqual(d.Targets, []string{plain, "kabayan"}) {
-		t.Fatalf("up to 4 ahead: %+v", d)
+		t.Fatalf("up to 5 ahead: %+v", d)
 	}
 	decide(t, s, DecideJump, true, plain)
-	wantPos(t, s, map[string]int{"kancil": 9})
+	wantPos(t, s, map[string]int{"kancil": 10})
 	if s.runner("kabayan").Tokens != 0 {
 		t.Fatal("a jump doesn't pass")
 	}

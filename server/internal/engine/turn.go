@@ -170,15 +170,18 @@ func (s *State) rollAndMove(dice int) {
 	}
 	if x := s.owner("sphinx", a); x != nil && prev == first && s.canStop(x, a) {
 		s.emit(ability(x, a, first))
+		if asleep != nil {
+			s.spring(a, asleep)
+		}
 	} else if asleep != nil {
+		// Announced first, so that everyone sees why it only moves 1.
+		s.emit(ability(asleep, a, 0))
 		if !s.has(a, "atalanta") {
 			s.walk(a, 1)
 		}
+		s.trip(a, asleep)
 	} else {
 		s.moveByRoll(a, v, dice)
-	}
-	if asleep != nil {
-		s.spring(a, asleep)
 	}
 	s.repeat(a, last)
 }
@@ -229,7 +232,7 @@ func (s *State) moveByRoll(a *Runner, v, dice int) {
 	switch {
 	case s.has(a, "icarus") && dice == 2 && v >= 10:
 		s.emit(ability(a, nil, v))
-		s.shift(a, -4, a)
+		s.shift(a, -6, a)
 		return
 	case s.has(a, "dracula") && v <= 2:
 		if near := s.nearestAhead(a); near != nil && s.ask(prompt(a, DecideBat, Decision{Roll: v, Targets: []string{near.RacerID}, To: near.Pos})).Use {

@@ -164,4 +164,4 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 Decided: the game is called Myth Marathon and lives at `myth-marathon.fly.dev`.
 
 - Fly region (`primary_region` in `fly.toml`, currently `sin`).
-- Points (3/1), the boards' tiles and the racers' strength are first guesses; they will be tuned through playtesting. In bot matches Icarus is the strongest racer (about 2.5 points a race), with Echo, Baba Yaga and the Hare next (2.3), and Kancil the weakest (1.3).
+- Points (3/1), the boards' tiles and the racers' strength are first guesses; they will be tuned through playtesting. In bot matches Icarus is the strongest racer (about 2.4 points a race), with Echo, Baba Yaga and the Hare next (2.3), and Cyclops, Cassandra, Nyi Roro Kidul, Achilles and Loki the weakest (1.3 to 1.4).

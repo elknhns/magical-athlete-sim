@@ -43,7 +43,7 @@ var botRank = map[string]int{
 	"achilles":   10,
 	"cyclops":    10,
 	"kraken":     12,
-	"kancil":     9,
+	"kancil":     11,
 	"tortoise":   11,
 	"arjuna":     10,
 	"kabayan":    11,

@@ -43,7 +43,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 12 | **Baba Yaga** | *Chicken-Leg Hut.* Whenever another racer rolls a 6, I move 2. | others' roll | implemented |
 | 13 | **Loki** | *Shapeshifter's Trick.* After I move, I may swap places with a racer on the space directly ahead of me. | decision, own landing | implemented |
 | 14 | **Echo** | *Repeat.* Once per round, after another racer rolls and ends its move within 3 spaces of me, I may move the number it rolled instead of rolling on my turn. | decision, others' roll | implemented |
-| 15 | **Icarus** | *Too Close to the Sun.* I may roll 2 dice instead of 1. If they add up to 10 or more, I fall and move back 4 instead. | decision, roll | implemented |
+| 15 | **Icarus** | *Too Close to the Sun.* I may roll 2 dice instead of 1. If they add up to 10 or more, I fall and move back 6 instead. | decision, roll | implemented |
 | 16 | **Cassandra** | *Curse of Disbelief.* At the start of my turn, I name another racer. Its ability does nothing until my next turn starts. | decision, turn start | implemented |
 | 17 | **Hermes** | *Winged Sandals.* Other racers' abilities can't stop me, trip me or move me back. | immunity | implemented |
 | 18 | **Pandora** | *The Box.* At the start of my turn, I may make another racer roll a die. On a 1 it trips; on a 6 I move 2. | decision, turn start | implemented |
@@ -60,7 +60,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 
 | # | Racer | Ability | Trigger type |
 |---|---|---|---|
-| 27 | **Kancil** | *Cerdik.* Instead of rolling, I may jump to the space of any racer up to 4 spaces ahead of me. This doesn't count as passing. | decision, roll replacement |
+| 27 | **Kancil** | *Cerdik.* Instead of rolling, I may jump to the space of any racer up to 5 spaces ahead of me. This doesn't count as passing. | decision, roll replacement |
 | 28 | **Nyi Roro Kidul** | *Ombak Selatan.* At the start of my turn, every racer behind me moves back 1. | turn start, global |
 | 29 | **Gatotkaca** | *Otot Kawat Tulang Besi.* Other racers can't move me back. I move my roll +1 if I'm alone in last place when my turn starts. | immunity + turn start |
 | 30 | **Buto Ijo** | *Lapar.* I move +1 for every racer within 3 spaces ahead of me when my turn starts. | turn start |

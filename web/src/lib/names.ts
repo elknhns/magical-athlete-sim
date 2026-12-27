@@ -144,7 +144,7 @@ function describeAbility(e: GameEvent, l: Lookup): string {
     case "echo":
       return `Echo repeats ${target} and moves ${v}`;
     case "icarus":
-      return `Icarus flew too high with ${v} and falls back 4`;
+      return `Icarus flew too high with ${v} and falls back 6`;
     case "cassandra":
       return `Cassandra curses ${target}: nobody believes in its ability`;
     case "pandora":
