@@ -33,8 +33,6 @@ export function focusOf({ now, pending }: Playback, match: MatchView, decision?:
       return [e.racerId ?? "", ...targetsOf(e, pending)];
     case "blocked":
       return [e.racerId ?? "", e.target ?? ""];
-    case "ferried":
-      return ["charon"]; // whoever he took is gone
     case "pickStarted":
     case "revealed":
     case "startRolled":

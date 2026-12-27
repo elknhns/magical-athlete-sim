@@ -42,13 +42,14 @@ const slide = (param: AudioParam, freq: Layer["freq"], start: number, end: numbe
   if (to !== from) param.exponentialRampToValueAtTime(to * by, end);
 };
 
-/** Plays a sound at a time on the context's clock. */
-export function play(ctx: BaseAudioContext, out: AudioNode, sound: Sound, when: number, { gain = 1, pitch = 1 } = {}): void {
+/** Plays a sound at a time on the context's clock. At speed 2 it takes half as long, at the same pitch. */
+export function play(ctx: BaseAudioContext, out: AudioNode, sound: Sound, when: number, { gain = 1, pitch = 1, speed = 1 } = {}): void {
   for (const l of sound) {
-    const start = when + (l.at ?? 0);
-    const end = start + l.length;
+    const start = when + (l.at ?? 0) / speed;
+    const length = l.length / speed;
+    const end = start + length;
     const env = ctx.createGain();
-    const attack = Math.min(l.attack ?? 0.004, l.length / 2);
+    const attack = Math.min(l.attack ?? 0.004, length / 2);
     env.gain.setValueAtTime(0.0001, start);
     env.gain.linearRampToValueAtTime(l.gain * gain, start + attack);
     env.gain.exponentialRampToValueAtTime(0.0001, end);

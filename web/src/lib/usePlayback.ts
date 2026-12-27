@@ -17,6 +17,9 @@ export const LAUREL_MS = 1500;
 /** The trophy or medal flies to its player, who then gets the points. */
 export const FINISH_MS = 2000;
 
+/** The soul of a racer that Charon took floats away. */
+export const SOUL_MS = 2000;
+
 /** How long to linger on an event before showing the next one. The server's showTime (pace.go) follows this. */
 function pause(e: GameEvent): number {
   switch (e.type) {
@@ -46,7 +49,7 @@ function pause(e: GameEvent): number {
     case "finished":
       return FINISH_MS;
     case "ferried":
-      return 700;
+      return SOUL_MS;
     case "pickStarted":
     case "startRolled":
       return 2500;

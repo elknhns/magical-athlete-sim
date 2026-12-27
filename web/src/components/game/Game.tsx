@@ -60,7 +60,8 @@ export function Game({ room, log, timer, send }: { room: RoomView; log: Logged[]
       ) : phase === "draft" ? (
         <DraftBoard {...props} playback={playback} />
       ) : (
-        <Page>
+        // Whoever has a racer to pick gets the cards beside the board on a wide screen.
+        <Page className={phase === "secretPick" && mine ? "secret-pick max-w-xl" : undefined}>
           <div className="absolute top-4 right-4 z-10 flex gap-2">
             <RulesButton racing={mine} />
             <SoundButton />

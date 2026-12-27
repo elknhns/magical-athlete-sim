@@ -16,7 +16,7 @@ export function useGameSound(room: RoomView, phase: Phase, { now, pending, runne
   const match = room.match!;
 
   const racing = phase === "racing";
-  const near = racing && runners.some((r) => r.pos >= boardById(match.board).length * 0.75);
+  const near = racing && runners.some((r) => !r.out && r.pos >= boardById(match.board).length * 0.75);
   const song = racing ? songFor(match.board) : "lobby";
   useEffect(() => setMusic(song, near), [song, near]);
   useEffect(() => () => setMusic("lobby"), []);

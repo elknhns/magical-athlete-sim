@@ -238,5 +238,6 @@ export function songOf(name: SongName): Song {
 
 /** On top of the race when somebody is close to the finish: a shaker on every sixteenth. */
 export const HURRY: Sound = [noise(7000, 0.04, 0.4, { q: 1.5 }), noise(6000, 0.03, 0.22, { q: 1.5, at: 0.125 })];
-/** And everything goes up by a whole tone. */
-export const HURRY_PITCH = 2 ** (2 / 12);
+/** And everything goes up by a minor third, and a quarter faster. */
+export const HURRY_PITCH = 2 ** (3 / 12);
+export const HURRY_SPEED = 1.25;

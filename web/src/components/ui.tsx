@@ -37,8 +37,8 @@ export function Card({ children, className = "" }: { children?: ReactNode; class
 }
 
 /** The column every screen but the race sits in. */
-export function Page({ children }: { children: ReactNode }) {
-  return <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3 p-4 pb-6">{children}</main>;
+export function Page({ children, className = "max-w-xl" }: { children: ReactNode; className?: string }) {
+  return <main className={`mx-auto flex w-full flex-1 flex-col gap-3 p-4 pb-6 ${className}`}>{children}</main>;
 }
 
 /** A page under the game's title. */

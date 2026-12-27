@@ -104,12 +104,15 @@ export function Track({
     return close ? { onPage: clearOf([{ x: 0, y: 0, ...size }]), inShot: clearOf(track) } : { onPage: clearOf(track), inShot: [] };
   }, [around, layout, board.art, unit, left, top, close, size]);
 
+  // Whoever Charon takes stays on the board until its soul has left.
+  const leaving = now?.event.type === "ferried" ? now.event.racerId : undefined;
+
   // Who is drawn on each spot, in a stable order. A racer that has just
   // reached the finish takes the next free place.
   const placed = runners.filter((r) => r.place > 0).length;
   const spots = new Map<string, Runner[]>();
   for (const run of runners) {
-    if (run.out) continue;
+    if (run.out && run.racerId !== leaving) continue;
     const at = pos.get(run.racerId) ?? run.pos;
     const key = `${at}:${at >= board.length ? run.place || placed + 1 : 0}`;
     spots.set(key, [...(spots.get(key) ?? []), run]);
@@ -146,6 +149,8 @@ export function Track({
         return isOnce(racerId) ? "casting charging" : "casting";
       case "tripped":
         return event.ability === "medusa" ? "petrifying" : "spinning";
+      case "ferried":
+        return "leaving";
       case "moved":
         return sliding.has(racerId) ? ((event.to ?? 0) > (event.from ?? 0) ? "boosted" : "pushed") : "";
     }

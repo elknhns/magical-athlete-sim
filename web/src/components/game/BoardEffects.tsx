@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Point } from "@/lib/board";
-import { isOnce } from "@/lib/content";
+import { isOnce, RACERS } from "@/lib/content";
 import { effectOf, targetsOf } from "@/lib/effects";
 import type { GameEvent } from "@/lib/protocol";
 import { Glyph } from "./Glyph";
+import { RacerFace } from "./RacerFace";
 
 const INK = "#141414";
 /** The card's words come first; a once-per-race ability also gets a big entrance. Seconds. */
@@ -62,6 +63,27 @@ function Ring({ at, size, tone, delay }: { at: Point; size: number; tone: string
   return <span className="fx-ring" style={{ left: at.x, top: at.y, width: size, height: size, borderColor: tone, animationDelay: `${delay}s` }} />;
 }
 
+/** A racer's soul: a little ghost with its face, under a halo, that sways as it floats up. */
+function Soul({ racerId, at, size, rise }: { racerId: string; at: Point; size: number; rise: number }) {
+  const racer = RACERS.find((r) => r.id === racerId);
+  return (
+    <span className="fx-soul" style={{ left: at.x, top: at.y, width: size, height: size * 1.5, "--rise": `${-rise}px` } as CSSProperties}>
+      <span className="fx-sway">
+        <svg viewBox="0 0 40 60" className="absolute inset-0 size-full overflow-visible" stroke={INK} strokeWidth={2} strokeLinejoin="round">
+          <path d="M3 28C3 6 37 6 37 28V50C37 58 31 58 29 52C27 47 23 47 21 53C19 60 14 59 12 53C10 48 3 58 3 48Z" fill="#eef6ff" />
+          <ellipse cx={20} cy={4} rx={11} ry={3.5} fill="none" stroke={INK} strokeWidth={6} />
+          <ellipse cx={20} cy={4} rx={11} ry={3.5} fill="none" stroke="#ffd23f" strokeWidth={2.6} />
+        </svg>
+        {racer && (
+          <span className="fx-soul-face">
+            <RacerFace racer={racer} className="size-full" />
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}
+
 /** What an event looks like on the board, in pixels of the board's box. Purely decorative: the card's words and the log say it too. */
 export function BoardEffects({ event, pending, at, cell, width, height }: { event: GameEvent; pending: GameEvent[]; at: (racerId: string | undefined) => Point | undefined; cell: number; width: number; height: number }) {
   const from = at(event.racerId);
@@ -76,6 +98,14 @@ export function BoardEffects({ event, pending, at, cell, width, height }: { even
         <span className="fx-pop" style={{ left: who.x, top: who.y, width: big * 1.7, height: big * 1.7, animationDelay: `${DELAY}s` }}>
           <Glyph name="shield" tone="#7fd4ff" />
         </span>
+      </div>
+    );
+  }
+  if (event.type === "ferried") {
+    return (
+      <div aria-hidden className="fx">
+        <Ring at={from} size={cell * 2.6} tone="#bfe3ff" delay={0} />
+        <Soul racerId={event.racerId!} at={from} size={big * 1.7} rise={cell * 2.6} />
       </div>
     );
   }

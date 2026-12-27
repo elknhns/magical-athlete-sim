@@ -37,7 +37,7 @@ There are **38 racers** (26 in the base set and 12 from Indonesian folklore in t
 <p align="center">
   <img src="docs/screenshots/home-mobile.jpg" alt="Home screen on a phone" width="24%">
   <img src="docs/screenshots/draft-mobile.jpg" alt="Snake draft on a phone" width="24%">
-  <img src="docs/screenshots/secret-pick-mobile.jpg" alt="Secret pick on a phone, with the next board on top" width="24%">
+  <img src="docs/screenshots/secret-pick-mobile.jpg" alt="Secret pick on a phone: four racer cards, and what the others have left" width="24%">
 </p>
 
 ## What's in the game

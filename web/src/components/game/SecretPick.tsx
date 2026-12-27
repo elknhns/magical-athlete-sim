@@ -9,6 +9,7 @@ import type { Lookup } from "@/lib/names";
 import type { Timer } from "@/lib/useRoom";
 import { Button, Card, TimerBar } from "../ui";
 import { BoardArt, TileIcon } from "./BoardArt";
+import { PickCard, PickedRacer } from "./PickCard";
 import { PlayingCard } from "./PlayingCard";
 import { Portrait } from "./Portrait";
 import { Prizes } from "./Prizes";
@@ -24,7 +25,7 @@ function NextBoard({ board, match }: { board: Board; match: MatchView }) {
   const layout = useMemo(() => layoutBoard(board, false), [board]);
   const kinds = [...new Map(board.spaces.flatMap((s) => (s.tile ? [[s.tile.kind, s.tile] as const] : []))).values()];
   return (
-    <Card className="flex flex-col gap-3">
+    <Card className="pick-board flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-title text-lg">Next: {board.name}</h2>
         <span className="shrink-0 text-xs font-extrabold text-muted">
@@ -32,7 +33,7 @@ function NextBoard({ board, match }: { board: Board; match: MatchView }) {
         </span>
       </div>
       <Prizes match={match} race={match.race} />
-      <BoardArt board={board} layout={layout} className="mx-auto max-h-60 w-full" />
+      <BoardArt board={board} layout={layout} className="mx-auto max-h-60 w-full lg:max-h-none lg:min-h-0 lg:flex-1" />
       {kinds.length > 0 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-extrabold">
           {kinds.map((t) => (
@@ -71,7 +72,7 @@ export function SecretPick({
 
   return (
     <>
-      <header className="flex flex-col gap-2">
+      <header className="pick-head flex flex-col gap-2">
         <h1 className="sign-text font-title text-3xl">
           Race {match.race} of {match.totalRaces}
         </h1>
@@ -83,42 +84,31 @@ export function SecretPick({
       <NextBoard board={boardById(match.board)} match={match} />
 
       {!me ? null : locked ? (
-        <Card className="flex flex-col items-center gap-3">
+        <Card className="pick-cards flex flex-col items-center gap-3 lg:self-center">
           <h2 className="font-title text-xl">Locked in</h2>
-          <div className="w-full max-w-60">
+          <div className="w-full max-w-60 lg:max-w-80">
             <PlayingCard racer={l.racer(locked)} />
           </div>
         </Card>
       ) : (
-        <section className="flex flex-col gap-2.5" aria-label="Your racers left">
-          <h2 className="sign-text font-title text-xl">Pick in secret</h2>
-          {me.racers.map((id) => {
-            const r = l.racer(id);
-            const raced = me.used.includes(id);
-            const selected = chosen === id;
-            return (
-              <button
+        <section className="pick-cards flex flex-col gap-2.5" aria-label="Your racers left">
+          <h2 className="sign-text font-title text-xl lg:flex lg:h-11 lg:items-center lg:text-2xl">Pick in secret</h2>
+          <div className="card-table">
+            {me.racers.map((id) => (
+              <PickCard
                 key={id}
-                type="button"
-                disabled={raced}
-                aria-pressed={selected}
+                racer={l.racer(id)}
+                selected={chosen === id}
+                disabled={me.used.includes(id)}
+                gone={me.used.includes(id) ? { why: `Raced in race ${raceOf.get(id)}`, color: "#fff", ink: "#141414" } : undefined}
                 onClick={() => { setChosen(id); greet(id); }}
-                className={`flex items-center gap-3 rounded-2xl border-[3px] border-ink px-3 py-2 text-left ${
-                  selected ? "bg-cream outline-4 outline-offset-2 outline-accent" : raced ? "bg-white/70" : "bg-white"
-                } ${raced ? "" : "cursor-pointer"}`}
-              >
-                <Portrait racer={r} className={`size-14 ${raced ? "opacity-50" : ""}`} />
-                <span className="min-w-0">
-                  <span className="block font-title text-lg leading-tight">{r.name}</span>
-                  <span className="block text-[13px] leading-snug font-semibold">{raced ? `Raced in race ${raceOf.get(id)}` : r.text}</span>
-                </span>
-              </button>
-            );
-          })}
+              />
+            ))}
+          </div>
         </section>
       )}
 
-      <Card>
+      <Card className="pick-others">
         <h2 className="mb-2 font-title text-lg">{me ? "What they have left" : "Picking in secret"}</h2>
         <ul className="flex flex-col gap-2">
           {match.players
@@ -140,7 +130,12 @@ export function SecretPick({
       </Card>
 
       {me && !locked && (
-        <div className="sticky bottom-3 mt-auto">
+        <div className="pick-foot sticky bottom-3 z-10 mt-auto flex flex-col gap-2 lg:static">
+          {chosen && (
+            <div className="panel px-3 py-2 lg:hidden">
+              <PickedRacer racer={l.racer(chosen)} />
+            </div>
+          )}
           <Button onClick={() => chosen && send({ type: "secretPick", racerId: chosen })} disabled={!chosen} className="min-h-14 w-full text-lg">
             {chosen ? `Lock in ${l.racer(chosen).name}` : "Choose a racer"}
           </Button>

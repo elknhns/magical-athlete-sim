@@ -103,7 +103,13 @@ export function soundOf(e: GameEvent): Sound | undefined {
     case "flipped":
       return [tone("triangle", e.value ? [440, 880] : [880, 440], 0.24, 0.55)];
     case "ferried":
-      return [...bell(196, 0.7, 0.6), noise([400, 1300], 0.5, 0.5, { attack: 0.15, at: 0.1 })];
+      // A bell tolls, and the soul wails on its way up.
+      return [
+        ...bell(196, 1.1, 0.6),
+        noise([400, 1700], 1.5, 0.35, { attack: 0.4, at: 0.15 }),
+        tone("sine", [330, 880], 1.6, 0.3, { attack: 0.35, at: 0.2, wobble: [5.5, 0.045] }),
+        tone("triangle", [494, 1320], 1.4, 0.1, { attack: 0.5, at: 0.35, wobble: [4.5, 0.05] }),
+      ];
     case "finished":
       // Then the trophy or medal rings when it lands on the player.
       return [

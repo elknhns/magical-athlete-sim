@@ -676,6 +676,50 @@ body:has(.race[data-art="temple"]) {
   from { translate: -50% 100%; rotate: -60deg; }
   to { translate: -50% 25%; rotate: 0deg; }
 }
+/* A soul leaves the board: up out of the token, swaying, until it fades. */
+.fx-soul {
+  position: absolute;
+  translate: -50% -60%;
+  opacity: 0;
+  animation: fx-soul 2s ease-in-out;
+}
+@keyframes fx-soul {
+  0% { transform: translateY(0) scale(0.4); opacity: 0; }
+  20% { transform: translateY(calc(var(--rise) * 0.12)) scale(1); opacity: 0.95; }
+  70% { opacity: 0.9; }
+  100% { transform: translateY(var(--rise)) scale(1.1); opacity: 0; }
+}
+.fx-sway {
+  position: absolute;
+  inset: 0;
+  animation: fx-sway 0.55s ease-in-out infinite alternate;
+}
+@keyframes fx-sway {
+  from { transform: translateX(-16%) rotate(-7deg); }
+  to { transform: translateX(16%) rotate(7deg); }
+}
+.fx-soul-face {
+  position: absolute;
+  inset: 24% 18% auto;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid #141414;
+  border-radius: 50%;
+  filter: saturate(0.35) brightness(1.12);
+}
+/* What it leaves behind turns grey and is gone. */
+.token.leaving {
+  pointer-events: none;
+}
+.token.leaving .disc {
+  animation: leaving 2s ease-in both;
+}
+@keyframes leaving {
+  0% { filter: none; }
+  25% { filter: grayscale(1); opacity: 1; scale: 1; }
+  60% { opacity: 0.7; scale: 0.92; }
+  100% { filter: grayscale(1); opacity: 0; scale: 0.5; }
+}
 .fx-word {
   font: 400 clamp(26px, 6vw, 44px) / 1 var(--font-title);
   white-space: nowrap;
@@ -985,6 +1029,15 @@ body:has(.race[data-art="temple"]) {
   font-size: calc(10 * var(--u));
   line-height: 1.2;
 }
+.playing-card.roomy .box {
+  top: calc((297.2 - var(--room)) * var(--u));
+}
+.playing-card.roomy .box p {
+  height: calc((56 + var(--room)) * var(--u));
+  padding-inline: calc(9 * var(--u));
+  font-size: calc(var(--letters) * var(--u));
+  line-height: 1.2;
+}
 .playing-card .ability,
 .playing-card .number {
   position: absolute;
@@ -1023,6 +1076,139 @@ body:has(.race[data-art="temple"]) {
   flex: none;
   width: calc(14 * var(--u));
   height: calc(13 * var(--u));
+}
+
+/* A card to choose. The outline follows the card's own corners. */
+.pick-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 11% / 7.9%;
+  text-align: left;
+  cursor: pointer;
+  transition: translate 0.15s ease-out;
+}
+.pick-card[aria-pressed="true"] {
+  translate: 0 -4px;
+  outline: 5px solid #7c3aed;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .pick-card:not(.gone):hover {
+    translate: 0 -4px;
+  }
+}
+.pick-card.gone .playing-card {
+  filter: grayscale(0.75) brightness(0.62);
+}
+.pick-card:disabled {
+  cursor: default;
+}
+/* Who took it, or when it raced: a band across the picture. */
+.pick-card .band {
+  position: absolute;
+  inset: 32% 0 auto;
+  overflow: hidden;
+  padding: 5px 8px;
+  border-block: 3px solid #141414;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 17px / 1.2 var(--font-title);
+}
+
+/* Cards side by side, in --cols columns. On wide screens they are as big as
+   lets two rows fit in the height, less --around for what is above and below. */
+.card-table {
+  --gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--gap);
+  width: 100%;
+  margin-inline: auto;
+}
+
+/* ---- The draft ----
+   Phones: the players above the cards, the button below.
+   Wide screens: the cards on the left, everything else beside them. */
+.draft {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+}
+.draft .card-table {
+  --cols: 2;
+}
+@media (min-width: 640px) {
+  .draft .card-table {
+    --cols: var(--wide-cols);
+  }
+}
+@media (min-width: 1024px) {
+  .card-table {
+    --gap: 14px;
+    --card-w: max(150px, calc((100dvh - var(--around) - var(--gap)) / 2 * 280 / 391));
+    max-width: calc(var(--cols) * var(--card-w) + (var(--cols) - 1) * var(--gap));
+  }
+  .draft {
+    display: grid;
+    grid-template: "cards head" minmax(0, 1fr) "cards foot" auto / minmax(0, 1fr) 320px;
+    min-height: 100dvh;
+  }
+  .draft-cards {
+    grid-area: cards;
+    align-self: center;
+  }
+  .draft-head {
+    grid-area: head;
+  }
+  .draft-foot {
+    grid-area: foot;
+  }
+  .draft-head,
+  .draft-foot {
+    border-left: 3px solid #141414;
+  }
+}
+
+/* ---- Picking in secret ----
+   Phones: one column. Wide screens: the next board and the others on the
+   left, your cards on the right, all in the height of the screen. */
+.secret-pick {
+  /* Padding, title and button, with the gaps between them. */
+  --around: 162px;
+}
+.secret-pick .card-table {
+  --cols: 2;
+}
+@media (min-width: 1024px) {
+  .secret-pick {
+    display: grid;
+    grid-template: "head cards" auto "board cards" minmax(260px, 1fr) "others cards" auto "others foot" auto / minmax(0, 1fr) auto;
+    column-gap: 24px;
+    /* Not flexible, or the page grows with what is in it. */
+    flex: none;
+    max-width: 1240px;
+    height: 100dvh;
+  }
+  .pick-head {
+    grid-area: head;
+  }
+  .pick-board {
+    grid-area: board;
+    min-height: 0;
+  }
+  .pick-others {
+    grid-area: others;
+  }
+  .pick-cards {
+    grid-area: cards;
+    width: calc(2 * max(150px, (100dvh - var(--around) - 14px) / 2 * 280 / 391) + 14px);
+  }
+  .pick-foot {
+    grid-area: foot;
+  }
 }
 
 /* The racers of this race, in turn order. --w is an avatar's width: as

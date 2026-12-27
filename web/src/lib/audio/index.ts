@@ -1,6 +1,6 @@
 // The game's sound: one audio context, a music and an effects channel, and
 // the player's volumes. Browsers keep it silent until the first tap or key.
-import { HURRY, HURRY_PITCH, songOf, type SongName } from "./music";
+import { HURRY, HURRY_PITCH, HURRY_SPEED, songOf, type SongName } from "./music";
 import { stepOf } from "./steps";
 import { later, play, type Sound } from "./synth";
 
@@ -116,7 +116,7 @@ let wanted: SongName = "lobby";
 let hurry = false;
 let playing: { name: SongName; out: GainNode; step: number; next: number } | undefined;
 
-/** Which song plays from now on. Hurried, it is higher and has more going on. */
+/** Which song plays from now on. Hurried, it is faster and higher, and has more going on. */
 export function setMusic(name: SongName, hurried = false): void {
   wanted = name;
   hurry = hurried;
@@ -143,11 +143,13 @@ function keepPlaying() {
   const song = songOf(playing.name);
   // After a long gap, go on from here instead of catching up all at once.
   if (playing.next < ctx.currentTime) playing.next = ctx.currentTime + 0.05;
+  const [speed, pitch] = hurry ? [HURRY_SPEED, HURRY_PITCH] : [1, 1];
+  const eighth = 1 / (song.rate * speed);
   while (playing.next < ctx.currentTime + 0.35) {
-    const late = playing.step % 2 ? song.swing / song.rate : 0;
-    for (const note of song.steps[playing.step]) play(ctx, playing.out, note.sound, playing.next + late, { gain: note.gain, pitch: hurry ? HURRY_PITCH : 1 });
-    if (hurry) play(ctx, playing.out, HURRY, playing.next, { gain: 0.3 });
+    const late = playing.step % 2 ? song.swing * eighth : 0;
+    for (const note of song.steps[playing.step]) play(ctx, playing.out, note.sound, playing.next + late, { gain: note.gain, pitch, speed });
+    if (hurry) play(ctx, playing.out, HURRY, playing.next, { gain: 0.3, speed });
     playing.step = (playing.step + 1) % song.steps.length;
-    playing.next += 1 / song.rate;
+    playing.next += eighth;
   }
 }

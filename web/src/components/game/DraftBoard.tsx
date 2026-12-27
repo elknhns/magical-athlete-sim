@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { greet } from "@/lib/audio";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
@@ -11,11 +11,9 @@ import { useScrollToTop } from "@/lib/useScrollToTop";
 import { Button, TimerBar } from "../ui";
 import { RulesButton } from "../Rules";
 import { SoundButton } from "../Sound";
+import { PickCard, PickedRacer } from "./PickCard";
+import { PlayingCard } from "./PlayingCard";
 import { Portrait } from "./Portrait";
-import { RacerCard } from "./RacerCard";
-
-/** Full rows for every number of players: each deal has two racers a player. */
-const COLUMNS: Record<number, string> = { 3: "sm:grid-cols-3", 5: "sm:grid-cols-4 lg:grid-cols-5" };
 
 /** How long a drafted card takes to reach its player. Keep it under the pause for "drafted" in usePlayback. */
 const FLIGHT_MS = 1050;
@@ -85,12 +83,12 @@ export function DraftBoard({
   }
 
   return (
-    <main ref={main} className="flex w-full flex-1 flex-col">
-      <header className="sticky top-0 z-20 border-b-[3px] border-ink bg-white">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="font-title text-xl whitespace-nowrap sm:text-2xl">Snake draft</h1>
-            <span className="ml-auto text-right text-[13px] leading-tight font-extrabold">
+    <main ref={main} className="draft">
+      <header className="draft-head sticky top-0 z-20 border-b-[3px] border-ink bg-white lg:static lg:border-b-0">
+        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 lg:gap-3 lg:py-4">
+          <div className="flex items-center justify-between gap-3 lg:flex-wrap lg:gap-2">
+            <h1 className="font-title text-xl whitespace-nowrap sm:text-2xl lg:mr-auto">Snake draft</h1>
+            <span className="ml-auto text-right text-[13px] leading-tight font-extrabold lg:order-1 lg:ml-0 lg:w-full lg:text-left">
               <span className="max-sm:block">Deal {deal} of {perPlayer / 2}</span>
               <span className="max-sm:hidden"> · </span>
               <span className="max-sm:block">pick {Math.min(pickNo + 1, draft.order.length)} of {draft.order.length}</span>
@@ -98,7 +96,7 @@ export function DraftBoard({
             <RulesButton />
             <SoundButton />
           </div>
-          <ul className="grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-2.5" aria-label="Who has which racers">
+          <ul className="grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-2.5 lg:grid-flow-row" aria-label="Who has which racers">
             {draft.order.slice(0, n).map((playerId) => {
               const seat = seatColor(match, playerId);
               const now = playerId === drafter;
@@ -106,19 +104,19 @@ export function DraftBoard({
                 <li
                   key={playerId}
                   aria-current={now || undefined}
-                  className={`min-w-0 rounded-xl border-[2.5px] border-ink p-1 ${now ? "outline-[3px] outline-offset-1 outline-accent" : ""}`}
+                  className={`min-w-0 rounded-xl border-[2.5px] border-ink p-1 lg:flex lg:items-center lg:gap-2 lg:p-1.5 lg:pl-2.5 ${now ? "outline-[3px] outline-offset-1 outline-accent" : ""}`}
                   style={{ background: seat.color, color: seat.ink }}
                 >
-                  <p className="mb-1 truncate text-center text-[11px] leading-tight font-extrabold">{l.shortPlayer(playerId)}</p>
-                  <div className="mx-auto grid w-fit grid-cols-2 gap-1 sm:grid-cols-4">
+                  <p className="mb-1 truncate text-center text-[11px] leading-tight font-extrabold lg:mb-0 lg:flex-1 lg:text-left lg:text-sm">{l.shortPlayer(playerId)}</p>
+                  <div className="mx-auto grid w-fit shrink-0 grid-cols-2 gap-1 sm:grid-cols-4">
                     {Array.from({ length: perPlayer }, (_, i) => {
                       const id = hands.get(playerId)?.[i];
                       return id ? (
                         <button key={id} type="button" data-slot={id} onClick={() => onCard(id)} aria-label={l.racer(id).name} className="cursor-pointer">
-                          <Portrait racer={l.racer(id)} className="size-6 border-2 sm:size-9" />
+                          <Portrait racer={l.racer(id)} className="size-6 border-2 sm:size-9 lg:size-10" />
                         </button>
                       ) : (
-                        <span key={i} className="size-6 rounded-md border-2 border-dashed border-ink bg-white/40 sm:size-9 sm:rounded-lg" />
+                        <span key={i} className="size-6 rounded-md border-2 border-dashed border-ink bg-white/40 sm:size-9 sm:rounded-lg lg:size-10" />
                       );
                     })}
                   </div>
@@ -133,37 +131,29 @@ export function DraftBoard({
         </div>
       </header>
 
-      <div className={`mx-auto grid w-full max-w-5xl flex-1 auto-rows-max grid-cols-2 gap-2.5 px-4 pt-4 pb-6 ${COLUMNS[n] ?? "sm:grid-cols-4"}`}>
-        {cards.map((id, i) => {
-          const by = owner.get(id);
-          return (
-            <div key={id} data-card={id} className="grid animate-[deal_0.35s_ease-out_both]" style={{ animationDelay: `${i * 60}ms` }}>
-              <RacerCard
-                racer={l.racer(id)}
-                selected={id === pick?.id}
-                disabled={!!by}
-                onClick={() => { if (by || !room.youId) return onCard(id); setChosen(id); greet(id); }}
-                note={
-                  by && (
-                    <span className="chip" style={{ background: seatColor(match, by).color, color: seatColor(match, by).ink }}>
-                      {l.shortPlayer(by)}
-                    </span>
-                  )
-                }
-              />
-            </div>
-          );
-        })}
+      {/* Two full rows for any number of players: each deal has two racers a player. */}
+      <div className="draft-cards flex-1 px-4 pt-4 pb-6 lg:py-4" style={{ "--wide-cols": Math.max(n, 2), "--around": "32px" } as CSSProperties}>
+        <div className="card-table">
+          {cards.map((id, i) => {
+            const by = owner.get(id);
+            return (
+              <div key={id} data-card={id} className="animate-[deal_0.35s_ease-out_both]" style={{ animationDelay: `${i * 60}ms` }}>
+                <PickCard
+                  racer={l.racer(id)}
+                  selected={id === pick?.id}
+                  onClick={() => { if (by || !room.youId) return onCard(id); setChosen(id); greet(id); }}
+                  gone={by ? { why: l.shortPlayer(by), ...seatColor(match, by) } : undefined}
+                />
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      {room.youId && <footer className="sticky bottom-0 z-20 border-t-[3px] border-ink bg-white">
-        <div className="mx-auto flex max-w-5xl gap-2 px-4 pt-2.5 pb-4">
-          {pick && (
-            <Button variant="secondary" onClick={() => onCard(pick.id)}>
-              See card
-            </Button>
-          )}
-          <Button onClick={() => pick && send({ type: "draftPick", racerId: pick.id })} disabled={!yourTurn || !pick} className="flex-1 text-[17px]">
+      {room.youId && <footer className="draft-foot sticky bottom-0 z-20 border-t-[3px] border-ink bg-white lg:border-t-0">
+        <div className="mx-auto flex max-w-5xl flex-col gap-2.5 px-4 pt-2.5 pb-4">
+          {pick && <PickedRacer racer={pick} />}
+          <Button onClick={() => pick && send({ type: "draftPick", racerId: pick.id })} disabled={!yourTurn || !pick} className="text-[17px]">
             {yourTurn ? (pick ? `Draft ${pick.name}` : "Choose a racer") : pick ? `${pick.name}: wait for your pick` : "Wait for your pick"}
           </Button>
         </div>
@@ -183,7 +173,7 @@ function TakenCard({ playerId, racerId, room, l }: { playerId: string; racerId: 
     <div className="grid rounded-[20px] border-[3px] border-ink p-1.5" style={{ background: seat.color, color: seat.ink }}>
       <p className="truncate px-1 pb-1 text-center font-title text-[15px]">{playerId === room.youId ? "You take" : `${l.shortPlayer(playerId)} takes`}</p>
       <div className="grid text-ink">
-        <RacerCard racer={l.racer(racerId)} onClick={() => {}} />
+        <PlayingCard racer={l.racer(racerId)} roomy />
       </div>
     </div>
   );
@@ -195,7 +185,9 @@ function fly(el: HTMLElement, card: Element, slot: Element) {
   const to = slot.getBoundingClientRect();
   el.style.width = `${from.width}px`;
   const height = el.offsetHeight;
-  const header = slot.closest("header")!.getBoundingClientRect().bottom;
+  // The players are above the cards, or beside them on a wide screen.
+  const head = slot.closest("header")!.getBoundingClientRect();
+  const header = head.left < from.right ? head.bottom : 0;
   // The card may be scrolled out of sight: then it starts from the nearest edge.
   const top = Math.max(header + 8, Math.min(from.top, window.innerHeight - height - 90));
   const at = (x: number, y: number, scale: number) => `translate(${x}px, ${y}px) scale(${scale})`;
