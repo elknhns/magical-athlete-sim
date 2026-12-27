@@ -1,127 +1,241 @@
 # Myth Marathon
 
-An online racing board game: draft creatures of myth, roll dice, and let their abilities wreck each other's races. See [PLAN.md](PLAN.md) for the full design.
+An online racing board game for 2–5 players: draft creatures of myth, roll dice, and let their abilities wreck each other's races. No sign-up, on phone or desktop.
 
-**Status: milestone 13.** Rooms, joining by code, the lobby, reconnecting, the snake draft, secret racer picks, 26 base racers plus a 12-racer Nusantara pack, four boards with tiles and full multi-race matches work, with step-by-step move animation, timer bars and a phone-friendly layout. The host can fill seats with bots, so you can also play alone, and anyone with the code can watch. The rules are at `/rules` and behind the “?” during a game. It ships as one Docker image for Fly.io, and games survive server restarts and deploys.
+**▶ Play: [myth-marathon.fly.dev](https://myth-marathon.fly.dev)** — host a race and send the 4-letter code to friends, or fill the seats with bots and play alone.
 
-## Run locally
+<p>
+  <img src="docs/screenshots/board-desktop.jpg" alt="Desktop race on Temple of Gongs: the Sphinx stops Hanuman, who rolled the same number as the racer before him" width="70%">
+  <img src="docs/screenshots/board-mobile.jpg" alt="Phone race on Meadow Run: Arjuna's rain of arrows trips two racers" width="20%">
+</p>
 
-You need Go 1.27+, Node 24 (`nvm use` picks it up from `.nvmrc`) and pnpm. The pnpm version is pinned in `web/package.json`; the easiest way to get it is Corepack, which ships with Node: run `corepack enable` once.
+A match is a **snake draft**, then **4 races**. Before each race everyone secretly picks one of their racers, and each racer breaks the rules in its own way:
 
-Terminal 1, the game server on :8080:
+| Racer | Ability |
+|---|---|
+| **Sphinx** | Whenever another racer rolls the same number as the roll just before it, it doesn't move. |
+| **Kraken** | When another racer ends its move within 3 spaces ahead of me, I drag it back onto my space. |
+| **Eris** | Once per race, instead of rolling, I may flip everyone's order, mine too. |
+| **Roro Jonggrang** | Once per race, when another racer would cross the finish line, I may stop it on the last space before the finish. |
+
+There are **38 racers** (26 in the base set and 12 from Indonesian folklore in the Nusantara pack) and **4 boards**. The [rules page](https://myth-marathon.fly.dev/rules) has them all.
+
+## Highlights
+
+- **The server decides everything.** The rules engine runs only in the Go server. Browsers send intents ("roll", "use my ability on Loki") and draw what comes back.
+- **Abilities can interrupt anyone's turn.** A roll can stop halfway to ask another player something, and their answer changes what happens next. The rules still read as straight-line code, because the engine [replays the step](#abilities-that-stop-to-ask) instead of juggling callbacks.
+- **Secret picks stay secret.** Other players and spectators are told *that* you locked in, never *what*. A browser test reads the spectator's raw WebSocket messages to prove it.
+- **Games survive deploys.** Rooms are saved on shutdown and restored on start, even in the middle of an ability prompt. Open tabs reconnect to the same seat.
+- **Clocks wait for the animation.** A turn timer starts once the last move has been shown, so nobody loses thinking time to a long chain of abilities, and bots don't run ahead of what people see.
+- **Tested by playing.** Every racer has its own tests, and a fuzz test plays 1,500 random matches with all 38 racers on every run. The same test plays 20,000 matches in about 3 seconds on a laptop.
+
+<p>
+  <img src="docs/screenshots/draft-desktop.jpg" alt="Snake draft: a drafted card flies to its player" width="49%">
+  <img src="docs/screenshots/abilities-desktop.jpg" alt="Crossroads board: Arjuna trips every racer within 5 spaces" width="49%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/home-mobile.jpg" alt="Home screen on a phone" width="24%">
+  <img src="docs/screenshots/draft-mobile.jpg" alt="Snake draft on a phone" width="24%">
+  <img src="docs/screenshots/secret-pick-mobile.jpg" alt="Secret pick on a phone, with the next board on top" width="24%">
+</p>
+
+## What's in the game
+
+- **Rooms** for 2–5 players with a 4-letter code or an invite link, bots for empty seats, and up to 20 spectators.
+- **A dice throw you can feel:** hold to shake, let go to throw. How you throw changes the result, but nobody can aim for a number.
+- **Boards with tiles** that push racers forward or back, trip them or give a point. The host picks one board, a rotation or a random one.
+- **Every move is shown:** tokens walk space by space, ability cards pop up with their text, drafted cards and trophies fly to their player. With reduced motion turned on, tokens jump straight to their space.
+- **Sound without audio files:** the music, a footstep for every racer and the effects are all synthesised in the browser with Web Audio.
+- **Nobody can stall a game:** every decision has a timer, and the server plays on for people who are gone.
+
+## System design
+
+### Goals
+
+1. **Rules live in one place.** What a racer may do, and what happens when two abilities collide, is decided by one engine.
+2. **Adding a racer stays easy.** Its rules should read like its card, even when it interrupts someone else's turn.
+3. **A dropped connection is normal.** Phones lock, tabs refresh, servers restart. None of that should end a game.
+4. **Cheap and simple to run.** One small machine, one Docker image, no database.
+
+### Overview
+
+```
+        Browser (Next.js static export)                 One Go server on Fly.io
+ ┌────────────────────────────────────────┐      ┌────────────────────────────────────┐
+ │ RoomScreen: lobby · draft · race       │      │ httpapi   REST, WebSocket, and the │
+ │   renders the RoomView it was sent     │ WSS  │           exported site itself     │
+ │ usePlayback: plays events one by one   │◄────►│ room      seats · timers · bots ·  │
+ │ useRoom: socket, reconnect, seat token │ JSON │           spectators · snapshots   │
+ └───────────────────┬────────────────────┘      │ engine    draft · turns · abilities│
+                     │                           └─────────────────┬──────────────────┘
+                     └────────►  content/ (JSON)  ◄────────────────┘
+                          racer texts and boards, one copy for both
+```
+
+| Layer | Where | Knows about |
+|---|---|---|
+| **Engine** | `server/internal/engine` | Rules only. No I/O, no clock, no goroutines; all randomness comes from a seeded generator inside the state. |
+| **Room** | `server/internal/room` | Seats, timers, bots, who may see what. One mutex per room, so two players never act at the same moment. |
+| **Transport** | `server/internal/httpapi` | HTTP, WebSockets and serving the site. |
+
+### The life of one action
+
+```mermaid
+sequenceDiagram
+    participant A as Player A
+    participant S as Room (Go server)
+    participant B as Player B
+    A->>S: { type: "roll", throw: 48213 }
+    S->>S: engine: roll, move, tile, abilities
+    alt not allowed
+        S-->>A: { type: "error", message }
+    else allowed
+        S-->>A: { type: "state", room: A's view, events }
+        S-->>B: { type: "state", room: B's view, events }
+        Note over A,B: both play the events back
+        Note over S: the next timer waits for that
+    end
+```
+
+Every update carries the **whole view** plus the **events** that led to it. The view makes reconnecting trivial: the newest message is all a tab needs. The events drive the animation, so the client never has to guess what happened between two states.
+
+### Abilities that stop to ask
+
+One roll can set off a chain. The Kraken drags a racer back, that racer lands on the Headless Horseman and trips, and Echo's player may want to copy the roll. Any link can need an answer from any player, and the server may restart while it waits.
+
+A step (a roll and everything after it) remembers the race and the dice as they were when it began, plus the answers given so far:
+
+```mermaid
+flowchart LR
+    A[start of the step] --> R[run the rules]
+    R --> Q{a question<br/>with no answer yet?}
+    Q -- no --> D[done: next turn]
+    Q -- yes --> W[stop and ask the player]
+    W -- answer added --> A
+```
+
+When an answer arrives, the step **runs again from its start** and gets one question further. The same dice and the same answers always give the same events, so the ones players have already seen are left out. An ability can therefore just ask in the middle of its code. This is Medusa, complete:
+
+```go
+case s.has(a, "medusa"):
+	targets := keep(s.within(a, 1, 2), func(r *Runner) bool { return !r.Tripped && s.canTrip(a, r) })
+	if t := s.choose(a, DecideStone, targets); t != nil {
+		s.emit(ability(a, t, 0))
+		s.trip(t, a)
+	}
+```
+
+`choose` may take a player 20 seconds. No goroutine waits for it, and because an open question is plain data, it is saved and restored like the rest of the match. See [`step.go`](server/internal/engine/step.go).
+
+### When abilities collide
+
+With 38 racers there are hundreds of pairs, so the order is fixed instead of decided pair by pair:
+
+1. The **tile** a racer lands on goes first, then the racers' abilities.
+2. When several abilities apply, their owners go in **turn order**, starting from the active racer.
+3. A tile never sets off another tile, and each landing ability works **once per move**, so every chain ends.
+
+The fuzz test plays random matches to the end and checks along the way that the state and the events agree: a racer never moves from a space it wasn't on. The finer rulings are in [docs/roster-v2.md](docs/roster-v2.md#rulings).
+
+### Fair dice you can throw
+
+Holding and releasing the die sends a number describing the throw. The server mixes it into its own secret generator, so the throw really does decide what comes up. Since nobody outside the server knows the generator's state, a modified client can send any number it likes and gain nothing.
+
+### Keeping two languages in step
+
+- **Message types** are written once, in Go. The TypeScript types are generated from them, and CI fails if the checked-in copy is out of date.
+- **Racer texts and boards** are JSON in [`content/`](content). The server embeds it, the website imports it, and tests check it: every racer has rules, and every board is one unbroken path.
+
+### Rooms, reconnects and restarts
+
+- **Seat tokens.** Joining gives you a random token, kept in `localStorage`. A refresh or a new tab with it takes the same seat back.
+- **Snapshots, not a database.** Rooms live in memory and are written to one JSON file every 30 seconds and on shutdown. After a restart, the server gives players 30 seconds to come back before it plays for them.
+- **Versioned saves.** When a release changes the rules so much that a saved match can't go on, its room comes back in the lobby with everyone still seated.
+
+All timers and edge cases are in [docs/rooms.md](docs/rooms.md).
+
+### Why this design
+
+- **One machine instead of many.** A room is small and needs one owner. Keeping it in one process avoids a database, a message broker and distributed locks. The price is that the game can't scale past one machine without routing each room to its owner, and a crash can lose up to 30 seconds. For a party game that is a good trade.
+- **Go for the server.** Idle WebSockets and timers are cheap, the engine is fast enough to fuzz on every run, and the result is one small binary.
+- **A static site, served by the same server.** All game state arrives over the socket, so there is nothing to render on a server. One origin also means one deploy, and the page and the server always ship together.
+- **SVG and DOM, not a canvas engine.** At most five tokens move at a time. Buttons and cards stay real elements that keyboards and screen readers can reach.
+
+### Balancing with bots
+
+Bots play thousands of matches with randomly drafted racers, which shows how many points each racer earns. That's how the weakest racers were found: the Tortoise, Si Kabayan and Arjuna all got stronger after those runs. To see the table yourself:
+
+```bash
+cd server && STRENGTH=1 go test ./internal/engine -run TestRacerStrength -v
+```
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Server | Go 1.27, `net/http`, [coder/websocket](https://github.com/coder/websocket) (its only outside dependency) |
+| Frontend | Next.js 16 (static export), React 19, TypeScript, Tailwind CSS 4 |
+| Sound | Web Audio, no audio files |
+| Testing | `go test -race`, Vitest and Testing Library, Playwright |
+| Hosting | One Docker image on Fly.io, deployed by GitHub Actions |
+
+## Running locally
+
+You need Go 1.27+, Node 24 (`.nvmrc`) and pnpm (`corepack enable` installs the pinned version).
+
+Start the game server on port 8080:
 
 ```bash
 cd server && go run ./cmd/server
 ```
 
-Terminal 2, the website on :3000:
+In a second terminal, start the website on port 3000:
 
 ```bash
 cd web && pnpm install && pnpm dev
 ```
 
-Open http://localhost:3000, host a race, then open the invite link in another browser or a private window to join as a second player.
+Open http://localhost:3000, host a race, then open the invite link in a private window to join as a second player.
 
-Or run both in Docker:
-
-```bash
-docker compose up --build
-```
-
-Or run the production image (site and server together) on http://localhost:8080:
+Or run the production image, site and server together, on http://localhost:8080:
 
 ```bash
 docker build -t myth-marathon . && docker run --rm -p 8080:8080 myth-marathon
 ```
 
-## Tests
+## Testing
 
 ```bash
-cd server && go test -race ./...
+(cd server && go test -race ./...)     # rules, rooms, WebSockets, random matches
+(cd content && go test ./...)          # racer texts and boards
+(cd web && pnpm lint && pnpm typecheck && pnpm test && pnpm build)
+(cd web && pnpm test:e2e)              # two players and a spectator in Chrome, on the last build
 ```
 
-```bash
-cd content && go test ./...
+`FUZZ=50000` in front of the server tests plays more random matches. After changing a Go type that the website uses, run `cd web && pnpm gen` and commit `web/src/lib/gen`.
+
+Every push to `main` runs all of this, builds the production image and checks its pages before it deploys. Setting up your own copy is described in [docs/deploy.md](docs/deploy.md).
+
+## Project layout
+
+```
+content/                   Racer texts, rules notes and boards (JSON), with a Go module that checks and embeds them
+server/cmd/server/         Entry point
+server/internal/engine/    Rules engine: draft, turns, abilities, scoring, bot moves
+server/internal/room/      Rooms: seats, timers, bots, spectators, snapshots
+server/internal/httpapi/   REST, WebSocket, serving the site
+server/internal/protocol/  Message types (web/src/lib/gen is generated from them)
+web/src/app/               Pages: /, /room and /rules
+web/src/components/        Lobby, draft, race board, prompts, results
+web/src/lib/               Socket, event playback, board layout, sound
+web/scripts/               Type generator, board background art
+art/cards/                 Racer cards and the scripts that build them
+docs/                      Design notes
 ```
 
-```bash
-cd web && pnpm lint && pnpm typecheck && pnpm test && pnpm build
-```
+More to read: [racers and rulings](docs/roster-v2.md) · [boards](docs/boards.md) · [tech design](docs/tech-design.md) · [plan and milestones](PLAN.md)
 
-In Chrome, two players and a spectator on the real server (it serves the last build, and takes about a minute):
+## Credits
 
-```bash
-cd web && pnpm test:e2e
-```
-
-After changing a Go type that the website uses, run `cd web && pnpm gen` and commit `web/src/lib/gen`; CI checks that it is up to date.
-
-## Layout
-
-| Path | What |
-|---|---|
-| `content` | What players read: `racers.json`, `notes.json` (each racer's fine print, for the rules page) and `boards/*.json`, with a Go module that checks and embeds them |
-| `server/cmd/server` | Entry point: HTTP + WebSocket on `$PORT` (default 8080) |
-| `server/internal/engine` | Rules engine: racer roster and abilities, draft, dice, turns, scoring, match flow, bot moves. Pure and seeded, no I/O |
-| `server/internal/room` | Rooms, seats, bots, host, kick/leave, reconnect grace, idle cleanup, turn timers, snapshots across restarts |
-| `server/internal/httpapi` | REST endpoints, WebSocket handler, CORS, serving the exported site |
-| `server/internal/protocol` | JSON message types (`web/src/lib/gen` is generated from them) |
-| `web/src/app` | Next.js pages: `/`, `/rules` and `/room?code=ABCD`, with `&watch=1` to watch (static export) |
-| `web/src/lib` | API client, WebSocket hook with auto-reconnect, event playback for animation, board layout, guest seat storage |
-| `web/src/lib/audio` | All sound, made in the browser with Web Audio (no audio files): `steps.ts` has a footstep for every racer, `sfx.ts` a sound for every game event, `music.ts` the songs |
-| `web/scripts/gen-types.ts` | Generates `web/src/lib/gen` from the Go types with tygo (`pnpm gen`) |
-| `web/scripts/meadow-art.ts` | Draws the background, `web/public/board/meadow.svg` (`pnpm meadow-art`) |
-| `web/public/racers`, `web/src/lib/racerArt.ts` | Racer pictures, faces and card frame, exported from [`art/cards`](art/cards/README.md) by `web.py` |
-
-## Server settings
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `PORT` | `8080` | Listen port |
-| `ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated extra browser origins allowed to call the API and open WebSockets (the server's own origin is always allowed) |
-| `STATIC_DIR` | unset | Serve the exported web app from this directory at `/` (`/site` in the Docker image) |
-| `DATA_DIR` | unset | Save rooms to `rooms.json` here every 30 s and on shutdown, and restore them on start (`/data` in the Docker image) |
-
-The web app finds the server via `NEXT_PUBLIC_API_BASE`. If it's unset, a page on port 3000 uses port 8080 on the same host, and any other page uses its own origin (the production setup, where the Go server serves both).
-
-## Deploy to Fly.io
-
-One-time setup (needs a [Fly.io](https://fly.io) account with a card on file; the Free plan's $5/month covers this app):
-
-1. Install and log in: `brew install flyctl`, then `fly auth login`.
-2. Create the app without deploying. Keep the existing `fly.toml` when asked; if the name `myth-marathon` is taken, pick another and update `app` in `fly.toml`:
-   ```bash
-   fly launch --no-deploy --copy-config
-   ```
-3. Set `primary_region` in `fly.toml` to the region nearest your players (`fly platform regions` lists them).
-4. First deploy, on a single machine (the volume is created automatically):
-   ```bash
-   fly deploy --ha=false
-   ```
-5. For automatic deploys on push to `main`, create a deploy token and save it as the `FLY_API_TOKEN` repository secret:
-   ```bash
-   fly tokens create deploy | gh secret set FLY_API_TOKEN
-   ```
-
-The game is then at `https://<app>.fly.dev`. Useful commands: `fly logs`, `fly status`, `fly ssh console`.
-
-Keep it to **one machine**: rooms live in that machine's memory. `fly.toml` turns off auto-stop, and deploys use `--ha=false`.
-
-## How rooms behave
-
-- Rooms hold 2–5 players. Codes are 4 letters and case-insensitive, and skip I and O.
-- Up to 20 people can watch a room without a seat, at any point in the game. They see what every player sees, never secret picks, and can't do anything. They don't keep a room open.
-- In the lobby the host can add bots to open seats (and remove them like any player), so one person plus a bot is enough to start. Bots draft strong racers first, pick racers at random and use simple rules for each ability. They move about a second after the last move has been shown. A room closes when no people are left in it, bots or not; bots never become host.
-- The host sets the boards (one, a rotation, or random) and whether the Nusantara pack joins the draft. Everyone in the lobby sees the settings.
-- A match is 4 races. Each ends when two racers finish; later races pay more: 1st and 2nd get 3 and 1 points in race 1, 4 and 2 in races 2 and 3, and 5 and 3 in race 4. Every laurel tile a racer moves onto gives 1 more. The most points win, and a tie is shared.
-- The match opens with a snake draft: seat order is shuffled, and each round reverses direction. The second deal starts with the player after the one who started the first. Everyone drafts 4 racers, 2 from each of two deals; a deal has exactly 2 racers per player, so all of them are taken. Each draft pick has a 45 s timer, after which the server picks for the player.
-- Before each race everyone secretly picks one racer they haven't raced yet (30 s, shared timer). Picks stay hidden from other players until all are in, then they're revealed together. A player with only one racer left is locked in automatically.
-- A race opens with its track, its racers and a roll for who goes first: the highest roll does, ties roll again, and the others follow in seat order.
-- You hold the button to shake the die and let go to throw it. How you throw is mixed into the server's own dice (`stir` in `engine.go`), so it decides what comes up, but nobody can aim for a number and every number stays as likely.
-- Each turn has a 20 s timer, after which the server rolls for the player. Ability prompts also have 20 s, or 8 s during someone else's turn, and running out of time declines. A player that Pandora makes roll throws the die themselves, and so does Sun Wukong's player for each extra die; if they take too long, the server does. Timers start when the last moves have been shown on screen (`pace.go`).
-- The rules for how abilities interact are in [docs/roster-v2.md](docs/roster-v2.md#rulings) and at the top of `server/internal/engine/turn.go`. When everyone the game is waiting on is disconnected, it acts for them after 2 s, so the game never stalls. The results screen moves on to the next race after 15 s, or when the host clicks.
-- After the match the host can take everyone back to the lobby for a rematch.
-- Each guest's seat token lives in `localStorage`, so a refresh rejoins the same seat. Opening the room in a second tab takes over the seat from the first tab.
-- In the lobby, a seat is released if its player stays disconnected for 60 s. After the game starts, seats are kept.
-- If the host leaves, a connected player becomes host. A room with nobody connected for 30 minutes is deleted.
-- Rooms live in memory. With `DATA_DIR` set they're saved to disk every 30 s and on shutdown, and restored on start: players' tabs reconnect on their own, and restored games wait 30 s for players before the server plays for them.
+The format, drafting racers with powers and picking one in secret for each race, is inspired by the board game *Magical Athlete*. Myth Marathon is a non-commercial portfolio project and isn't affiliated with that game or its publishers. Its characters come from mythology, folklore and public-domain stories, and its name, card texts, boards and art are its own. The racer illustrations were generated with Figma's AI image tool, then cleaned up and framed by the scripts in [`art/cards`](art/cards/README.md).

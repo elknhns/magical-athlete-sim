@@ -1,6 +1,6 @@
-# Myth Marathon — Implementation Plan (draft for review)
+# Myth Marathon — Implementation Plan
 
-> Status: **proposal**. Nothing is built yet. Working title: **Myth Marathon**, a wacky race between creatures of myth and folklore. Everything below can change after your review.
+> Status: **built and live** at https://myth-marathon.fly.dev. Milestones 1–13 are done ([section 11](#11-milestones)); a print export for paper playtests is next.
 
 ## 1. Goal
 

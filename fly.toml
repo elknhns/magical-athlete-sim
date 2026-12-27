@@ -1,4 +1,4 @@
-# Fly.io config. First-time setup and deploys are described in README.md.
+# Fly.io config. First-time setup and deploys are described in docs/deploy.md.
 # The app name must be unique on Fly; change it if it's taken.
 app = "myth-marathon"
 primary_region = "sin"
