@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { BOARDS, boardById, PACKS, packSize } from "@/lib/content";
+import { useMemo, useState } from "react";
+import { layoutBoard } from "@/lib/board";
+import { BOARDS, boardById, PACKS, packSize, tileKinds } from "@/lib/content";
 import { RacersPerPlayer as RACES } from "@/lib/gen/engine";
-import type { BoardMode, ClientMessage, RoomView, Settings } from "@/lib/protocol";
+import { TILE_NAMES } from "@/lib/names";
+import type { Board, BoardMode, ClientMessage, RoomView, Settings } from "@/lib/protocol";
 import { seatAt } from "@/lib/seats";
 import { useScrollToTop } from "@/lib/useScrollToTop";
-import { BoardShape } from "./game/BoardArt";
+import { BoardArt, CheckIcon, TileIcon } from "./game/BoardArt";
 import Link from "next/link";
 import { RulesButton } from "./Rules";
 import { SoundButton } from "./Sound";
@@ -32,7 +34,8 @@ export function Lobby({ room, send, onSit }: { room: RoomView; send: (m: ClientM
       <Boards settings={room.settings} change={change} />
       <Packs settings={room.settings} change={change} />
 
-      <div className="mt-auto flex flex-col gap-3 pt-1">
+      {/* The boards take more than a screen, so the start stays in reach. */}
+      <div className="sticky bottom-3 z-10 mt-auto flex flex-col pt-1">
         {isHost ? (
           <Button onClick={() => send({ type: "start" })} disabled={!enough} className="min-h-14 text-lg">
             {enough ? "Start the draft" : `Waiting for at least ${room.minPlayers} players`}
@@ -40,19 +43,19 @@ export function Lobby({ room, send, onSit }: { room: RoomView; send: (m: ClientM
         ) : (
           <Card className="text-center font-extrabold">Waiting for the host to start</Card>
         )}
-        <div className="flex flex-wrap justify-center gap-2">
-          {watching && room.players.length < room.maxPlayers && <Button onClick={onSit}>Take a seat</Button>}
-          <RulesButton label="How to play" />
-          {watching ? (
-            <Link href="/" className="btn bg-white text-ink">
-              Stop watching
-            </Link>
-          ) : (
-            <Button variant="secondary" onClick={() => send({ type: "leave" })}>
-              Leave room
-            </Button>
-          )}
-        </div>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        {watching && room.players.length < room.maxPlayers && <Button onClick={onSit}>Take a seat</Button>}
+        <RulesButton label="How to play" />
+        {watching ? (
+          <Link href="/" className="btn bg-white text-ink">
+            Stop watching
+          </Link>
+        ) : (
+          <Button variant="secondary" onClick={() => send({ type: "leave" })}>
+            Leave room
+          </Button>
+        )}
       </div>
     </>
   );
@@ -170,7 +173,7 @@ function Boards({ settings, change }: { settings: Settings; change: Change }) {
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2">
         {BOARDS.map((b) => {
           const on = inUse.includes(b.id);
           return (
@@ -180,15 +183,9 @@ function Boards({ settings, change }: { settings: Settings; change: Change }) {
               disabled={!change}
               aria-pressed={on}
               onClick={() => pickBoard(b.id)}
-              className={`flex flex-col gap-1 rounded-[14px] border-[3px] border-ink px-1.5 py-2 text-left text-[11px] leading-tight font-extrabold ${change ? "cursor-pointer" : ""} ${on ? "bg-gold" : "bg-white"}`}
+              className={`flex min-w-0 flex-col gap-2 rounded-[14px] border-[3px] border-ink p-2 text-left leading-tight font-extrabold ${change ? "cursor-pointer" : ""} ${on ? "bg-gold" : "bg-white"}`}
             >
-              <BoardShape board={b} className="h-9 w-full" />
-              {b.name}
-              <span className="font-bold text-muted">
-                {b.length - 1} spaces
-                <br />
-                {b.spaces.some((s) => s.tile) ? "tiles" : "no tiles"}
-              </span>
+              <BoardCard board={b} />
             </button>
           );
         })}
@@ -201,6 +198,28 @@ function Boards({ settings, change }: { settings: Settings; change: Change }) {
             : "Each race draws one of the chosen boards. None comes back before all have been played."}
       </p>
     </Card>
+  );
+}
+
+/** A board as it is played on, and which kinds of special tiles it has, without their numbers. */
+function BoardCard({ board }: { board: Board }) {
+  const layout = useMemo(() => layoutBoard(board, false), [board]);
+  const tiles = tileKinds(board);
+  const checks = board.fork?.spaces.some((s) => s.check);
+  const names = [...tiles.map((t) => TILE_NAMES[t.kind]), ...(checks ? ["roll check"] : [])];
+  return (
+    <>
+      {/* Its own row, also when empty: any corner of the picture may have track in it. */}
+      <span aria-hidden className="flex h-6 justify-end gap-0.5 sm:h-7 sm:gap-1">
+        {tiles.map((t) => (
+          <TileIcon key={t.kind} tile={{ ...t, n: undefined }} className="size-6 sm:size-7" />
+        ))}
+        {checks && <CheckIcon className="size-6 sm:size-7" />}
+      </span>
+      <BoardArt board={board} layout={layout} className="aspect-square w-full" />
+      <span className="font-title text-[15px] font-normal">{board.name}</span>
+      <span className="sr-only">{names.length ? `Tiles: ${names.join(", ")}` : "No special tiles"}</span>
+    </>
   );
 }
 

@@ -85,9 +85,11 @@ function TileArt({ tile, angle }: { tile: Tile; angle: number }) {
       return (
         <>
           <path d={ARROW} transform={`rotate(${turn})`} fill={back ? "#f0353c" : "#1faa5c"} stroke={INK} strokeWidth={2} />
-          <Word x={-3 * Math.cos(r)} y={-3 * Math.sin(r)} size={14} fill="#fff">
-            {`${back ? "−" : "+"}${tile.n}`}
-          </Word>
+          {tile.n && (
+            <Word x={-3 * Math.cos(r)} y={-3 * Math.sin(r)} size={14} fill="#fff">
+              {`${back ? "−" : "+"}${tile.n}`}
+            </Word>
+          )}
         </>
       );
     }
@@ -166,23 +168,27 @@ export const tileNow = (tile: Tile, switched = false): Tile => (tile.kind === "l
 const SKY = "#a9dcff";
 
 /** A roll check: the mountain, and what it takes to get past. */
-function CheckArt({ roll }: { roll: number }) {
+function CheckArt({ roll }: { roll?: number }) {
   return (
     <>
       <path d="M-24 19L-11 -4L-6 2L3 -14L24 19Z" fill="#8a87a8" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
       <path d="M3 -14L-2.6 -4L.5 -6L3.5 -2.5L6.5 -5.5L9.2 -4.2Z" fill="#fff" stroke={INK} strokeWidth={1.4} strokeLinejoin="round" />
-      <Word x={0} y={1.5} size={16} fill="#ffd23f">
-        {`${roll}+`}
-      </Word>
-      <Word x={0} y={12} size={7.2} fill="#fff" line={2.6}>
-        TO PASS
-      </Word>
+      {roll && (
+        <>
+          <Word x={0} y={1.5} size={16} fill="#ffd23f">
+            {`${roll}+`}
+          </Word>
+          <Word x={0} y={12} size={7.2} fill="#fff" line={2.6}>
+            TO PASS
+          </Word>
+        </>
+      )}
     </>
   );
 }
 
-/** A roll check on its own. */
-export function CheckIcon({ roll, className = "size-7" }: { roll: number; className?: string }) {
+/** A roll check on its own. Like a tile without its n, one without a roll stands for all of them. */
+export function CheckIcon({ roll, className = "size-7" }: { roll?: number; className?: string }) {
   return (
     <Framed ground={SKY} className={className}>
       <CheckArt roll={roll} />

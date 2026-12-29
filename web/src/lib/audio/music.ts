@@ -277,8 +277,8 @@ function fairies(): Song {
   return { rate, swing: 0, steps };
 }
 
-/** Night Market: a flute over the kendang, as at a street party. */
-function market(): Song {
+/** Hidden City: a flute over the kendang, as at a street party. */
+function city(): Song {
   const rate = 4;
   const steps = empty(32);
   const A = "Am Am Dm Am F G E Am";
@@ -299,7 +299,7 @@ function market(): Song {
   return { rate, swing: 0.08, steps };
 }
 
-/** Mount Meru: a march uphill, with a gong at the top of every climb. */
+/** Mountain Pass: a march uphill, with a gong at the top of every climb. */
 function mountain(): Song {
   const rate = 4;
   const steps = empty(32);
@@ -321,7 +321,7 @@ function mountain(): Song {
   return { rate, swing: 0, steps };
 }
 
-const WRITERS: Record<SongName, () => Song> = { lobby, "meadow-run": meadow, "serpent-path": serpent, crossroads, sungai: temple, beanstalk, "fairy-rings": fairies, "night-market": market, "mount-meru": mountain };
+const WRITERS: Record<SongName, () => Song> = { lobby, "meadow-run": meadow, "serpent-path": serpent, crossroads, sungai: temple, beanstalk, "fairy-rings": fairies, "night-market": city, "mount-meru": mountain };
 
 /** The song for a race on this board. */
 export const songFor = (board = ""): SongName => (board in WRITERS ? (board as SongName) : "meadow-run");

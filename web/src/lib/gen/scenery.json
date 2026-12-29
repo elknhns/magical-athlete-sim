@@ -429,58 +429,47 @@
       "small": true
     }
   ],
-  "market": [
+  "city": [
     {
-      "name": "stall",
+      "name": "tower",
       "box": [
-        -54,
-        -58,
-        108,
-        106
+        -40,
+        -72,
+        88,
+        140
       ],
       "share": 3,
       "small": false
     },
     {
-      "name": "stall2",
+      "name": "skyscraper",
       "box": [
-        -54,
+        -46,
         -58,
-        108,
-        106
-      ],
-      "share": 2,
-      "small": false
-    },
-    {
-      "name": "lamps",
-      "box": [
-        -49,
-        -43,
-        100,
-        91
+        98,
+        126
       ],
       "share": 3,
       "small": false
     },
     {
-      "name": "cart",
+      "name": "street-lamp",
       "box": [
-        -41,
-        -52,
-        94,
-        96
+        -16,
+        -48,
+        56,
+        95
       ],
-      "share": 2,
+      "share": 3,
       "small": false
     },
     {
-      "name": "crate",
+      "name": "taxi",
       "box": [
-        -27,
-        -27,
-        60,
-        57
+        -44,
+        -34,
+        116,
+        65
       ],
       "share": 2,
       "small": false

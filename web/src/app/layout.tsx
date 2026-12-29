@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 // Draws the lot for the background (globals.css) before the first paint. The
 // pages are static files, so the server can't; "meadow" needs no style of its own.
-const DRAW_SCENE = `document.documentElement.dataset.scene=["meadow","ruins","crossing","temple","beanstalk","fairy","market","meru"][Math.floor(Math.random()*8)]`;
+const DRAW_SCENE = `document.documentElement.dataset.scene=["meadow","ruins","crossing","temple","beanstalk","fairy","city","meru"][Math.floor(Math.random()*8)]`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

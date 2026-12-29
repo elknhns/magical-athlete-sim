@@ -1,6 +1,6 @@
 # Expansion ideas: boards and racers
 
-Status: **the first package is implemented**: the boards Beanstalk, Fairy Rings, Night Market and Mount Meru, and the racers Sisyphus, Pegasus, Davy Jones and Don Quixote (the Tall Tales pack) and Tuyul (Nusantara). So is the Norse pack in section 4. The rest is a proposal. Companion to [boards.md](boards.md) and [roster-v2.md](roster-v2.md).
+Status: **the first package is implemented**: the boards Beanstalk, Fairy Rings, Hidden City and Mountain Pass, and the racers Sisyphus, Pegasus, Davy Jones and Don Quixote (the Tall Tales pack) and Tuyul (Nusantara). So is the Norse pack in section 4. The rest is a proposal. Companion to [boards.md](boards.md) and [roster-v2.md](roster-v2.md).
 
 The numbers come from quick simulations with plain pawns (no abilities, except the one being tested), 20,000 to 40,000 runs each. They show whether an idea is roughly sane, not whether it is balanced. An average racer scores about 1.5 points a race in them, with 4 and 2 points for 1st and 2nd, the average of the real prizes.
 
@@ -34,11 +34,11 @@ Length 36. Rings **5 ↔ 25** and **10 ↔ 30**, laurels on 15 and 20, right bet
 
 A pair 5 ↔ 25 was too swingy (spread 6.0), and with 15 ↔ 30 the Tortoise could go round for ever. A test plays him from every space of every board.
 
-### Night Market (traffic lights)
+### Hidden City (traffic lights)
 
 Length 32. The track crosses itself on 5 = 15 and on 20 = 30, with a traffic light on each. Racers bunch up at red, which is good for Kumbakarna. Rules and numbers in [boards.md](boards.md#traffic-lights).
 
-### Mount Meru (a fork)
+### Mountain Pass (a fork)
 
 Length 33, the same shape on both sides. A short mountain with two roll checks (2 or more to enter, 5 or more past the summit), next to a river that is 6 spaces longer, with laurels and tailwinds. The first version had two roads of the same length and no gate; it gave little to choose between. Rules in [boards.md](boards.md#forks).
 
@@ -92,9 +92,9 @@ The five that are built, in the real game (bots, 180,000 matches with all racers
 | Points during a race | Sisyphus, Don Quixote, Tuyul | Small: laurels already do this |
 | Turn order that can change | Janus, Batara Kala | Medium: order is a fixed list today |
 | Borrowed abilities | Proteus, Kitsune, Orpheus | Medium: abilities are looked up by racer in one place, but that lookup expects a single owner, and a copy makes two |
-| Branches | Mount Meru, Labyrinth | Done: every racer has a road besides its number |
+| Branches | Mountain Pass, Labyrinth | Done: every racer has a road besides its number |
 
-The first two rows are done. Suggested order for the rest: turn order and borrowed abilities; then Mount Meru.
+The first two rows are done. Suggested order for the rest: turn order and borrowed abilities; then Mountain Pass.
 
 ## 4. The Norse pack
 

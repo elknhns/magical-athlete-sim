@@ -29,7 +29,7 @@ test("the high road leaves at the fork, skips numbers and comes back", () => {
   expect(walk(27, 24, true)).toEqual([27, 26, 25, 24]);
 });
 
-test("Mount Meru is the same on both sides", () => {
+test("Mountain Pass is the same on both sides", () => {
   const board = boardById("mount-meru");
   const cells = [...board.start, ...board.spaces.map((s) => s.cell), ...board.finish, ...board.fork!.spaces.map((s) => s.cell)].map(([x, y]) => `${x},${y}`);
   const mirrored = cells.map((c) => c.split(",").map(Number)).map(([x, y]) => `${11 - x},${y}`);

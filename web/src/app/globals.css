@@ -140,9 +140,9 @@ html[data-scene="fairy"] body {
   --ground: #3f8f86;
   --scene: url("/board/fairy.svg");
 }
-html[data-scene="market"] body {
+html[data-scene="city"] body {
   --ground: #4b3f7a;
-  --scene: url("/board/market.svg");
+  --scene: url("/board/city.svg");
 }
 html[data-scene="meru"] body {
   --ground: #8fd0b4;
@@ -172,9 +172,9 @@ body:has(.race[data-art="fairy"]) {
   --ground: #3f8f86;
   --scene: url("/board/fairy/ground.svg");
 }
-body:has(.race[data-art="market"]) {
+body:has(.race[data-art="city"]) {
   --ground: #4b3f7a;
-  --scene: url("/board/market/ground.svg");
+  --scene: url("/board/city/ground.svg");
 }
 body:has(.race[data-art="meru"]) {
   --ground: #8fd0b4;

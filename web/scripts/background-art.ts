@@ -358,57 +358,66 @@ function stump(x: number, y: number, s: number): string {
 const glowworm = (x: number, y: number) =>
   `<circle cx="${f(x)}" cy="${f(y)}" r="10" fill="${WOOD.glow}" opacity="0.35"/><circle cx="${f(x)}" cy="${f(y)}" r="4" fill="${WOOD.glow}" stroke="${C.ink}" stroke-width="2"/>`;
 
-// ---- Night Market: stalls and lamps after dark ----
+// ---- Hidden City: a city that only shows itself at night ----
 
-const MARKET = { ground: "#4b3f7a", dark: "#40356b", wood: "#a9683a", glow: "#ffd76a", rock: "#7d73ad", rockLight: "#a69dd0" };
+const CITY = { ground: "#4b3f7a", dark: "#40356b", mist: "#6a5ca3", glow: "#ffd76a", unlit: "#3a3064", metal: "#8d82bf" };
 
-/** A food stall with a striped awning. */
-function stall(x: number, y: number, s: number, color: string): string {
-  const stripes = [-40, -24, -8, 8, 24].map((l, i) => shape(`M${l} -34H${l + 16}V-16A8 8 0 0 1 ${l} -16Z`, i % 2 ? C.white : color));
+const beacon = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="9" fill="${CITY.glow}" opacity="0.35"/><circle cx="${x}" cy="${y}" r="4.5" fill="${CITY.glow}" ${OUTLINE}/>`;
+
+/** Rows of windows, some of them dark. */
+const windows = (left: number, top: number, rows: string[]) =>
+  rows.flatMap((row, i) => [...row].map((w, j) => `<rect x="${left + j * 12}" y="${top + i * 13}" width="7" height="8" rx="1.5" fill="${w === "1" ? CITY.glow : CITY.unlit}"/>`)).join("");
+
+/** A tower with a stepped golden roof. */
+function tower(x: number, y: number, s: number): string {
   return at(x, y, s,
-    `<circle cx="0" cy="-4" r="54" fill="${MARKET.glow}" opacity="0.2"/>`,
-    shadow(4, 39, 46, 8),
-    shape("M-36 -20H-30V38H-36ZM30 -20H36V38H30Z", C.woodDark),
-    shape("M-38 10H38V34H-38Z", MARKET.wood),
-    `<circle cx="-22" cy="3" r="8" fill="${C.red}" ${OUTLINE}/><circle cx="-5" cy="3" r="8" fill="${C.yellow}" ${OUTLINE}/><circle cx="13" cy="3" r="8" fill="${C.leafLight}" ${OUTLINE}/>`,
-    ...stripes,
+    shadow(4, 58, 40, 8),
+    line("M0 -58V-44", C.ink, 5),
+    beacon(0, -61),
+    shape("M-27 -18H27V56H-27Z", C.teal),
+    shape("M-34 -16L-17 -30H17L34 -16Z", C.yellow),
+    shape("M-19 -30L0 -48L19 -30Z", C.yellow),
+    windows(-21.5, -9, ["1101", "1011", "0111"]),
+    shape("M-9 56V40A9 9 0 0 1 9 40V56Z", CITY.glow),
   );
 }
 
-/** A satay cart with its smoke. */
-function cart(x: number, y: number, s: number): string {
+/** A taller, rounded glass tower next to a lower block. */
+function skyscraper(x: number, y: number, s: number): string {
   return at(x, y, s,
-    shadow(3, 35, 42, 7),
-    line("M-8 -26C-16 -34 0 -38 -7 -47M10 -26C2 -34 18 -38 11 -47", "#8d82bf", 5),
-    line("M34 0L48 -8", C.ink, 6),
-    shape("M-34 -8H34V18H-34Z", C.teal),
-    shape("M-38 -16H38V-6H-38Z", "#5a5570"),
-    line("M-24 -20H-8M0 -20H16", C.orange, 7),
-    `<circle cx="-18" cy="24" r="11" fill="${MARKET.wood}" ${OUTLINE}/><circle cx="18" cy="24" r="11" fill="${MARKET.wood}" ${OUTLINE}/>`,
+    shadow(4, 58, 46, 8),
+    shape("M4 0H40V56H4Z", C.pink),
+    windows(18, 9, ["10", "11", "01"]),
+    shape("M-36 56V-34A21 21 0 0 1 6 -34V56Z", C.purple),
+    windows(-30.5, -30, ["101", "110", "011", "111", "101", "010"]),
   );
 }
 
-/** Paper lamps on a string between two poles. */
-function lamps(x: number, y: number, s: number): string {
-  const lamp = (px: number, py: number, color: string) => `<circle cx="${px}" cy="${py}" r="19" fill="${MARKET.glow}" opacity="0.25"/><ellipse cx="${px}" cy="${py}" rx="10" ry="12" fill="${color}" ${OUTLINE}/>`;
+function streetLamp(x: number, y: number, s: number): string {
   return at(x, y, s,
-    shadow(2, 40, 46, 6),
-    shape("M-46 -40H-40V40H-46ZM40 -40H46V40H40Z", C.woodDark),
-    line("M-42 -34Q0 -12 42 -34", C.ink, 3),
-    lamp(-22, -12, C.red), lamp(0, -7, C.yellow), lamp(22, -12, C.pink),
+    shadow(2, 40, 16, 5),
+    `<circle cx="17" cy="-24" r="21" fill="${CITY.glow}" opacity="0.25"/>`,
+    line("M-6 38V-26Q-6 -38 6 -38H14", C.ink, 10),
+    line("M-6 38V-26Q-6 -38 6 -38H14", CITY.metal, 4),
+    shape("M7 -36H27L23 -27H11Z", C.teal),
+    `<circle cx="17" cy="-23" r="5.5" fill="${CITY.glow}" ${OUTLINE}/>`,
   );
 }
 
-function crate(x: number, y: number, s: number): string {
+function taxi(x: number, y: number, s: number): string {
   return at(x, y, s,
-    shadow(3, 22, 28, 6),
-    `<circle cx="-11" cy="-10" r="9" fill="${C.orange}" ${OUTLINE}/><circle cx="9" cy="-10" r="9" fill="${C.orange}" ${OUTLINE}/><circle cx="-1" cy="-15" r="9" fill="${C.orange}" ${OUTLINE}/>`,
-    shape("M-24 -7H24V21H-24Z", MARKET.wood),
-    line("M-18 3H18M-18 12H18", C.woodDark, 4),
+    `<path d="M40 2L70 -7V17L40 9Z" fill="${CITY.glow}" opacity="0.3"/>`,
+    shadow(2, 22, 44, 7),
+    shape("M-9 -30H9V-21H-9Z", C.white),
+    shape("M-24 -2L-16 -21H14L25 -2Z", "#a7e6ff"),
+    line("M0 -21V-2", C.ink, 4),
+    shape("M-40 -3H34Q42 -3 42 5V15H-40Z", C.yellow),
+    [-32, -20, -8, 4, 16].map((l) => `<rect x="${l}" y="4" width="6" height="5" fill="${C.ink}"/>`).join(""),
+    `<circle cx="-22" cy="16" r="9" fill="#5a5570" ${OUTLINE}/><circle cx="22" cy="16" r="9" fill="#5a5570" ${OUTLINE}/>`,
   );
 }
 
-// ---- Mount Meru: high up, between the snow and the river ----
+// ---- Mountain Pass: high up, between the snow and the river ----
 
 const MERU = { ground: "#8fd0b4", dark: "#78bfa2", rock: "#8a87a8", rockDark: "#716e92", snow: "#ffffff", gate: "#c96f4a", rockLight: "#b3b0cb" };
 
@@ -581,19 +590,18 @@ SCENES.fairy = {
   ],
 };
 
-SCENES.market = {
+SCENES.city = {
   seed: 17,
-  ground: MARKET.ground,
+  ground: CITY.ground,
   flat: (spread, rand) => [
-    ...spread(22, 200).map((p) => patch(p.x, p.y, 0.9 + rand() * 1.1, rand, MARKET.dark)),
-    ...spread(60, 90).map((p) => `<path d="${blob(p.x, p.y, 13, 8, 0.3, rand, 7)}" fill="${MARKET.dark}"/>`),
+    ...spread(22, 200).map((p) => patch(p.x, p.y, 0.9 + rand() * 1.1, rand, CITY.dark)),
+    ...spread(26, 170).map((p) => `<path d="${blob(p.x, p.y, 62, 9, 0.35, rand, 9)}" fill="${CITY.mist}" opacity="0.45"/>`),
   ],
   props: [
-    { name: "stall", box: [-54, -58, 108, 106], share: 3, svg: () => stall(0, 0, 1, C.red) },
-    { name: "stall2", box: [-54, -58, 108, 106], share: 2, svg: () => stall(0, 0, 1, C.teal) },
-    { name: "lamps", box: [-49, -43, 100, 91], share: 3, svg: () => lamps(0, 0, 1) },
-    { name: "cart", box: [-41, -52, 94, 96], share: 2, svg: () => cart(0, 0, 1) },
-    { name: "crate", box: [-27, -27, 60, 57], share: 2, svg: () => crate(0, 0, 1) },
+    { name: "tower", box: [-40, -72, 88, 140], share: 3, svg: () => tower(0, 0, 1) },
+    { name: "skyscraper", box: [-46, -58, 98, 126], share: 3, svg: () => skyscraper(0, 0, 1) },
+    { name: "street-lamp", box: [-16, -48, 56, 95], share: 3, svg: () => streetLamp(0, 0, 1) },
+    { name: "taxi", box: [-44, -34, 116, 65], share: 2, svg: () => taxi(0, 0, 1) },
     { name: "firefly", box: [-11, -11, 22, 22], share: 1, small: true, svg: () => firefly(0, 0) },
   ],
 };

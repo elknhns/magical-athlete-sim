@@ -157,7 +157,7 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 11. **UI redesign ✅** — every screen follows the design canvas.
 12. **Nusantara pack ✅** — 12 more racers, switched on per room.
 13. **Rules, spectators, web tests ✅** — the rules at `/rules` and behind the “?” in a game, with each racer's fine print (`content/notes.json`); anyone with the code can watch without a seat, up to 20 per room; Vitest and Playwright run in CI. The three weakest racers (the Tortoise, Si Kabayan, Arjuna) got stronger.
-14. **Tall Tales ✅** — the boards Beanstalk and Fairy Rings, with tiles that jump, Night Market with traffic lights and Mount Meru with a fork, and Sisyphus, Pegasus, Davy Jones, Don Quixote and Tuyul, who play with points and the start. What is next is in [docs/expansion.md](docs/expansion.md).
+14. **Tall Tales ✅** — the boards Beanstalk and Fairy Rings, with tiles that jump, the Hidden City with traffic lights and Mountain Pass with a fork, and Sisyphus, Pegasus, Davy Jones, Don Quixote and Tuyul, who play with points and the start. What is next is in [docs/expansion.md](docs/expansion.md).
 15. **Changelog ✅** — changes to racers and boards in `content/changelog.json`; every page shows a bar until a player has seen them, and `/changelog` has them all. Each entry has a version, which the tests check.
 16. **Norse pack ✅** — 12 racers who play with fate, trips, the prizes and the end of the race.
 17. **Next:** print export for paper playtests.

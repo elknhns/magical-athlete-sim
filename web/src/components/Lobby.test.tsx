@@ -51,3 +51,14 @@ test("the lobby only promises the boards that a match gets to", () => {
   rerender(<Lobby room={rotate(4)} send={vi.fn()} onSit={vi.fn()} />);
   expect(screen.getByText(all)).toBeTruthy();
 });
+
+test("every board says which special tiles it has", () => {
+  open(roomFor("a"));
+  for (const name of [
+    /^Meadow Run\s*No special tiles$/,
+    /^Beanstalk\s*Tiles: laurel, beanstalk, giant's boot$/,
+    /^Mountain Pass\s*Tiles: tailwind, pitfall, laurel, trip tile, roll check$/,
+  ]) {
+    expect(screen.getByRole("button", { name })).toBeTruthy();
+  }
+});

@@ -9,7 +9,7 @@ import serpentPath from "../../../content/boards/serpent-path.json";
 import mountMeru from "../../../content/boards/mount-meru.json";
 import nightMarket from "../../../content/boards/night-market.json";
 import sungai from "../../../content/boards/sungai.json";
-import type { Board, Pack, Racer } from "./protocol";
+import type { Board, Pack, Racer, TileKind } from "./protocol";
 
 /** Every board, in the order the lobby lists them. */
 export const BOARDS = [meadowRun, serpentPath, crossroads, sungai, beanstalk, fairyRings, nightMarket, mountMeru] as Board[];
@@ -58,8 +58,11 @@ export function stepsTo(b: Board, from: number, to: number, high = false): numbe
 /** The space with this number, on the high road or not where the track splits. */
 export const spaceAt = (b: Board, pos: number, high = false) => (high && splits(b, pos) ? b.fork!.spaces[pos - enter(b)] : b.spaces[pos - 1]);
 
-/** Every tile on a board, one of each kind. */
-export const tileKinds = (b: Board) => [...new Map([...b.spaces, ...(b.fork?.spaces ?? [])].flatMap((s) => (s.tile ? [[s.tile.kind, s.tile] as const] : []))).values()];
+const TILE_ORDER: TileKind[] = ["tailwind", "pitfall", "laurel", "trip", "vine", "ring", "boot", "light"];
+
+/** Every tile on a board, one of each kind, always in the order of the rules. */
+export const tileKinds = (b: Board) =>
+  [...new Map([...b.spaces, ...(b.fork?.spaces ?? [])].flatMap((s) => (s.tile ? [[s.tile.kind, s.tile] as const] : []))).values()].sort((x, y) => TILE_ORDER.indexOf(x.kind) - TILE_ORDER.indexOf(y.kind));
 
 /** "35 spaces, 4 corners". A fork gives one count for each road. */
 export function sizeOf(b: Board): string {
