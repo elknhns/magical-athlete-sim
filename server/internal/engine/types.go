@@ -5,13 +5,17 @@ import "github.com/mythmarathon/content"
 // Types in this file go over the wire as they are. web/src/lib/gen is
 // generated from them (pnpm gen).
 
+// RacersPerPlayer is how many racers each player drafts, which is also the
+// number of races.
+const RacersPerPlayer = 4
+
 // BoardMode is how a match picks the board of each race.
 type BoardMode string
 
 const (
 	BoardModeOne    BoardMode = "one"    // the same board every race
 	BoardModeRotate BoardMode = "rotate" // the listed boards in turn
-	BoardModeRandom BoardMode = "random" // one of the listed boards, drawn every race
+	BoardModeRandom BoardMode = "random" // drawn from the listed boards, none again before all were played
 )
 
 // Settings are the host's choices for a match.

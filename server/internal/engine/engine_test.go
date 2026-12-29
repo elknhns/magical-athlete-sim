@@ -127,8 +127,17 @@ func TestBoardsRotateAndAreDrawn(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	for seed := range uint64(20) {
+		drawn := map[string]bool{}
 		for _, b := range boards(everything, seed) {
-			seen[b] = true
+			if drawn[b] {
+				t.Errorf("random, seed %d: %s came twice", seed, b)
+			}
+			drawn[b], seen[b] = true, true
+		}
+		// With fewer boards than races, each has its turn before one comes back.
+		got := boards(Settings{BoardMode: BoardModeRandom, Boards: two}, seed)
+		if got[0] == got[1] || got[2] == got[3] {
+			t.Errorf("random, seed %d: %v", seed, got)
 		}
 	}
 	if len(seen) != len(content.Boards) {

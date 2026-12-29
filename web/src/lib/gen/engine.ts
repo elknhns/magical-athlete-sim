@@ -5,6 +5,11 @@ import type * as content from "./content";
 // source: types.go
 
 /**
+ * RacersPerPlayer is how many racers each player drafts, which is also the
+ * number of races.
+ */
+export const RacersPerPlayer = 4;
+/**
  * BoardMode is how a match picks the board of each race.
  */
 export type BoardMode =
@@ -13,7 +18,7 @@ export type BoardMode =
   | typeof BoardModeRandom;
 export const BoardModeOne = "one"; // the same board every race
 export const BoardModeRotate = "rotate"; // the listed boards in turn
-export const BoardModeRandom = "random"; // one of the listed boards, drawn every race
+export const BoardModeRandom = "random"; // drawn from the listed boards, none again before all were played
 /**
  * Settings are the host's choices for a match.
  */

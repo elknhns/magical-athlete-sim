@@ -32,10 +32,6 @@ func DefaultConfig() Config {
 	return Config{FinishersPerRace: 2}
 }
 
-// RacersPerPlayer is how many racers each player drafts, which is also the
-// number of races.
-const RacersPerPlayer = 4
-
 // Prizes are the points for finishing 1st and 2nd, race by race. Later races
 // are worth more, so it pays to save a strong racer.
 var Prizes = [RacersPerPlayer][]int{{3, 1}, {4, 2}, {4, 2}, {5, 3}}
@@ -338,14 +334,20 @@ func (s *State) Active() *Runner {
 // Board is the track of the current (or upcoming) race.
 func (s *State) Board() *content.Board { return content.BoardByID(s.Race.Board) }
 
-// drawBoard picks the board for race number.
+// drawBoard picks the board for race number. A random one is only drawn again
+// once all the others have been played as often.
 func (s *State) drawBoard(number int) string {
 	b := s.Settings.Boards
 	switch s.Settings.BoardMode {
 	case BoardModeRotate:
 		return b[(number-1)%len(b)]
 	case BoardModeRandom:
-		return s.randomOf(b)
+		played := map[string]int{}
+		for _, r := range s.Results {
+			played[r.Board]++
+		}
+		least := played[slices.MinFunc(b, func(x, y string) int { return played[x] - played[y] })]
+		return s.randomOf(slices.DeleteFunc(slices.Clone(b), func(id string) bool { return played[id] > least }))
 	}
 	return b[0]
 }

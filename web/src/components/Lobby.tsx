@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BOARDS, boardById, PACKS, packSize } from "@/lib/content";
+import { RacersPerPlayer as RACES } from "@/lib/gen/engine";
 import type { BoardMode, ClientMessage, RoomView, Settings } from "@/lib/protocol";
 import { seatAt } from "@/lib/seats";
 import { useScrollToTop } from "@/lib/useScrollToTop";
@@ -150,7 +151,8 @@ function Boards({ settings, change }: { settings: Settings; change: Change }) {
     else if (boards.length > 1) change?.({ boards: boards.filter((b) => b !== id) });
   };
 
-  const names = inUse.map((id) => boardById(id).name);
+  const names = inUse.slice(0, RACES).map((id) => boardById(id).name);
+  const left = inUse.length - names.length;
   return (
     <Card className="flex flex-col gap-2.5">
       <h2 className="font-title text-lg">Boards</h2>
@@ -195,8 +197,8 @@ function Boards({ settings, change }: { settings: Settings; change: Change }) {
         {mode === "one"
           ? `Every race is on ${names[0]}.`
           : mode === "rotate"
-            ? `In this order: ${names.join(", ")}.`
-            : "Each race draws one of the chosen boards."}
+            ? `In this order: ${names.join(", ")}.${left ? ` A match has ${RACES} races, so the other ${left === 1 ? "one isn’t" : `${left} aren’t`} played.` : ""}`
+            : "Each race draws one of the chosen boards. None comes back before all have been played."}
       </p>
     </Card>
   );

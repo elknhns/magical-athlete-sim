@@ -38,3 +38,16 @@ test("there's no seat to take in a full room", () => {
   open({ ...roomFor(""), maxPlayers: 2 });
   expect(screen.queryByRole("button", { name: "Take a seat" })).toBeNull();
 });
+
+test("the lobby only promises the boards that a match gets to", () => {
+  const room = roomFor("a");
+  const boards = ["meadow-run", "serpent-path", "crossroads", "sungai", "beanstalk", "fairy-rings"];
+  const rotate = (n: number) => ({ ...room, settings: { ...room.settings, boardMode: "rotate" as const, boards: boards.slice(0, n) } });
+  const { rerender } = render(<Lobby room={rotate(6)} send={vi.fn()} onSit={vi.fn()} />);
+  const all = "In this order: Meadow Run, Serpent Path, Crossroads, Temple of Gongs.";
+  expect(screen.getByText(`${all} A match has 4 races, so the other 2 aren’t played.`)).toBeTruthy();
+  rerender(<Lobby room={rotate(5)} send={vi.fn()} onSit={vi.fn()} />);
+  expect(screen.getByText(`${all} A match has 4 races, so the other one isn’t played.`)).toBeTruthy();
+  rerender(<Lobby room={rotate(4)} send={vi.fn()} onSit={vi.fn()} />);
+  expect(screen.getByText(all)).toBeTruthy();
+});

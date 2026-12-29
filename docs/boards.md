@@ -144,8 +144,8 @@ In a physical edition, two boards share one double-sided printed board.
 A room setting the host picks in the lobby:
 
 - **One board** for the whole match.
-- **Rotate**: each race uses the next board in a list.
-- **Random**: each race draws a board.
+- **Rotate**: each race uses the next board in a list. A match has 4 races, so a fifth board is never reached.
+- **Random**: each race draws a board. None comes back before all the chosen ones have been played.
 
 The board for the next race is shown before the secret pick, so players can choose racers that suit it.
 
