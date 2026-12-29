@@ -2,7 +2,7 @@
 
 export interface RacerArt {
   /** The set the card is from, and its number in it. */
-  pack: "base" | "nusantara";
+  pack: "base" | "nusantara" | "tales" | "norse";
   no: number;
   sky: string;
   frame: string;
@@ -39,8 +39,14 @@ export const WREATH = {
 /** The Nusantara pack's symbol, a batik kawung flower: viewBox 1 1 22 22, this petal turned about 12 12. */
 export const KAWUNG = { petal: "M12 11C7.6 8.6 7.2 3 12 .6C16.8 3 16.4 8.6 12 11Z", turns: [45, 135, 225, 315] };
 
+/** The Tall Tales pack's symbol, an open book: viewBox 1 1 22 22. */
+export const BOOK = ["M11 6.6C8.4 4.2 5 3.6 1.6 4.4V18.6C5 17.8 8.4 18.2 11 20.6Z", "M13 6.6C15.6 4.2 19 3.6 22.4 4.4V18.6C19 17.8 15.6 18.2 13 20.6Z"];
+
+/** The Norse pack's symbol, Thor's hammer: viewBox 1 1 22 22. */
+export const HAMMER = "M10 2H14V11H19.5L22 14V21H14.5L12 22.5L9.5 21H2V14L4.5 11H10Z";
+
 /** Cards in each set. */
-export const SET_SIZE = { base: 26, nusantara: 12 };
+export const SET_SIZE = { base: 26, nusantara: 13, tales: 4, norse: 12 };
 
 export const RACER_ART: Partial<Record<string, RacerArt>> = {
   medusa: { pack: "base", no: 1, sky: "#ff9ec4", frame: "#12a08f", inner: "#ff6a4d", accent: "#ffd23f", text: "#4a1d96", ability: "#b3124e", x: -0.62, y: 21.24, width: 281.25, height: 312.5 },
@@ -81,4 +87,21 @@ export const RACER_ART: Partial<Record<string, RacerArt>> = {
   jonggrang: { pack: "nusantara", no: 10, sky: "#ffc3a0", frame: "#7a1f55", inner: "#ffcb2f", accent: "#f7b6d2", text: "#641745", ability: "#641745", x: 13.74, y: 31.47, width: 252.52, height: 280.58 },
   arjuna: { pack: "nusantara", no: 11, sky: "#d6f0c4", frame: "#23408f", inner: "#d8342b", accent: "#ffd65a", text: "#1c3373", ability: "#1c3373", x: 4.01, y: 23.54, width: 271.98, height: 302.2 },
   naga: { pack: "nusantara", no: 12, sky: "#ffd9e6", frame: "#17633a", inner: "#ffc52e", accent: "#ff9d86", text: "#124d2d", ability: "#124d2d", x: -0.62, y: 23.8, width: 281.25, height: 312.5 },
+  tuyul: { pack: "nusantara", no: 13, sky: "#ffd6c2", frame: "#243b6b", inner: "#e8463a", accent: "#ffd84f", text: "#1d3058", ability: "#1d3058", x: -0.62, y: 29.66, width: 281.25, height: 312.5 },
+  sisyphus: { pack: "tales", no: 1, sky: "#f3dfae", frame: "#5a5f73", inner: "#e2572b", accent: "#ffd98a", text: "#3f4356", ability: "#3f4356", x: -0.62, y: 31.61, width: 281.25, height: 312.5 },
+  pegasus: { pack: "tales", no: 2, sky: "#fff0a8", frame: "#6a3fa0", inner: "#ff6fa5", accent: "#ffe27a", text: "#52307f", ability: "#52307f", x: -0.62, y: 15.25, width: 281.25, height: 312.5 },
+  davyjones: { pack: "tales", no: 3, sky: "#ffc9b0", frame: "#0f3d4a", inner: "#d8a02b", accent: "#9fe0d0", text: "#0c333e", ability: "#0c333e", x: -0.62, y: 21.6, width: 281.25, height: 312.5 },
+  quixote: { pack: "tales", no: 4, sky: "#bfe6dc", frame: "#8a3b12", inner: "#ffb52e", accent: "#ffdf9e", text: "#6e2e0d", ability: "#6e2e0d", x: -0.62, y: 14.52, width: 281.25, height: 312.5 },
+  skuld: { pack: "norse", no: 1, sky: "#ffe3b0", frame: "#46307a", inner: "#8fd3ff", accent: "#ffd98a", text: "#3a2766", ability: "#3a2766", x: -0.62, y: 22.21, width: 281.25, height: 312.5 },
+  fenrir: { pack: "norse", no: 2, sky: "#ffd9a0", frame: "#3b4256", inner: "#e8463a", accent: "#ffe27a", text: "#2f3547", ability: "#2f3547", x: -0.62, y: 17.82, width: 281.25, height: 312.5 },
+  vidar: { pack: "norse", no: 3, sky: "#cfe8b4", frame: "#7a1f2b", inner: "#7fbf5a", accent: "#ffe08a", text: "#651924", ability: "#651924", x: -0.62, y: 18.18, width: 281.25, height: 312.5 },
+  njord: { pack: "norse", no: 4, sky: "#ffe9a8", frame: "#1f3f7a", inner: "#ff6b57", accent: "#ffe27a", text: "#1a3566", ability: "#1a3566", x: -0.62, y: 20.63, width: 281.25, height: 312.5 },
+  ratatoskr: { pack: "norse", no: 5, sky: "#ffe08c", frame: "#7a2a18", inner: "#6cc04a", accent: "#ffd98a", text: "#672313", ability: "#672313", x: -0.62, y: 10.13, width: 281.25, height: 312.5 },
+  einherji: { pack: "norse", no: 6, sky: "#ffd3b8", frame: "#2d4a7c", inner: "#f2b430", accent: "#ffe9a0", text: "#263e69", ability: "#263e69", x: -0.62, y: 27.22, width: 281.25, height: 312.5 },
+  surtr: { pack: "norse", no: 7, sky: "#ffe7a3", frame: "#3a1f4a", inner: "#ff6a2b", accent: "#ffd23f", text: "#3a1f4a", ability: "#3a1f4a", x: -0.62, y: 20.38, width: 281.25, height: 312.5 },
+  valkyrie: { pack: "norse", no: 8, sky: "#ffd6dc", frame: "#1f5a45", inner: "#ffb52e", accent: "#ffe9a0", text: "#1a4b3a", ability: "#1a4b3a", x: 4.4, y: 25.73, width: 271.19, height: 301.32 },
+  andvari: { pack: "norse", no: 9, sky: "#d3ecc4", frame: "#6b1f2a", inner: "#ffc21a", accent: "#ffe79a", text: "#5a1a23", ability: "#5a1a23", x: -0.62, y: 26.0, width: 281.25, height: 312.5 },
+  sleipnir: { pack: "norse", no: 10, sky: "#ffdf9e", frame: "#4a3f8a", inner: "#ff6fa5", accent: "#c9f0ff", text: "#3e3575", ability: "#3e3575", x: -0.62, y: 15.74, width: 281.25, height: 312.5 },
+  jormungandr: { pack: "norse", no: 11, sky: "#fff0b0", frame: "#0f4a55", inner: "#ff5c4d", accent: "#ffd98a", text: "#0d3f49", ability: "#0d3f49", x: -0.62, y: 17.57, width: 281.25, height: 312.5 },
+  hel: { pack: "norse", no: 12, sky: "#ffd8ec", frame: "#1f4a3a", inner: "#b06fe0", accent: "#d8ffd9", text: "#1a3e31", ability: "#1a3e31", x: 2.8, y: 25.73, width: 274.39, height: 304.88 },
 };

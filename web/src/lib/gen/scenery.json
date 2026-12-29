@@ -292,5 +292,288 @@
       "share": 1,
       "small": true
     }
+  ],
+  "beanstalk": [
+    {
+      "name": "cloud",
+      "box": [
+        -55,
+        -30,
+        110,
+        54
+      ],
+      "share": 4,
+      "small": false
+    },
+    {
+      "name": "castle",
+      "box": [
+        -54,
+        -64,
+        108,
+        110
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "sprout",
+      "box": [
+        -38,
+        -46,
+        74,
+        90
+      ],
+      "share": 3,
+      "small": false
+    },
+    {
+      "name": "boot",
+      "box": [
+        -38,
+        -44,
+        90,
+        88
+      ],
+      "share": 1,
+      "small": false
+    },
+    {
+      "name": "egg",
+      "box": [
+        -28,
+        -24,
+        58,
+        52
+      ],
+      "share": 1,
+      "small": false
+    }
+  ],
+  "fairy": [
+    {
+      "name": "toadstool",
+      "box": [
+        -47,
+        -55,
+        94,
+        98
+      ],
+      "share": 3,
+      "small": false
+    },
+    {
+      "name": "toadstool2",
+      "box": [
+        -47,
+        -55,
+        94,
+        98
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "home",
+      "box": [
+        -49,
+        -47,
+        98,
+        98
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "stump",
+      "box": [
+        -40,
+        -23,
+        80,
+        54
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "rock",
+      "box": [
+        -26,
+        -18,
+        54,
+        38
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "glowworm",
+      "box": [
+        -11,
+        -11,
+        22,
+        22
+      ],
+      "share": 2,
+      "small": true
+    },
+    {
+      "name": "blue-flower",
+      "box": [
+        -13,
+        -13,
+        26,
+        26
+      ],
+      "share": 1,
+      "small": true
+    }
+  ],
+  "market": [
+    {
+      "name": "stall",
+      "box": [
+        -54,
+        -58,
+        108,
+        106
+      ],
+      "share": 3,
+      "small": false
+    },
+    {
+      "name": "stall2",
+      "box": [
+        -54,
+        -58,
+        108,
+        106
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "lamps",
+      "box": [
+        -49,
+        -43,
+        100,
+        91
+      ],
+      "share": 3,
+      "small": false
+    },
+    {
+      "name": "cart",
+      "box": [
+        -41,
+        -52,
+        94,
+        96
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "crate",
+      "box": [
+        -27,
+        -27,
+        60,
+        57
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "firefly",
+      "box": [
+        -11,
+        -11,
+        22,
+        22
+      ],
+      "share": 1,
+      "small": true
+    }
+  ],
+  "meru": [
+    {
+      "name": "peak",
+      "box": [
+        -53,
+        -38,
+        112,
+        88
+      ],
+      "share": 3,
+      "small": false
+    },
+    {
+      "name": "pine",
+      "box": [
+        -29,
+        -48,
+        58,
+        92
+      ],
+      "share": 4,
+      "small": false
+    },
+    {
+      "name": "gate",
+      "box": [
+        -42,
+        -44,
+        90,
+        91
+      ],
+      "share": 1,
+      "small": false
+    },
+    {
+      "name": "waterfall",
+      "box": [
+        -49,
+        -33,
+        98,
+        75
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "rock",
+      "box": [
+        -26,
+        -18,
+        54,
+        38
+      ],
+      "share": 2,
+      "small": false
+    },
+    {
+      "name": "white-flower",
+      "box": [
+        -13,
+        -13,
+        26,
+        26
+      ],
+      "share": 1,
+      "small": true
+    },
+    {
+      "name": "pink-flower",
+      "box": [
+        -13,
+        -13,
+        26,
+        26
+      ],
+      "share": 1,
+      "small": true
+    }
   ]
 }

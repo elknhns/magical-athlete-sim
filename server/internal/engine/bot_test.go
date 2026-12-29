@@ -140,7 +140,7 @@ func TestRacerStrength(t *testing.T) {
 		for _, r := range s.Results {
 			for _, p := range r.Placings {
 				starts[p.RacerID]++
-				points[p.RacerID] += p.Points + p.Laurels
+				points[p.RacerID] += p.Points + p.Laurels + p.Coins
 			}
 		}
 	}

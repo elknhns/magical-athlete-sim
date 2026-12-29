@@ -14,14 +14,16 @@ export const SLIDE_MS = 150;
  * racers go straight there, and everyone does without motion. Sliding
  * racers take the track too, only faster. Returns
  * the space to draw each racer on, which racers are mid-walk, and whether
- * the last step has landed. Every step on foot is reported to onStep.
+ * the last step has landed. Every step on foot is reported to onStep, and
+ * next says which space comes after one on the way to another.
  */
-export function useSteppedPositions(runners: Runner[], leaping: Set<string>, sliding: Set<string>, onStep?: (racerId: string) => void): { pos: Map<string, number>; walking: Set<string>; landed: boolean } {
+export function useSteppedPositions(runners: Runner[], leaping: Set<string>, sliding: Set<string>, onStep?: (racerId: string) => void, next: (racerId: string, at: number, want: number) => number = (_, at, want) => at + Math.sign(want - at)): { pos: Map<string, number>; walking: Set<string>; landed: boolean } {
   const key = runners.map((r) => `${r.racerId}:${r.pos}${leaping.has(r.racerId) ? "!" : sliding.has(r.racerId) ? "~" : ""}`).join(",");
   const [pos, setPos] = useState(() => parse(key).pos);
   const [landed, setLanded] = useState(true);
   const current = useRef(pos);
   const stepped = useEffectEvent((racerId: string) => onStep?.(racerId));
+  const after = useEffectEvent(next);
 
   useEffect(() => {
     const { pos: target, leaps } = parse(key);
@@ -40,7 +42,7 @@ export function useSteppedPositions(runners: Runner[], leaping: Set<string>, sli
           next.set(id, want); // new racers appear where they are, leaping ones go straight there
           continue;
         }
-        const step = at + Math.sign(want - at);
+        const step = after(id, at, want);
         next.set(id, step);
         moving = true;
         if (!slid) stepped(id);

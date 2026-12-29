@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, friendlyError } from "@/lib/api";
 import { getSavedName, normalizeCode, saveName, saveSeat } from "@/lib/session";
+import { VERSION } from "@/lib/news";
 import { NameField } from "./NameField";
 import { Button, Card, ErrorText, Input } from "./ui";
 
@@ -85,9 +86,15 @@ export function Home() {
       </button>
 
       <ErrorText>{error}</ErrorText>
-      <Link href="/rules" className="btn bg-white text-ink">
-        How to play
-      </Link>
+      <div className="flex gap-2">
+        <Link href="/rules" className="btn flex-1 bg-white text-ink">
+          How to play
+        </Link>
+        <Link href="/changelog" className="btn flex-1 bg-white text-ink">
+          What’s new
+        </Link>
+      </div>
+      <p className="-mt-3 text-center text-xs font-bold text-muted">Version {VERSION}</p>
     </Card>
   );
 }

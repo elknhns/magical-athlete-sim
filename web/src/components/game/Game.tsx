@@ -19,6 +19,20 @@ import { RaceResults } from "./RaceResults";
 import { RaceScreen } from "./RaceScreen";
 import { SecretPick } from "./SecretPick";
 
+/** What the number on a racer's card means. */
+function tokensNote(racerId: string, n: number): string {
+  switch (racerId) {
+    case "ratatoskr":
+      return `His number is ${n}, his last roll.`;
+    case "einherji":
+      return `+${n} on his roll for the rest of the race.`;
+    case "surtr":
+      return `${n} of 5 trips so far.`;
+    default:
+      return `+${n} on its next move.`;
+  }
+}
+
 /** What a racer's card should add about this race. */
 function notesOn(run: Runner | undefined): string[] {
   if (!run) return [];
@@ -28,7 +42,10 @@ function notesOn(run: Runner | undefined): string[] {
     run.cursed && "Cursed: its ability does nothing for now.",
     run.usedOnce && "Has used its ability this race.",
     run.racerId === "phaethon" && (run.falling ? "Falling: −1 on its roll." : "Rising: +2 on its roll."),
-    run.tokens && `+${run.tokens} on its next move.`,
+    run.ring && "Bears the cursed ring: +2 on its roll, and −1 point if it still has it when the race ends.",
+    run.racerId === "skuld" && run.echoed && "Has carved this round.",
+    run.tokens && tokensNote(run.racerId, run.tokens),
+    run.coins && `Points on its card this race: ${run.coins}.`,
     run.laurels && `Laurels this race: ${run.laurels}.`,
   ].filter((x): x is string => !!x);
 }

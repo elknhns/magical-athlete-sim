@@ -53,3 +53,39 @@ test("far behind, it catches up without pausing", () => {
   for (let i = 0; i < 16; i++) wait(0);
   expect(result.current.pending.length).toBeLessThanOrEqual(25);
 });
+
+test("points that abilities move aren't given away early", () => {
+  const { result, rerender } = play([], [runner("tuyul", 0), runner("sisyphus", 0, { coins: 3 })]);
+  const log = logged({ type: "rolled", racerId: "tuyul", value: 1 }, { type: "ability", racerId: "tuyul", target: "sisyphus", value: 1 }, { type: "rolled", racerId: "sisyphus", value: 6 }, { type: "ability", racerId: "sisyphus", value: 1 });
+  rerender({ log, runners: [runner("tuyul", 0, { coins: 1 }), runner("sisyphus", 0, { coins: 1 })] });
+  const coins = () => result.current.runners.map((r) => r.coins);
+  wait(0);
+  expect(coins()).toEqual([0, 3]);
+  wait(1200);
+  expect(coins()).toEqual([1, 2]);
+  wait(1500);
+  wait(1200);
+  expect(coins()).toEqual([1, 1]);
+});
+
+test("the points that Davy Jones sinks are lost only when he drags the racer down", () => {
+  const { result, rerender } = play([], [runner("davyjones", 0), runner("hare", 0)]);
+  const log = logged({ type: "rolled", racerId: "hare", value: 1 }, { type: "ability", racerId: "davyjones", target: "hare", value: 2 });
+  rerender({ log, runners: [runner("davyjones", 0), runner("hare", 0, { coins: -2 })] });
+  const coins = () => result.current.runners.map((r) => r.coins ?? 0);
+  wait(0);
+  expect(coins()).toEqual([0, 0]);
+  wait(1200);
+  expect(coins()).toEqual([0, -2]);
+});
+
+test("a trip counts for the Einherji and Surtr once it has been shown", () => {
+  const before = [runner("einherji", 5), runner("surtr", 2, { playerId: "b", tokens: 1 })];
+  const { result, rerender } = play([], before);
+  const log = logged({ type: "rolled", racerId: "einherji", value: 3 }, { type: "tripped", racerId: "einherji", ability: "einherji" });
+  rerender({ log, runners: [runner("einherji", 5, { tripped: true, tokens: 2 }), runner("surtr", 2, { playerId: "b", tokens: 2 })] });
+  wait(0);
+  expect(result.current.runners.map((r) => r.tokens)).toEqual([0, 1]);
+  wait(1200);
+  expect(result.current.runners.map((r) => r.tokens)).toEqual([2, 2]);
+});

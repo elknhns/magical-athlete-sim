@@ -19,7 +19,7 @@ All numbers live in one rules config so they are easy to tune.
 
 **Draft size (racers per player = races per match).** 4 racers and 4 races for every player count. The base set has 26 racers, so even 5 players (20 picks) have some left over.
 
-**Room settings (host, in the lobby).** Which boards to race on (one, a rotation, or drawn at random), and whether the Nusantara pack joins the draft.
+**Room settings (host, in the lobby).** Which boards to race on (one, a rotation, or drawn at random), and which racer packs (Nusantara, Tall Tales, Norse) join the draft.
 
 **Match flow**
 1. **Lobby.** The host starts the game once at least 2 players have joined.
@@ -29,12 +29,12 @@ All numbers live in one rules config so they are easy to tune.
    2. **Setup.** Racers start on space 0; how many spaces there are to the finish depends on the board (30 on Meadow Run). Everyone rolls a die: the highest goes first (ties roll again), and the others follow in seat order.
    3. **Turn.** The active racer rolls 1d6, then: ability hooks → movement → the tile it lands on → pass/land triggers → next racer. Any number of racers can share a space.
    4. **Finish.** The race ends as soon as **two racers** reach or cross the finish line.
-   5. **Score.** 1st place gets **3 points**, 2nd place gets **1 point**. Every laurel tile a racer moves onto is **1 more point**.
+   5. **Score.** 1st place gets **3 points**, 2nd place gets **1 point**. Every laurel tile a racer moves onto is **1 more point**, and a few abilities give, take or steal points too.
 4. **Winner.** After the last race, the highest total wins. Ties are broken by most 1st places; if still tied, the players share the win.
 
 ## 3. Roster and boards
 
-38 racers: a base set of 26 and a Nusantara pack of 12. Characters are mythological, folklore, or public-domain literary figures, with original abilities. The list with rulings is in [docs/roster-v2.md](docs/roster-v2.md); the four boards and their tiles are in [docs/boards.md](docs/boards.md); how the code is set up for both is in [docs/tech-design.md](docs/tech-design.md).
+55 racers: a base set of 26, a Nusantara pack of 13, a Tall Tales pack of 4 and a Norse pack of 12. Characters are mythological, folklore, or public-domain literary figures, with original abilities. The list with rulings is in [docs/roster-v2.md](docs/roster-v2.md); the eight boards and their tiles are in [docs/boards.md](docs/boards.md); how the code is set up for both is in [docs/tech-design.md](docs/tech-design.md).
 
 What players read (names, ability texts, boards) lives in [`content/`](content), and both the server and the website use it from there.
 
@@ -157,7 +157,10 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 11. **UI redesign ✅** — every screen follows the design canvas.
 12. **Nusantara pack ✅** — 12 more racers, switched on per room.
 13. **Rules, spectators, web tests ✅** — the rules at `/rules` and behind the “?” in a game, with each racer's fine print (`content/notes.json`); anyone with the code can watch without a seat, up to 20 per room; Vitest and Playwright run in CI. The three weakest racers (the Tortoise, Si Kabayan, Arjuna) got stronger.
-14. **Next:** print export for paper playtests.
+14. **Tall Tales ✅** — the boards Beanstalk and Fairy Rings, with tiles that jump, Night Market with traffic lights and Mount Meru with a fork, and Sisyphus, Pegasus, Davy Jones, Don Quixote and Tuyul, who play with points and the start. What is next is in [docs/expansion.md](docs/expansion.md).
+15. **Changelog ✅** — changes to racers and boards in `content/changelog.json`; every page shows a bar until a player has seen them, and `/changelog` has them all. Each entry has a version, which the tests check.
+16. **Norse pack ✅** — 12 racers who play with fate, trips, the prizes and the end of the race.
+17. **Next:** print export for paper playtests.
 
 ## 12. Still open
 

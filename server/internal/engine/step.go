@@ -70,7 +70,7 @@ func (s *State) play(p *Step) (events []Event) {
 	case StepStart:
 		s.startTurn()
 	case StepRoll:
-		s.rollAndMove(1)
+		s.rollAndMove(1, 0)
 		s.endTurn()
 	}
 	return nil

@@ -1,4 +1,4 @@
-import { boardById, cornersOf } from "@/lib/content";
+import { boardById, sizeOf } from "@/lib/content";
 import type { ClientMessage, Placing, RoomView, Settings } from "@/lib/protocol";
 import { ordinal, type Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
@@ -12,7 +12,7 @@ import { Standings } from "./Standings";
 function nextBoard(s: Settings, race: number): string {
   if (s.boardMode === "random") return "a board drawn at random";
   const b = boardById(s.boards[s.boardMode === "rotate" ? (race - 1) % s.boards.length : 0]);
-  return `${b.name}: ${b.length - 1} spaces, ${cornersOf(b)} corners`;
+  return `${b.name}: ${sizeOf(b)}`;
 }
 
 function Step({ room, l, placing, height }: { room: RoomView; l: Lookup; placing: Placing; height: string }) {
@@ -53,7 +53,8 @@ export function RaceResults({
   if (!result) return null;
   const podium = result.placings.filter((p) => p.place > 0);
   const others = result.placings.filter((p) => p.place === 0);
-  const laurels = result.placings.filter((p) => p.laurels);
+  // Points for something else than a place: laurels, and what abilities earned or stole.
+  const extras = result.placings.flatMap((p) => ((p.laurels ?? 0) + (p.coins ?? 0) ? [{ ...p, extra: (p.laurels ?? 0) + (p.coins ?? 0) }] : []));
 
   return (
     <>
@@ -85,14 +86,14 @@ export function RaceResults({
         )}
       </div>
 
-      {laurels.length > 0 && (
+      {extras.length > 0 && (
         <Card>
-          <h2 className="mb-1.5 font-title text-lg">Laurels this race</h2>
+          <h2 className="mb-1.5 font-title text-lg">Extra points this race</h2>
           <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-bold">
-            {laurels.map((p) => (
+            {extras.map((p) => (
               <li key={p.racerId} className="flex items-center gap-1.5">
                 <Portrait racer={l.racer(p.racerId)} className="size-8" />
-                {l.player(p.playerId)} <b>+{p.laurels}</b>
+                {l.player(p.playerId)} <b>{p.extra > 0 ? `+${p.extra}` : `−${-p.extra}`}</b>
               </li>
             ))}
           </ul>

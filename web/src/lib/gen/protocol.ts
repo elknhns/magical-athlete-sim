@@ -163,6 +163,7 @@ export interface MatchView {
   picked?: string[];
   yourPick?: string;
   lastRoll?: number /* int */; // the last die thrown for a move; of two at once, the higher
+  switched?: boolean; // the traffic lights are the other way round than at the start
   /**
    * Open ability prompt, while racing. Everyone sees it; it may be for a
    * player whose turn it isn't.

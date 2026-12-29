@@ -2,7 +2,7 @@ import type { RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
 
-/** The match so far: every player's points for places, race by race, and for laurels. */
+/** The match so far: every player's points for places, race by race, and extra ones for laurels and abilities. */
 export function Standings({ room, l, caption, hideLast = false }: { room: RoomView; l: Lookup; caption: string; /** Leave out the race whose end is still playing. */ hideLast?: boolean }) {
   const match = room.match!;
   const results = hideLast ? match.results.slice(0, -1) : match.results;
@@ -10,9 +10,9 @@ export function Standings({ room, l, caption, hideLast = false }: { room: RoomVi
     .map((p) => {
       const mine = results.flatMap((r) => r.placings.filter((x) => x.playerId === p.id));
       const places = mine.map((x) => x.points);
-      const laurels = mine.reduce((sum, x) => sum + (x.laurels ?? 0), 0);
-      const total = places.reduce((a, b) => a + b, laurels);
-      return { id: p.id, places, laurels, total };
+      const extra = mine.reduce((sum, x) => sum + (x.laurels ?? 0) + (x.coins ?? 0), 0);
+      const total = places.reduce((a, b) => a + b, extra);
+      return { id: p.id, places, extra, total };
     })
     .sort((a, b) => b.total - a.total);
   return (
@@ -27,7 +27,7 @@ export function Standings({ room, l, caption, hideLast = false }: { room: RoomVi
             Places
           </th>
           <th scope="col" className="px-1.5">
-            Laurels
+            Extra
           </th>
           <th scope="col" className="px-1.5">
             Total
@@ -44,7 +44,7 @@ export function Standings({ room, l, caption, hideLast = false }: { room: RoomVi
               </span>
             </th>
             <td className="px-1.5 whitespace-nowrap">{r.places.length ? r.places.join("+") : "–"}</td>
-            <td className="px-1.5">{r.laurels}</td>
+            <td className="px-1.5">{r.extra}</td>
             <td className="px-1.5 font-title text-lg font-normal">{r.total}</td>
           </tr>
         ))}

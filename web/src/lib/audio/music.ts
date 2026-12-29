@@ -2,7 +2,7 @@
 import { bell, noise, thud, tone, type Sound } from "./synth";
 
 /** The lobby's song, or a race's by the id of its board. */
-export type SongName = "lobby" | "meadow-run" | "serpent-path" | "crossroads" | "sungai";
+export type SongName = "lobby" | "meadow-run" | "serpent-path" | "crossroads" | "sungai" | "beanstalk" | "fairy-rings" | "night-market" | "mount-meru";
 
 interface Note {
   sound: Sound;
@@ -88,6 +88,9 @@ const CHORDS: Record<string, [bass: string, fifth: string, ...notes: string[]]> 
   F: ["F2", "C3", "F4", "A4"],
   G: ["G2", "D3", "D4", "G4"],
   A7: ["A2", "E3", "C#4", "G4"],
+  A: ["A2", "E3", "C#4", "E4"],
+  Bm: ["B2", "F#2", "D4", "F#4"],
+  Dm: ["D3", "A2", "F4", "A4"],
   Am: ["A2", "E3", "E4", "A4"],
 };
 
@@ -224,7 +227,101 @@ function temple(): Song {
   return { rate, swing: 0, steps };
 }
 
-const WRITERS: Record<SongName, () => Song> = { lobby, "meadow-run": meadow, "serpent-path": serpent, crossroads, sungai: temple };
+/** Beanstalk: the tune climbs up and up, until the giant comes stomping along. */
+function beanstalk(): Song {
+  const rate = 4;
+  const steps = empty(32);
+  const A = "C F C G C F G C";
+  const B = "Am Em F C Am Em D7 G";
+  oompah(steps, rate, [A, A, B, A].join(" "));
+  const tune = `C4 E4 G4 C5 E5 . G5 . | A5 . F5 . C5 . A4 . | G4 C5 E5 G5 C6 . G5 . | B5 . G5 . D5 . . . |
+    C4 E4 G4 C5 E5 . G5 . | A5 - F5 . A5 . C6 . | B5 A5 G5 F5 D5 . B4 . | C5 . E5 . C5 . . .`;
+  const giant = `A3 . A3 . C4 - . . | E3 . E3 . G3 - . . | F3 . A3 . C4 . A3 . | G3 - - . . . . . |
+    A3 . A3 . E4 - . . | B3 . G3 . E3 - . . | D3 . F#3 . A3 . C4 . | G3 - - . G4 A4 B4 .`;
+  part(steps, rate, tune, xylophone, 0.42, pitch);
+  part(steps, rate, tune, whistle, 0.34, pitch, 64);
+  part(steps, rate, tune, xylophone, 0.24, pitch, 64);
+  part(steps, rate, giant, kazoo, 0.5, pitch, 128);
+  part(steps, rate, giant, tuba, 0.4, pitch, 128);
+  part(steps, rate, tune, whistle, 0.32, pitch, 192);
+  part(steps, rate, tune, xylophone, 0.32, pitch, 192);
+  drums(steps, "k . c h k c c h", 0.3);
+  return { rate, swing: 0.12, steps };
+}
+
+/** Fairy Rings: a music box in a dark wood. */
+function fairies(): Song {
+  const rate = 4;
+  const steps = empty(32);
+  const harp: Record<string, string> = {
+    Em: "E3 . B3 . E4 . B3 .",
+    D: "D3 . A3 . D4 . A3 .",
+    G: "G2 . D3 . G3 . D3 .",
+    A: "A2 . E3 . A3 . E3 .",
+    C: "C3 . G3 . C4 . G3 .",
+  };
+  const A = "Em D Em D Em G A Em";
+  const B = "C G D D C Em D Em";
+  part(steps, rate, [A, A, B, A].join(" ").split(" ").map((c) => harp[c]).join(" "), oud, 0.42, pitch);
+  const tune = `E5 . B5 . G5 F#5 E5 . | D5 . A5 . F#5 E5 D5 . | E5 G5 B5 . E6 . B5 . | A5 F#5 D5 . A4 - - . |
+    B4 . E5 . G5 F#5 E5 . | D5 . G5 . B5 . G5 . | A5 G5 E5 . C#5 . E5 . | E5 - - . B4 . . .`;
+  const bridge = `G5 - - F#5 E5 . D5 . | B4 - - . D5 E5 G5 . | A5 - - G5 F#5 . E5 . | F#5 - - . . . . . |
+    G5 - - A5 B5 . G5 . | E5 - - . G5 A5 B5 . | A5 . F#5 . D5 . F#5 . | E5 - - . . . . .`;
+  part(steps, rate, tune, saron, 0.34, pitch);
+  part(steps, rate, tune, whistle, 0.28, pitch, 64);
+  part(steps, rate, tune, xylophone, 0.2, pitch, 64);
+  part(steps, rate, bridge, whistle, 0.34, pitch, 128);
+  part(steps, rate, tune, saron, 0.3, pitch, 192);
+  part(steps, rate, tune, whistle, 0.2, pitch, 192);
+  drums(steps, "k . h c . h k c", 0.22);
+  return { rate, swing: 0, steps };
+}
+
+/** Night Market: a flute over the kendang, as at a street party. */
+function market(): Song {
+  const rate = 4;
+  const steps = empty(32);
+  const A = "Am Am Dm Am F G E Am";
+  const B = "F G C Am Dm Am E Am";
+  oompah(steps, rate, [A, A, B, A].join(" "));
+  const tune = `A4 . C5 E5 - D5 C5 . | B4 C5 D5 C5 A4 . . . | D5 . F5 A5 - G5 F5 . | E5 F5 E5 D5 C5 . A4 . |
+    A5 - G5 F5 E5 . C5 . | B4 . D5 G5 - F5 D5 . | E5 . G#5 . B5 A5 G#5 F5 | E5 - . . A4 . . .`;
+  const bridge = `C5 F5 A5 . G5 F5 C5 . | D5 G5 B5 . A5 G5 D5 . | E5 . G5 . C6 - G5 . | A5 - - . E5 . . . |
+    F5 A5 D6 . C6 A5 F5 . | E5 A5 C6 . B5 A5 E5 . | G#5 . B5 . D6 C6 B5 G#5 | A5 - - . . . . .`;
+  part(steps, rate, tune, whistle, 0.4, pitch);
+  part(steps, rate, tune, harmonica, 0.4, pitch, 64);
+  part(steps, rate, tune, xylophone, 0.2, pitch, 64);
+  part(steps, rate, bridge, whistle, 0.42, pitch, 128);
+  part(steps, rate, bridge, banjo, 0.3, pitch, 128);
+  part(steps, rate, tune, harmonica, 0.36, pitch, 192);
+  part(steps, rate, tune, whistle, 0.3, pitch, 192);
+  drums(steps, "d . t t d t . t", 0.36);
+  return { rate, swing: 0.08, steps };
+}
+
+/** Mount Meru: a march uphill, with a gong at the top of every climb. */
+function mountain(): Song {
+  const rate = 4;
+  const steps = empty(32);
+  const A = "D D G D D A G A";
+  const B = "Bm G D A Bm G A D";
+  oompah(steps, rate, [A, A, B, A].join(" "));
+  const tune = `D4 . F#4 A4 D5 - A4 . | B4 . D5 F#5 A5 - F#5 . | G5 - F#5 E5 D5 . B4 . | A4 . D5 . F#5 - - . |
+    D4 . F#4 A4 D5 - A4 . | E5 . A5 . C#6 - A5 . | B5 - A5 G5 F#5 . D5 . | E5 - C#5 . A4 . . .`;
+  const bridge = `F#5 - - D5 B4 . D5 . | G5 - - E5 D5 . B4 . | A5 - F#5 . D5 . F#5 . | E5 - - . C#5 . A4 . |
+    B4 . D5 . F#5 . B5 . | G5 . B5 . D6 - B5 . | C#6 - A5 . E5 . G5 . | D5 - - . . . . .`;
+  part(steps, rate, tune, whistle, 0.36, pitch);
+  part(steps, rate, tune, saron, 0.24, pitch, 64);
+  part(steps, rate, tune, whistle, 0.36, pitch, 64);
+  part(steps, rate, bridge, harmonica, 0.44, pitch, 128);
+  part(steps, rate, tune, saron, 0.26, pitch, 192);
+  part(steps, rate, tune, harmonica, 0.4, pitch, 192);
+  for (let bar = 0; bar < 32; bar += 4) steps[bar * 8].push({ sound: gong(73.5, 2), gain: 0.42 });
+  drums(steps, "k . s s k s s .", 0.26);
+  return { rate, swing: 0, steps };
+}
+
+const WRITERS: Record<SongName, () => Song> = { lobby, "meadow-run": meadow, "serpent-path": serpent, crossroads, sungai: temple, beanstalk, "fairy-rings": fairies, "night-market": market, "mount-meru": mountain };
 
 /** The song for a race on this board. */
 export const songFor = (board = ""): SongName => (board in WRITERS ? (board as SongName) : "meadow-run");

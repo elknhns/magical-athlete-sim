@@ -11,6 +11,10 @@ const INK = "#141414";
 const DELAY = 0.5;
 const DELAY_ONCE = 1.7;
 
+/** When the giant's foot hits, and when the racer lands on the start. As fx-leg-kick and kicked in globals.css. Seconds. */
+const KICK_HITS = 0.9;
+const KICK_LANDS = 1.5;
+
 /** Something that flies from one point to another, over an arc. */
 function Flying({ from, to, size, delay, time = 0.75, lift = 0, turn = 0, spin = 0, children }: { from: Point; to: Point; size: number; delay: number; time?: number; lift?: number; turn?: number; spin?: number; children: ReactNode }) {
   const style = {
@@ -84,12 +88,89 @@ function Soul({ racerId, at, size, rise }: { racerId: string; at: Point; size: n
   );
 }
 
+/** The giant's leg, drawn with the ball of its foot on 0 0 and coming from above. */
+function GiantLeg({ at, turn, size, away }: { at: Point; turn: number; size: number; /** It has kicked, and is pulled back up. */ away: boolean }) {
+  return (
+    <span className="fx-leg" style={{ left: at.x, top: at.y, width: size, height: size, rotate: `${turn}deg` }}>
+      <svg viewBox="0 0 100 100" className={`size-full overflow-visible ${away ? "fx-leg-away" : "fx-leg-kick"}`} stroke={INK} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round">
+        <path d="M-62 -420H22L8 -96H-46Z" fill="#3f6fd1" />
+        <path d="M-30 -300L-24 -130M-4 -330L-8 -150" fill="none" stroke="#2c4f9e" strokeWidth={5} />
+        <path d="M-60 -210L-18 -216L-14 -172L-56 -168Z" fill="#ffd23f" />
+        <path d="M-50 -204L-46 -174M-26 -208L-24 -178" fill="none" strokeWidth={2} strokeDasharray="5 5" />
+        <path d="M-48 -100H8V-56C38 -56 60 -40 58 -14H-52C-58 -40 -50 -70 -48 -100Z" fill="#a8642f" />
+        <path d="M-54 -112H14V-90H-54Z" fill="#d9925c" />
+        <path d="M-12 -74H8M-12 -60H12" fill="none" stroke="#ffd98a" strokeWidth={5} />
+        <path d="M-58 -16H62V0H-58Z" fill="#5b3216" />
+      </svg>
+    </span>
+  );
+}
+
 /** What an event looks like on the board, in pixels of the board's box. Purely decorative: the card's words and the log say it too. */
-export function BoardEffects({ event, pending, at, cell, width, height }: { event: GameEvent; pending: GameEvent[]; at: (racerId: string | undefined) => Point | undefined; cell: number; width: number; height: number }) {
+export function BoardEffects({ event, pending, at, cell, kick, width, height }: { event: GameEvent; pending: GameEvent[]; at: (racerId: string | undefined) => Point | undefined; cell: number; /** From the giant's boot to the start. */ kick?: { from: Point; to: Point }; width: number; height: number }) {
   const from = at(event.racerId);
   if (!from) return null;
   const big = Math.max(34, cell * 1.05);
 
+  // The traffic: a tuk-tuk races over the crossing.
+  if (event.type === "tile" && event.tile === "light") {
+    if (!event.value) return null;
+    return (
+      <div aria-hidden className="fx">
+        <Flying from={{ x: from.x - cell * 3, y: from.y }} to={{ x: from.x + cell * 3, y: from.y }} size={cell * 1.7} delay={0} time={0.85}>
+          <Glyph name="tuktuk" tone="#ffb21a" />
+        </Flying>
+        <Ring at={from} size={cell * 3} tone="#ffffff" delay={0.4} />
+        {Array.from({ length: 6 }, (_, i) => (
+          <Flying key={i} from={from} to={around(from, i * 60 + 30, cell * 1.4)} size={big * 0.5} delay={0.4} time={0.45}>
+            <Glyph name="star" tone="#ffd23f" />
+          </Flying>
+        ))}
+      </div>
+    );
+  }
+
+  if (kick) {
+    const turn = angle(kick.from, kick.to) - 90;
+    const hit = event.type === "tile";
+    const { from: tile, to: start } = kick;
+    return (
+      <div aria-hidden className="fx">
+        {hit ? (
+          <>
+            <Ring at={tile} size={cell * 4.5} tone="#ffd23f" delay={KICK_HITS} />
+            {Array.from({ length: 9 }, (_, i) => (
+              <Flying key={i} from={tile} to={around(tile, i * 40, cell * (1.8 + (i % 3) * 0.5))} size={big * 0.7} delay={KICK_HITS} time={0.4} spin={160}>
+                <Glyph name="star" tone={["#ffd23f", "#ff7a3c", "#ffffff"][i % 3]} />
+              </Flying>
+            ))}
+          </>
+        ) : (
+          <>
+            <Ring at={start} size={cell * 3} tone="#ffffff" delay={KICK_LANDS} />
+            {Array.from({ length: 6 }, (_, i) => (
+              <Flying key={i} from={start} to={around(start, i * 60 + 30, cell * 1.4)} size={big * 0.5} delay={KICK_LANDS} time={0.45}>
+                <Glyph name="star" tone="#ffffff" />
+              </Flying>
+            ))}
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="fx-dizzy" style={{ left: start.x, top: start.y - cell * 0.62, width: cell * 1.5, height: cell * 0.5, "--n": i, animationDelay: `${KICK_LANDS + 0.1}s` } as CSSProperties}>
+                <span style={{ width: big * 0.42, height: big * 0.42 }}>
+                  <Glyph name="star" tone="#ffd23f" />
+                </span>
+              </span>
+            ))}
+          </>
+        )}
+        <GiantLeg at={tile} turn={turn} size={cell * 1.9} away={!hit} />
+        {hit && (
+          <span className="fx-word sign-text" style={{ left: Math.min(Math.max(tile.x + cell * 1.9, 70), width - 70), top: Math.max(28, tile.y + cell * 0.7), color: "#ff7a3c", animationDelay: `${KICK_HITS}s` }}>
+            KICK!
+          </span>
+        )}
+      </div>
+    );
+  }
   if (event.type === "blocked") {
     const who = at(event.target) ?? from;
     return (
@@ -140,7 +221,7 @@ export function BoardEffects({ event, pending, at, cell, width, height }: { even
   const aimed = fx.glyph === "arrow";
 
   let art: ReactNode;
-  switch (targets.length || !["cast", "swarm", "beam", "reach"].includes(fx.motion) ? fx.motion : "burst") {
+  switch (targets.length || !["cast", "steal", "swarm", "beam", "reach"].includes(fx.motion) ? fx.motion : "burst") {
     case "burst":
       art = Array.from({ length: 7 }, (_, i) => {
         // Mostly upwards, so that the glyphs don't hide the racer.
@@ -161,6 +242,17 @@ export function BoardEffects({ event, pending, at, cell, width, height }: { even
             {glyph}
           </Flying>
           <Ring at={t} size={cell * 2.4} tone={fx.tone} delay={start + 0.5} />
+        </span>
+      ));
+      break;
+    case "steal":
+      art = targets.map((t, i) => (
+        <span key={i}>
+          <Ring at={t} size={cell * 2.2} tone={fx.tone} delay={start} />
+          {/* The two stand on one space, so the loot takes a high arc. */}
+          <Flying from={{ x: t.x + cell * 0.9, y: t.y }} to={from} size={big} delay={start} time={0.8} lift={cell * 1.8} spin={360}>
+            {glyph}
+          </Flying>
         </span>
       ));
       break;

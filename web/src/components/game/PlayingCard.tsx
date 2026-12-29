@@ -1,6 +1,6 @@
 import { useId, type CSSProperties } from "react";
 import type { Racer } from "@/lib/protocol";
-import { CARD, FRAME, KAWUNG, RACER_ART, SET_SIZE, WREATH } from "@/lib/racerArt";
+import { BOOK, CARD, FRAME, HAMMER, KAWUNG, RACER_ART, SET_SIZE, WREATH } from "@/lib/racerArt";
 import { RacerFace } from "./RacerFace";
 
 /** How much taller the words' box is on a roomy card, of the card's 391. */
@@ -79,6 +79,16 @@ export function PlayingCard({ racer, roomy }: { racer: Racer; roomy?: boolean })
                 <path d={WREATH.stems} fill="none" stroke={art.inner} strokeWidth={1.6} />
                 {WREATH.leaves.map((t) => (
                   <path key={t} d={WREATH.leaf} transform={t} />
+                ))}
+              </svg>
+            ) : art.pack === "norse" ? (
+              <svg viewBox="1 1 22 22" fill={art.inner} aria-hidden>
+                <path d={HAMMER} />
+              </svg>
+            ) : art.pack === "tales" ? (
+              <svg viewBox="1 1 22 22" fill={art.inner} aria-hidden>
+                {BOOK.map((page) => (
+                  <path key={page} d={page} />
                 ))}
               </svg>
             ) : (

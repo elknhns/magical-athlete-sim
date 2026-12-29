@@ -38,7 +38,7 @@ export function ordinal(n: number): string {
 
 const spaces = (n: number) => `${n} ${n === 1 ? "space" : "spaces"}`;
 
-export const TILE_NAMES: Record<TileKind, string> = { tailwind: "tailwind", pitfall: "pitfall", laurel: "laurel", trip: "trip tile" };
+export const TILE_NAMES: Record<TileKind, string> = { tailwind: "tailwind", pitfall: "pitfall", laurel: "laurel", trip: "trip tile", vine: "beanstalk", ring: "fairy ring", boot: "giant's boot", light: "traffic light" };
 
 /** One readable line per event; null for events not worth logging. The racer's face goes beside it (see eventRacer). */
 export function describe(e: GameEvent, l: Lookup): string | null {
@@ -77,6 +77,9 @@ export function describe(e: GameEvent, l: Lookup): string | null {
       const by = l.racer(e.ability ?? "").name;
       return e.target && e.target !== e.racerId ? `${name} protects ${l.racer(e.target).name} from ${by}` : `${name} shrugs off ${by}`;
     }
+    case "gate":
+      if (e.high) return `The summit takes a ${e.value} or more: ${name} waits there`;
+      return e.tile ? `${name} fell off the mountain, so it's the River road now` : `The mountain takes a roll of ${e.value} or more: ${name} goes along the river`;
     case "tile":
       switch (e.tile) {
         case "tailwind":
@@ -85,12 +88,23 @@ export function describe(e: GameEvent, l: Lookup): string | null {
           return `${name} falls back ${spaces(Math.abs(e.value ?? 0))}`;
         case "laurel":
           return `${name} picks up a laurel (+1 point)`;
+        case "vine":
+          return `${name} climbs the beanstalk to space ${e.to}`;
+        case "ring":
+          return `${name} steps through a fairy ring to space ${e.to}`;
+        case "boot":
+          return `The giant kicks ${name} back to the start`;
+        case "light":
+          return e.value ? `The light turns red: the traffic hits ${name} and knocks it ${spaces(e.value)} ahead` : `${name} waits at the red light`;
         default:
           return `${name} lands on the trip tile`;
       }
+    case "lights":
+      return "The traffic lights change";
     case "flipped":
       return `${name} is now ${e.value ? "Rising" : "Falling"}`;
     case "tripped":
+      if (e.racerId === "einherji" && e.ability === "einherji") return "The Einherji fights and trips: +2 from now on";
       return `${name} trips${e.ability && e.ability !== e.racerId ? ` (${l.racer(e.ability).name})` : ""} and will skip a turn`;
     case "skipped":
       switch (e.ability) {
@@ -104,7 +118,7 @@ export function describe(e: GameEvent, l: Lookup): string | null {
     case "declined":
       return `${player} didn't decide in time`;
     case "ferried":
-      return `Charon ferries ${name} out of the race`;
+      return e.ability === "charon" ? `Charon ferries ${name} out of the race` : `The chain holds: ${name} is out of the race`;
     case "finished":
       return `${name} finished ${ordinal(e.place ?? 0)}${e.points ? ` (+${e.points})` : ""}`;
     case "raceEnded":
@@ -179,6 +193,39 @@ function describeAbility(e: GameEvent, l: Lookup): string {
       return "Arjuna looses a rain of arrows";
     case "naga":
       return `Naga Basuki's coils slow ${target} by 1`;
+    case "tuyul":
+      return `Tuyul steals 1 point from ${target}`;
+    case "sisyphus":
+      return `A 6! Sisyphus' boulder rolls back to the start${v ? ", and he loses 1 point" : ""}`;
+    case "pegasus":
+      return "Pegasus flies ahead to the first corner";
+    case "davyjones":
+      return `Davy Jones drags ${target} down to the start and goes too${v ? `. Its player loses ${v} ${v === 1 ? "point" : "points"}` : ""}`;
+    case "quixote":
+      return "A glorious defeat! Don Quixote scores 1 point";
+    case "skuld":
+      return `Skuld carves again: ${target}'s ${v} doesn't count`;
+    case "fenrir":
+      return v === 1 ? "A 1! Fenrir's chain holds" : `Fenrir strains at his chain and moves ${v}`;
+    case "vidar":
+      return `Vidar is still standing and nobody is ahead: he scores ${v} points`;
+    case "njord":
+      return v > 0 ? "Njord's fair wind blows everyone else 1 ahead" : "Njord's foul wind blows everyone else back 1";
+    case "ratatoskr":
+      return `A ${v}, Ratatoskr's number! He swaps places with ${target}`;
+    case "surtr":
+      return `Ragnarök! The race burns down, and Surtr scores ${v} points`;
+    case "valkyrie":
+      return `${target} came 1st: the Valkyrie scores 1 point`;
+    case "andvari":
+      if (v < 0) return `${target} bears the cursed ring and loses 1 point`;
+      return v ? `The ring takes ${target} 2 further: it moves ${v}` : `${target} takes the ring`;
+    case "sleipnir":
+      return `A 4! Sleipnir gallops ${v}`;
+    case "jormungandr":
+      return `${target} needs a 4 or more to get past Jörmungandr`;
+    case "hel":
+      return `Another one has fallen: Hel moves ${v}`;
     case "achilles":
       return v ? `Achilles moves ${v}` : "Someone lands on Achilles' heel";
     default:

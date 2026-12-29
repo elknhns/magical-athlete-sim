@@ -151,6 +151,7 @@ type MatchView struct {
 	Picked   []string `json:"picked,omitempty"`
 	YourPick string   `json:"yourPick,omitempty"`
 	LastRoll int      `json:"lastRoll,omitempty"` // the last die thrown for a move; of two at once, the higher
+	Switched bool     `json:"switched,omitempty"` // the traffic lights are the other way round than at the start
 	// Open ability prompt, while racing. Everyone sees it; it may be for a
 	// player whose turn it isn't.
 	Decision *engine.Decision `json:"decision,omitempty"`

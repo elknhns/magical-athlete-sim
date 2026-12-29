@@ -889,16 +889,63 @@ func TestKumbakarna(t *testing.T) {
 		t.Fatalf("one flop, and the racer he landed on loses its turn: %+v", ev)
 	}
 	wantTripped(t, s, false, "hermes", plain2, "kumbakarna")
-	// Racers on Barong's space stay put.
-	s = race(t, []int{3}, at{"kumbakarna", 2}, at{plain, 5}, at{"barong", 5})
+	// Barong only saves them from the trip, whichever of the two goes first.
+	for _, there := range [][]at{{{plain, 5}, {"barong", 5}}, {{"barong", 5}, {plain, 5}}} {
+		s = race(t, []int{3}, at{"kumbakarna", 2}, there[0], there[1])
+		roll(t, s)
+		wantPos(t, s, map[string]int{"kumbakarna": 5, plain: 6, "barong": 6})
+		wantTripped(t, s, false, plain, "barong")
+	}
+	s = race(t, []int{3}, at{"barong", 2}, at{"kumbakarna", 5})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"kumbakarna": 5, plain: 5, "barong": 5})
-	wantTripped(t, s, false, plain, "barong")
+	wantPos(t, s, map[string]int{"kumbakarna": 5, "barong": 6})
+	wantTripped(t, s, false, "barong")
 	// They may be sent over the finish, before him.
 	s = race(t, []int{3}, at{"kumbakarna", 26}, at{plain, 29}, at{plain2, 4})
 	roll(t, s)
 	if s.runner(plain).Place != 1 {
 		t.Fatal("the space ahead of him was the finish")
+	}
+}
+
+// Nobody ever shares his space, however they came to stand there.
+func TestKumbakarnaNeverShares(t *testing.T) {
+	// Eris flips him onto a racer that keeps its space.
+	s := race(t, nil, at{"eris", 1}, at{"kumbakarna", 4}, at{plain, 9}, at{"hermes", 9})
+	decide(t, s, DecideDiscord, true, "")
+	wantPos(t, s, map[string]int{"eris": 9, "kumbakarna": 4, plain: 1, "hermes": 9})
+	s = race(t, nil, at{"eris", 4}, at{"kumbakarna", 9}, at{"hermes", 4})
+	decide(t, s, DecideDiscord, true, "")
+	wantPos(t, s, map[string]int{"eris": 9, "kumbakarna": 4, "hermes": 5})
+	wantTripped(t, s, false, "hermes")
+
+	// While he is cursed they can. When the curse ends they are bumped at once.
+	s = raceOn(t, "meadow-run", nil, func(s *State) { s.runner("kumbakarna").Cursed = true },
+		at{"cassandra", 0}, at{"kumbakarna", 3}, at{plain, 3})
+	wantPos(t, s, map[string]int{"kumbakarna": 3, plain: 4})
+	wantTripped(t, s, true, plain)
+
+	// A pitfall of 1 just ahead would bring the racer back to him for ever.
+	// That goes round once, and then it stays on the pitfall. No board has
+	// this now.
+	tile := content.BoardByID("serpent-path").At(15, false).Tile
+	defer func(was content.Tile) { *tile = was }(*tile)
+	*tile = content.Tile{Kind: content.TilePitfall, N: 1}
+	for _, at := range [][]at{{{plain, 10}, {"kumbakarna", 14}}, {{"kumbakarna", 10}, {plain, 14}}} {
+		s = raceOn(t, "serpent-path", []int{4}, nil, at...)
+		ev := roll(t, s)
+		wantPos(t, s, map[string]int{plain: 15, "kumbakarna": 14})
+		if count(ev, EvAbility, "kumbakarna") != 1 || count(ev, EvTile, plain) != 1 || count(ev, EvTripped, plain) != 1 {
+			t.Fatalf("one round: %+v", ev)
+		}
+	}
+
+	// Roro Jonggrang can't stop a racer where he sleeps.
+	s = race(t, []int{2}, at{plain, 27}, at{"kumbakarna", 29}, at{"jonggrang", 0})
+	roll(t, s)
+	noPrompt(t, s)
+	if s.runner(plain).Place != 1 {
+		t.Fatal("bumped over the finish")
 	}
 }
 
@@ -1044,7 +1091,7 @@ func TestLaurelsScore(t *testing.T) {
 	s := raceOn(t, "serpent-path", []int{5, 5}, func(s *State) { s.runner(plain).Laurels = 1 }, at{plain, 33}, at{"tortoise", 32}, at{"hare", 4})
 	roll(t, s)
 	roll(t, s)
-	want := []Placing{{"A", plain, 1, 3, 1, false}, {"B", "tortoise", 2, 1, 0, false}, {"C", "hare", 0, 0, 0, false}}
+	want := []Placing{{"A", plain, 1, 3, 1, false, 0}, {"B", "tortoise", 2, 1, 0, false, 0}, {"C", "hare", 0, 0, 0, false, 0}}
 	if !reflect.DeepEqual(s.Results[0].Placings, want) || s.Players[0].Score != 4 || s.Results[0].Board != "serpent-path" {
 		t.Fatalf("got %+v", s.Results[0])
 	}
@@ -1060,10 +1107,10 @@ func TestKrakenDragsOntoHorseman(t *testing.T) {
 }
 
 func TestKrakenAndKumbakarnaTogetherEnd(t *testing.T) {
-	// Dragged onto the sleeper, so straight back to the space ahead.
-	s := race(t, []int{4}, at{plain, 0}, at{"kraken", 3}, at{"kumbakarna", 3})
+	// Bumped ahead first, then dragged back past him.
+	s := race(t, []int{3}, at{plain, 0}, at{"kumbakarna", 3}, at{"kraken", 1})
 	roll(t, s)
-	wantPos(t, s, map[string]int{plain: 4})
+	wantPos(t, s, map[string]int{plain: 1, "kumbakarna": 3})
 	wantTripped(t, s, true, plain)
 }
 
@@ -1145,7 +1192,7 @@ func TestEveryRacerHasRules(t *testing.T) {
 		src += string(b)
 	}
 	for _, r := range Roster {
-		if !strings.Contains(src, `, "`+r.ID+`")`) && !strings.Contains(src, `owner("`+r.ID+`"`) {
+		if !strings.Contains(src, `, "`+r.ID+`")`) && !strings.Contains(src, `owner("`+r.ID+`"`) && !strings.Contains(src, `runner("`+r.ID+`"`) {
 			t.Errorf("%s has a card but no rules", r.ID)
 		}
 		if _, ok := botRank[r.ID]; !ok {
@@ -1160,13 +1207,20 @@ func TestEveryRacerHasRules(t *testing.T) {
 			}
 		}
 	}
-	if n := len(Roster); n != 38 {
-		t.Errorf("%d racers, want 38", n)
+	if n := len(Roster); n != 55 {
+		t.Errorf("%d racers, want 55", n)
 	}
 }
 
-// everything is a match with both packs on random boards.
-var everything = Settings{BoardMode: BoardModeRandom, Boards: []string{"meadow-run", "serpent-path", "crossroads", "sungai"}, Packs: []content.Pack{content.PackNusantara}}
+// everything is a match with every pack, on random boards out of all of them.
+var everything = Settings{BoardMode: BoardModeRandom, Boards: allBoards(), Packs: content.Expansions}
+
+func allBoards() (ids []string) {
+	for _, b := range content.Boards {
+		ids = append(ids, b.ID)
+	}
+	return ids
+}
 
 // fuzzMatches is how many random matches to play: FUZZ=50000 for a long run.
 func fuzzMatches() int {
@@ -1228,7 +1282,10 @@ func TestRandomMatchesAlwaysFinish(t *testing.T) {
 			if a := s.Active(); a != nil && s.Race.Decision == nil && (a.Tripped || !a.racing()) {
 				t.Fatalf("seed %d: %s is to roll, but is tripped or out: %+v", seed, a.RacerID, a)
 			}
-			if r := s.runner("phaethon"); r != nil && r.racing() && r.Falling != (s.corners(0, r.Pos)%2 == 1) {
+			if k := s.runner("kumbakarna"); k != nil && s.Phase == PhaseRacing && s.Race.Decision == nil && s.has(k, "kumbakarna") && k.Pos > 0 && len(s.within(k, 0, 0)) > 0 {
+				t.Fatalf("seed %d: kumbakarna shares his space: %+v", seed, s.Race.Runners)
+			}
+			if r := s.runner("phaethon"); r != nil && r.racing() && r.Falling != (s.corners(0, r.Pos, r.High)%2 == 1) {
 				t.Fatalf("seed %d: phaethon on %d has Falling %v", seed, r.Pos, r.Falling)
 			}
 			for _, r := range s.Race.Runners {
@@ -1237,10 +1294,476 @@ func TestRandomMatchesAlwaysFinish(t *testing.T) {
 				}
 			}
 		}
-		for _, r := range s.Results {
-			if r.Placings[0].Place != 1 {
-				t.Fatalf("seed %d: race %d has no winner", seed, r.Number)
+		for _, p := range s.Players {
+			if p.Score < 0 {
+				t.Fatalf("seed %d: %s ends on %d points", seed, p.ID, p.Score)
 			}
 		}
+		for _, r := range s.Results {
+			// Surtr burns the world, or Fenrir is out and the other one stuck.
+			open := slices.ContainsFunc(r.Placings, func(p Placing) bool { return p.RacerID == "surtr" || p.RacerID == "fenrir" })
+			if r.Placings[0].Place != 1 && !open {
+				t.Fatalf("seed %d: race %d has no winner: %+v", seed, r.Number, r)
+			}
+		}
+	}
+}
+
+func TestSisyphus(t *testing.T) {
+	s := raceOn(t, "meadow-run", []int{6, 2, 4}, func(s *State) { s.runner("sisyphus").Coins = 3 }, at{"sisyphus", 12}, at{plain, 0})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"sisyphus": 0})
+	roll(t, s)
+	roll(t, s)
+	wantPos(t, s, map[string]int{"sisyphus": 4})
+	if c := s.runner("sisyphus").Coins; c != 2 {
+		t.Fatalf("%d points left", c)
+	}
+	// Nothing left to lose, but the boulder still rolls.
+	s = race(t, []int{6}, at{"sisyphus", 12}, at{plain, 0})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"sisyphus": 0})
+	if c := s.runner("sisyphus").Coins; c != 0 {
+		t.Fatalf("%d points left", c)
+	}
+}
+
+func TestPegasus(t *testing.T) {
+	s := race(t, []int{5, 2, 1}, at{"pegasus", 10}, at{plain, 0})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"pegasus": 14})
+	roll(t, s)
+	roll(t, s)
+	wantPos(t, s, map[string]int{"pegasus": 15}) // at least 1
+}
+
+func TestBeforeTheRace(t *testing.T) {
+	for _, b := range content.Boards {
+		s := raceOn(t, b.ID, nil, nil, at{"pegasus", 0}, at{"sisyphus", 0})
+		p := s.runner("pegasus")
+		ev := append(s.setOff(p), s.setOff(s.runner("sisyphus"))...)
+		if !b.IsCorner(p.Pos, false) || len(ev) != 2 || ev[1].To != p.Pos || s.corners(0, p.Pos, false) != 1 || s.runner("sisyphus").Coins != 3 {
+			t.Fatalf("%s: %+v %+v", b.ID, p, ev)
+		}
+	}
+}
+
+func TestDavyJones(t *testing.T) {
+	rich := func(s *State) { s.Players[1].Score = 5 }
+	s := raceOn(t, "meadow-run", []int{3}, rich, at{"davyjones", 10}, at{plain, 13}, at{plain2, 14}, at{"hermes", 11}, at{"hare", 9})
+	if d := s.Race.Decision; d == nil || !slices.Equal(d.Targets, []string{plain}) {
+		t.Fatalf("up to 3 ahead, and not Hermes: %+v", d)
+	}
+	decide(t, s, DecideDrag, true, plain)
+	wantPos(t, s, map[string]int{"davyjones": 0, plain: 0, plain2: 14})
+	if his, theirs := s.runner("davyjones").Coins, s.runner(plain).Coins; his != 0 || theirs != -2 {
+		t.Fatalf("his %d, theirs %d: the dragged player loses 2 and nobody gets them", his, theirs)
+	}
+	noPrompt(t, s)
+	roll(t, s) // he still has his turn
+	wantPos(t, s, map[string]int{"davyjones": 3})
+	// Nobody goes below 0 points, and one without points can still be dragged.
+	for score, want := range []int{0, -1} {
+		s = raceOn(t, "meadow-run", nil, func(s *State) { s.Players[1].Score = score }, at{"davyjones", 10}, at{plain, 13})
+		decide(t, s, DecideDrag, true, plain)
+		if c := s.runner(plain).Coins; c != want || pos(s, plain) != 0 {
+			t.Fatalf("with %d points: %d, want %d", score, c, want)
+		}
+	}
+	// Everyone stands together at the start: nobody to drag.
+	noPrompt(t, race(t, nil, at{"davyjones", 0}, at{plain, 0}))
+}
+
+func TestQuixote(t *testing.T) {
+	coins := func(s *State, want int) {
+		t.Helper()
+		if c := s.runner("quixote").Coins; c != want {
+			t.Fatalf("%d points, want %d", c, want)
+		}
+	}
+	s := race(t, []int{4}, at{"quixote", 0}, at{"kraken", 3})
+	roll(t, s) // dragged back
+	coins(s, 1)
+	s = race(t, []int{3}, at{"quixote", 0}, at{"horseman", 3})
+	roll(t, s) // trips
+	coins(s, 1)
+	s = raceOn(t, "beanstalk", []int{4}, nil, at{"quixote", 21}, at{plain, 0})
+	roll(t, s) // kicked to the start
+	coins(s, 1)
+	s = race(t, []int{4}, at{"quixote", 0}, at{plain, 3})
+	roll(t, s)
+	coins(s, 0)
+}
+
+func TestTuyul(t *testing.T) {
+	rich := func(s *State) { s.Players[1].Score, s.Players[2].Score = 2, 5 }
+	s := raceOn(t, "meadow-run", []int{4, 1, 1, 1}, rich, at{"tuyul", 0}, at{plain, 4}, at{plain2, 4})
+	roll(t, s)
+	if s.runner("tuyul").Coins != 1 || s.runner(plain2).Coins != -1 || s.runner(plain).Coins != 0 {
+		t.Fatalf("he robs the richest: %+v", s.Race.Runners)
+	}
+	roll(t, s)
+	roll(t, s)
+	roll(t, s)
+	if s.runner("tuyul").Coins != 1 {
+		t.Fatal("once a race")
+	}
+	// Someone without points can't be robbed, and he may try again.
+	s = race(t, []int{4}, at{"tuyul", 0}, at{plain, 4})
+	roll(t, s)
+	if s.runner("tuyul").UsedOnce || s.runner(plain).Coins != 0 {
+		t.Fatalf("%+v", s.Race.Runners)
+	}
+}
+
+func TestCoinsScore(t *testing.T) {
+	s := raceOn(t, "meadow-run", []int{5, 5}, func(s *State) {
+		s.Players[1].Score = 4
+		s.runner(plain).Coins, s.runner(plain2).Coins = 2, -1
+	}, at{plain, 28}, at{"kabayan", 0}, at{plain2, 28})
+	s.Players[2].Score = 4
+	roll(t, s)
+	roll(t, s)
+	roll2 := func() { s.AutoAct() }
+	for s.Phase == PhaseRacing {
+		roll2()
+	}
+	if s.player("A").Score != 5 || s.player("C").Score != 4 {
+		t.Fatalf("%+v", s.Players)
+	}
+}
+
+func TestJumpTiles(t *testing.T) {
+	s := raceOn(t, "beanstalk", []int{5}, nil, at{plain, 5}, at{plain2, 0})
+	roll(t, s)
+	wantPos(t, s, map[string]int{plain: 22}) // up the vine
+	// The giant's boot kicks as often as you step on it.
+	s = raceOn(t, "beanstalk", []int{5, 1}, nil, at{plain, 20}, at{plain2, 0})
+	for range 2 {
+		s.runner(plain).Pos = 20
+		s.dice = []int{5}
+		s.Race.Active = 0
+		if ev := roll(t, s); count(ev, EvTile, plain) != 1 {
+			t.Fatalf("%+v", ev)
+		}
+		wantPos(t, s, map[string]int{plain: 0})
+	}
+	// A ring takes you to its twin, and doesn't send you back at once.
+	s = raceOn(t, "fairy-rings", []int{4, 4}, nil, at{plain, 1}, at{plain2, 26})
+	roll(t, s)
+	roll(t, s)
+	wantPos(t, s, map[string]int{plain: 25, plain2: 10})
+	// A laurel between the rings counts again on every round trip.
+	s = raceOn(t, "fairy-rings", nil, nil, at{plain, 14}, at{plain2, 0})
+	for range 2 {
+		s.runner(plain).Pos = 14
+		s.dice = []int{1}
+		s.Race.Active = 0
+		roll(t, s)
+	}
+	if n := s.runner(plain).Laurels; n != 2 {
+		t.Fatalf("%d laurels, want 2", n)
+	}
+}
+
+// The Tortoise always moves 3, or 5 when it is last. Neither may send it
+// round in circles.
+func TestNoBoardTrapsTheTortoise(t *testing.T) {
+	for _, b := range content.Boards {
+		for start := range b.Length {
+			for _, way := range []struct {
+				steps int
+				high  bool
+			}{{3, false}, {5, false}, {3, true}, {5, true}} {
+				if way.high && b.At(start, true) == nil && start > 0 {
+					continue
+				}
+				s := raceOn(t, b.ID, nil, nil, at{plain, start}, at{plain2, 0})
+				r := s.runner(plain)
+				r.High = way.high && b.Splits(start)
+				for n := 0; r.racing(); n++ {
+					if n > 100 {
+						t.Fatalf("%s: moving %d from %d never ends (high road: %v)", b.ID, way.steps, start, way.high)
+					}
+					from := r.Pos
+					high := way.high && !r.Fell
+					s.place(r, b.Go(r.Pos, way.steps, high), how{high: high})
+					s.tile(r, from)
+					s.switchLights()
+				}
+			}
+		}
+	}
+}
+
+func TestTrafficLights(t *testing.T) {
+	const board = "night-market" // 5 is 15 and starts green, 20 is 30 and starts red
+	on := func(dice []int, runners ...at) *State { return raceOn(t, board, dice, nil, runners...) }
+
+	// Green lets everyone past, red stops them in front, both ways that cross.
+	for _, tc := range []struct{ from, die, to, waits int }{
+		{3, 4, 7, 0}, {13, 4, 17, 0}, {3, 2, 5, 0}, {17, 4, 19, 1}, {27, 4, 29, 1}, {17, 3, 19, 1}, {17, 2, 19, 0}, {19, 6, 19, 1},
+	} {
+		s := on([]int{tc.die}, at{"jonggrang", tc.from}, at{plain2, 0}, at{"hare", 0})
+		ev := roll(t, s)
+		if got := s.runner("jonggrang").Pos; got != tc.to || count(ev, EvTile, "jonggrang") != tc.waits {
+			t.Errorf("a %d from %d: on %d, want %d (%+v)", tc.die, tc.from, got, tc.to, ev)
+		}
+	}
+
+	// They change when the turn comes back to whoever went first, and the
+	// traffic hits who stands there, whichever way it goes.
+	s := on([]int{2, 2, 1}, at{plain, 3}, at{plain2, 13}, at{"jonggrang", 8})
+	if ev := roll(t, s); count(ev, EvLights, "") != 0 {
+		t.Error("changed in the middle of a round")
+	}
+	roll(t, s)
+	wantPos(t, s, map[string]int{plain: 5, plain2: 15})
+	ev := roll(t, s)
+	wantPos(t, s, map[string]int{plain: 6, plain2: 16})
+	if count(ev, EvSkipped, plain) != 1 || count(ev, EvSkipped, plain2) != 1 || s.Active().RacerID != "jonggrang" {
+		t.Errorf("the traffic didn't cost them a turn: %+v", ev)
+	}
+	if count(ev, EvLights, "") != 1 || !s.Race.Switched || !s.red(5) || !s.red(15) || s.red(20) || s.red(30) {
+		t.Errorf("the lights didn't change: %+v", ev)
+	}
+	// Also when whoever went first has finished or misses the turn.
+	for _, before := range []func(*State){
+		func(s *State) { s.Race.Runners[0].Place, s.Race.Finished, s.Race.Active = 1, 1, 2 },
+		func(s *State) { s.Race.Runners[0].Tripped, s.Race.Active = true, 2 },
+	} {
+		s := raceOn(t, board, []int{1}, before, at{plain, 8}, at{plain2, 7}, at{"jonggrang", 6})
+		if ev := roll(t, s); count(ev, EvLights, "") != 1 {
+			t.Errorf("changed %d times", count(ev, EvLights, ""))
+		}
+	}
+
+	// Pushed forward a racer stops at red too, pushed back onto it goes one further.
+	s = on(nil, at{plain, 18}, at{plain2, 21})
+	s.shift(s.runner(plain), 3, s.runner(plain))
+	s.shift(s.runner(plain2), -1, s.runner(plain))
+	wantPos(t, s, map[string]int{plain: 19, plain2: 19})
+
+	// Kumbakarna asleep at a green light bumps racers of either way, each ahead on its own.
+	for from, to := range map[int]int{3: 6, 13: 16} {
+		s := on([]int{2}, at{plain, from}, at{"kumbakarna", 15}, at{plain2, 0})
+		roll(t, s)
+		wantPos(t, s, map[string]int{plain: to, "kumbakarna": 15})
+	}
+	// In front of a red one he throws them onto it. They miss the green round,
+	// and are knocked on when it is red again.
+	s = on([]int{4}, at{plain, 17}, at{"kumbakarna", 19}, at{plain2, 0})
+	ev = roll(t, s)
+	wantPos(t, s, map[string]int{plain: 20, "kumbakarna": 19})
+	if count(ev, EvTripped, plain) != 1 {
+		t.Errorf("not tripped: %+v", ev)
+	}
+	s.switchLights()
+	wantPos(t, s, map[string]int{plain: 20})
+	s.switchLights()
+	wantPos(t, s, map[string]int{plain: 21, "kumbakarna": 19})
+}
+
+func TestFork(t *testing.T) {
+	// Splits after 7 and is one road again from 26: 8 to 25 by the river, 14
+	// to 25 over the mountain. That takes a 2 on 14 to enter and a 5 to get
+	// past 19, and has a pitfall on 15 and a trip tile on 25.
+	const board = "mount-meru"
+	on := func(dice []int, before func(*State), runners ...at) *State {
+		return raceOn(t, board, dice, before, runners...)
+	}
+	high := func(racers ...string) func(*State) {
+		return func(s *State) {
+			for _, r := range racers {
+				s.runner(r).High = true
+			}
+		}
+	}
+	wantAt := func(s *State, racer string, pos int, high bool) {
+		t.Helper()
+		if r := s.runner(racer); r.Pos != pos || r.High != high {
+			t.Errorf("%s on %d (high: %v), want %d (%v)", racer, r.Pos, r.High, pos, high)
+		}
+	}
+
+	// With a high enough roll the player chooses, if the move goes past the fork.
+	for up, to := range map[bool]int{true: 17, false: 11} {
+		s := on([]int{5}, nil, at{plain, 6}, at{plain2, 0})
+		roll(t, s)
+		if d := s.Race.Decision; d == nil || d.Kind != DecideRoad || d.To != 11 || d.ToHigh != 17 {
+			t.Fatalf("no choice of roads: %+v", d)
+		}
+		ev, err := s.Decide(s.Race.Decision.PlayerID, up, "", 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantAt(s, plain, to, up)
+		if skip := ev[0].Skip; ev[0].To-ev[0].From-skip != 5 {
+			t.Errorf("5 steps with %d numbers skipped: %+v", skip, ev[0])
+		}
+	}
+	s := on([]int{4}, nil, at{plain, 3}, at{plain2, 0})
+	ev := roll(t, s)
+	wantAt(s, plain, 7, false)
+	if count(ev, EvGate, plain) != 0 {
+		t.Error("met the gate before the fork")
+	}
+
+	// The gate looks at the die alone, and only at the racer's own.
+	for _, tc := range []struct {
+		racer    string
+		die, to  int
+		mayClimb bool
+	}{{plain, 1, 8, false}, {"hare", 1, 10, false}, {"hare", 2, 11, true}, {"pegasus", 2, 8, true}, {"tortoise", 6, 12, false}} {
+		s := on([]int{tc.die}, nil, at{tc.racer, 7}, at{plain2, 7})
+		ev := roll(t, s)
+		if asked := s.Race.Decision != nil && s.Race.Decision.Kind == DecideRoad; asked != tc.mayClimb {
+			t.Errorf("%s with a %d: asked %v", tc.racer, tc.die, asked)
+		} else if !asked {
+			wantAt(s, tc.racer, tc.to, false)
+			if count(ev, EvGate, tc.racer) != 1 {
+				t.Errorf("%s with a %d: nobody said why", tc.racer, tc.die)
+			}
+		} else if s.Race.Decision.To != tc.to {
+			t.Errorf("%s with a %d goes to %d", tc.racer, tc.die, s.Race.Decision.To)
+		}
+	}
+	// So Echo gets no choice when she repeats a 6.
+	s = on([]int{6}, nil, at{"jonggrang", 1}, at{"echo", 5})
+	roll(t, s)
+	if d := s.Race.Decision; d == nil || d.Kind != DecideEcho {
+		t.Fatalf("Echo heard nothing: %+v", d)
+	}
+	if _, err := s.Decide(s.Race.Decision.PlayerID, true, "", 0); err != nil {
+		t.Fatal(err)
+	}
+	wantAt(s, "echo", 11, false)
+
+	// The pitfall drops a racer back in front of the gate, which stays shut.
+	s = on([]int{1, 1, 5}, high(plain), at{plain, 14}, at{plain2, 0})
+	roll(t, s)
+	wantAt(s, plain, 6, false)
+	if !s.runner(plain).Fell {
+		t.Fatal("it may go up again")
+	}
+	for s.Active().RacerID != plain {
+		roll(t, s)
+	}
+	roll(t, s)
+	if s.Race.Decision != nil || s.runner(plain).High {
+		t.Error("went up the mountain after a fall")
+	}
+
+	// Rolling too low ends a move on the summit, and leaves a racer there.
+	for _, tc := range []struct{ from, die, to, stops int }{
+		{17, 4, 19, 1}, {17, 2, 19, 0}, {16, 2, 18, 0}, {17, 5, 22, 0}, {19, 4, 19, 1}, {19, 5, 24, 0}, {19, 6, 25, 0}, {20, 1, 21, 0},
+	} {
+		s := on([]int{tc.die}, high("jonggrang"), at{"jonggrang", tc.from}, at{plain2, 0})
+		ev := roll(t, s)
+		wantAt(s, "jonggrang", tc.to, true)
+		if n := count(ev, EvGate, "jonggrang"); n != tc.stops {
+			t.Errorf("a %d from %d: stopped %d times", tc.die, tc.from, n)
+		}
+	}
+	// A 6 from there is one too many. Pushes pass.
+	s = on([]int{6}, high("jonggrang"), at{"jonggrang", 19}, at{plain2, 0})
+	if ev := roll(t, s); count(ev, EvTripped, "jonggrang") != 1 {
+		t.Error("no trip on the way down")
+	}
+	// The Tortoise never rolls, so it never gets past by itself. Another racer
+	// can still push it on.
+	s = on([]int{1}, high("tortoise"), at{"tortoise", 17}, at{plain2, 0})
+	for range 3 {
+		roll(t, s)
+		wantAt(s, "tortoise", 19, true)
+		roll(t, s)
+	}
+	s.shift(s.runner("tortoise"), 1, s.runner(plain2))
+	wantAt(s, "tortoise", 20, true)
+	// Alone there, it ends the race.
+	s = on([]int{4}, high("tortoise"), at{plain2, content.BoardByID("mount-meru").Length - 1}, at{"tortoise", 19})
+	roll(t, s)
+	if s.Phase == PhaseRacing || s.runner("tortoise").Place != 0 || s.runner(plain2).Place != 1 {
+		t.Errorf("the race goes on for a stranded Tortoise: %+v", s.Race)
+	}
+	// It is over as soon as it gets there, not before.
+	s = on([]int{4}, high("tortoise"), at{plain2, content.BoardByID("mount-meru").Length - 1}, at{"tortoise", 14})
+	roll(t, s)
+	if s.Phase != PhaseRacing {
+		t.Error("it wasn't at the check yet")
+	}
+	for s.Phase == PhaseRacing {
+		roll(t, s)
+	}
+	if r := s.runner("tortoise"); r.Pos != 19 || r.Place != 0 {
+		t.Errorf("%+v", r)
+	}
+	s = on(nil, high(plain), at{plain, 18}, at{plain2, 0})
+	s.shift(s.runner(plain), 2, s.runner(plain2))
+	wantAt(s, plain, 20, true)
+
+	// The river's last tailwind blows a racer to where the roads meet.
+	s = on([]int{1}, nil, at{plain, 24}, at{plain2, 0})
+	roll(t, s)
+	wantAt(s, plain, 26, false)
+
+	// The roads keep to themselves: no sharing and no passing across.
+	s = on([]int{3}, high(plain), at{plain, 20}, at{"kumbakarna", 23}, at{"kabayan", 22})
+	roll(t, s)
+	wantAt(s, plain, 23, true)
+	wantAt(s, "kumbakarna", 23, false)
+	if s.runner("kabayan").Tokens != 0 || s.together(s.runner(plain), s.runner("kumbakarna")) {
+		t.Error("met a racer on the other road")
+	}
+	// Where they meet again it is one road.
+	s = on([]int{4}, high(plain), at{plain, 24}, at{plain2, 0})
+	roll(t, s)
+	wantAt(s, plain, 28, false)
+	// A leap to a racer goes to its road, whatever road the leaper was on.
+	s = on(nil, high(plain), at{"kancil", 6}, at{plain, 16})
+	if _, err := s.Decide("A", true, plain, 0); err != nil {
+		t.Fatal(err)
+	}
+	wantAt(s, "kancil", 16, true)
+	// Pushed back past the fork the way it came, and from behind where the
+	// roads meet onto the low road.
+	s = on(nil, high(plain), at{plain, 14}, at{plain2, 28})
+	s.shift(s.runner(plain), -1, s.runner(plain2))
+	s.shift(s.runner(plain2), -4, s.runner(plain))
+	wantAt(s, plain, 7, false)
+	wantAt(s, plain2, 24, false)
+	if s.runner(plain).Fell {
+		t.Error("only the pitfall shuts the gate")
+	}
+	// Reach goes along the road: 14 is the next space after 7.
+	s = on(nil, high(plain), at{plain, 14}, at{plain2, 7})
+	if a, b := s.runner(plain), s.runner(plain2); !s.near(b, a, 1, 1) || !s.near(a, b, -1, -1) {
+		t.Error("14 isn't one step from 7")
+	}
+	// And never across: the Kraken and Loki can't reach the river from the
+	// mountain, though a racer there may be closer to the finish.
+	s = on([]int{1}, high("kraken"), at{plain, 16}, at{"kraken", 16})
+	roll(t, s)
+	wantAt(s, plain, 17, false)
+	s = on([]int{1}, high("loki"), at{"loki", 16}, at{plain, 18})
+	roll(t, s)
+	if s.Race.Decision != nil {
+		t.Error("Loki reached across")
+	}
+	// Where the roads meet it is one road again, in reach from both. Dragged up
+	// from there, the Tortoise is past the summit and walks on.
+	s = on(nil, high("kraken"), at{"tortoise", 23}, at{"kraken", 25}, at{plain, 0})
+	roll(t, s)
+	wantAt(s, "tortoise", 25, true)
+	if to, _ := s.reach(s.runner("tortoise"), 3, 0, true); to != 28 {
+		t.Errorf("the Tortoise only gets to %d", to)
+	}
+	// Who is in front goes by the distance to the finish, on any road.
+	s = on(nil, high(plain), at{plain, 14}, at{plain2, 13}, at{"kidul", 15})
+	if l := s.leader(s.runner(plain2)); l.RacerID != "kidul" {
+		t.Errorf("%s leads", l.RacerID)
+	}
+	if s.leader(s.runner("kidul")).RacerID != plain {
+		t.Error("the mountain's 14 isn't ahead of the river's 13")
 	}
 }

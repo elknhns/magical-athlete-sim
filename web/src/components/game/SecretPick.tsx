@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { greet } from "@/lib/audio";
 import { layoutBoard } from "@/lib/board";
-import { boardById, cornersOf } from "@/lib/content";
+import { boardById, sizeOf, tileKinds } from "@/lib/content";
 import type { Board, ClientMessage, MatchView, RoomView, TileKind } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import type { Timer } from "@/lib/useRoom";
@@ -19,17 +19,21 @@ const LEGEND: Record<TileKind, string> = {
   pitfall: "Pitfall: back",
   laurel: "Laurel: +1 point",
   trip: "Trip: skip a turn",
+  vine: "Beanstalk: up the vine",
+  ring: "Fairy ring: to its twin",
+  boot: "Giant's boot: to the start",
+  light: "Traffic light: stop at red",
 };
 
 function NextBoard({ board, match }: { board: Board; match: MatchView }) {
   const layout = useMemo(() => layoutBoard(board, false), [board]);
-  const kinds = [...new Map(board.spaces.flatMap((s) => (s.tile ? [[s.tile.kind, s.tile] as const] : []))).values()];
+  const kinds = tileKinds(board);
   return (
     <Card className="pick-board flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-title text-lg">Next: {board.name}</h2>
         <span className="shrink-0 text-xs font-extrabold text-muted">
-          {board.length - 1} spaces, {cornersOf(board)} corners
+          {sizeOf(board)}
         </span>
       </div>
       <Prizes match={match} race={match.race} />
@@ -44,6 +48,7 @@ function NextBoard({ board, match }: { board: Board; match: MatchView }) {
           ))}
         </ul>
       )}
+      {board.fork && <p className="text-xs font-extrabold">The track splits. The {board.fork.high} is {board.fork.to - board.fork.from - board.fork.spaces.length} spaces shorter, but has roll checks: {board.fork.spaces.flatMap((s) => (s.check ? [`${s.check}+`] : [])).join(" to enter, ")} at the top.</p>}
     </Card>
   );
 }

@@ -37,6 +37,7 @@ export function focusOf({ now, pending }: Playback, match: MatchView, decision?:
     case "revealed":
     case "startRolled":
     case "raceStarted":
+    case "lights":
       return [];
   }
   return [e.racerId ?? ""];

@@ -1,10 +1,10 @@
 """Build the cards of each set as one HTML page.
 
-    python3 build.py            # out/cards.html and out/cards-nusantara.html, self-contained: open them in a browser
-    python3 build.py --canvas   # out/CardsArt.dc.html and out/CardsNusantara.dc.html, artboards for the design canvas
+    python3 build.py            # out/cards.html, out/cards-nusantara.html, out/cards-tales.html and out/cards-norse.html, self-contained: open them in a browser
+    python3 build.py --canvas   # out/CardsArt.dc.html, out/CardsNusantara.dc.html, out/CardsTales.dc.html and out/CardsNorse.dc.html, artboards for the design canvas
 """
 import base64,hashlib,html,json,math,pathlib,sys
-from racers import RACERS,NUSANTARA,slug
+from racers import RACERS,NUSANTARA,TALES,NORSE,slug
 
 HERE=pathlib.Path(__file__).parent
 b64=lambda p: base64.b64encode(p.read_bytes()).decode()
@@ -25,9 +25,15 @@ def laurel():                                # set symbol: open wreath, drawn on
 def kawung():                                # set symbol of the Nusantara pack: one batik kawung flower
     o="".join(f'<path d="M12 11C7.6 8.6 7.2 3 12 .6C16.8 3 16.4 8.6 12 11Z" transform="rotate({a} 12 12)"/>' for a in (45,135,225,315))
     return f'<svg class="set" viewBox="1 1 22 22" width="13" height="13" fill="currentColor" role="img" aria-label="Nusantara pack">{o}</svg>'
+def book():                                  # set symbol of the Tall Tales pack: an open book
+    return '<svg class="set" viewBox="1 1 22 22" width="13" height="13" fill="currentColor" role="img" aria-label="Tall Tales pack"><path d="M11 6.6C8.4 4.2 5 3.6 1.6 4.4V18.6C5 17.8 8.4 18.2 11 20.6Z"/><path d="M13 6.6C15.6 4.2 19 3.6 22.4 4.4V18.6C19 17.8 15.6 18.2 13 20.6Z"/></svg>'
+def hammer():                                # set symbol of the Norse pack: Thor's hammer, head down
+    return '<svg class="set" viewBox="1 1 22 22" width="13" height="13" fill="currentColor" role="img" aria-label="Norse pack"><path d="M10 2H14V11H19.5L22 14V21H14.5L12 22.5L9.5 21H2V14L4.5 11H10Z"/></svg>'
 # racers, title, set symbol, page file, artboard file, preview height
 SETS=[(RACERS,"Base set, 26 cards",laurel,"cards.html","CardsArt.dc.html",2210),
-      (NUSANTARA,"Nusantara pack, 12 cards",kawung,"cards-nusantara.html","CardsNusantara.dc.html",966)]
+      (NUSANTARA,"Nusantara pack, 13 cards",kawung,"cards-nusantara.html","CardsNusantara.dc.html",1381),
+      (TALES,"Tall Tales pack, 4 cards",book,"cards-tales.html","CardsTales.dc.html",551),
+      (NORSE,"Norse pack, 12 cards",hammer,"cards-norse.html","CardsNorse.dc.html",1381)]
 def rr(x,y,w,h,q): return f'M{x+q} {y}H{x+w-q}A{q} {q} 0 0 1 {x+w} {y+q}V{y+h-q}A{q} {q} 0 0 1 {x+w-q} {y+h}H{x+q}A{q} {q} 0 0 1 {x} {y+h-q}V{y+q}A{q} {q} 0 0 1 {x+q} {y}Z'
 def art_hole():
     B=R+BAND; dx=R-r; dy=math.sqrt((B+r)**2-dx**2); by=F+R; cy=by-dy; k=B/(B+r)

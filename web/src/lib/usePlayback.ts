@@ -9,7 +9,7 @@ import { SLIDE_MS, STEP_MS } from "./useSteppedPositions";
 /** Blown by a tile or pushed back by an ability: the token slides instead of walking. */
 const slides = (e: GameEvent) => e.type === "moved" && !e.leap && (!!e.tile || (!!e.ability && (e.to ?? 0) < (e.from ?? 0)));
 
-const distance = (e: GameEvent) => Math.abs((e.to ?? 0) - (e.from ?? 0));
+const distance = (e: GameEvent) => Math.abs((e.to ?? 0) - (e.from ?? 0)) - (e.skip ?? 0);
 
 /** A laurel's star flies to its player. */
 export const LAUREL_MS = 1500;
@@ -20,11 +20,16 @@ export const FINISH_MS = 2000;
 /** The soul of a racer that Charon took floats away. */
 export const SOUL_MS = 2000;
 
+/** The giant's leg comes down on a racer. */
+export const BOOT_MS = 1300;
+/** The racer flies to the start, whirling, and goes on whirling there. */
+export const KICKED_MS = 2800;
+
 /** How long to linger on an event before showing the next one. The server's showTime (pace.go) follows this. */
 function pause(e: GameEvent): number {
   switch (e.type) {
     case "moved":
-      if (e.leap) return 850;
+      if (e.leap) return e.tile === "boot" ? KICKED_MS : 850;
       if (slides(e)) return 500 + distance(e) * SLIDE_MS;
       // Let the token walk the whole way, a space at a time, and its count reach 0.
       return Math.max(650, distance(e) * STEP_MS + 450);
@@ -37,13 +42,17 @@ function pause(e: GameEvent): number {
     case "blocked":
       return 1500;
     case "tile":
-      return e.tile === "laurel" ? LAUREL_MS : 900;
+      return e.tile === "laurel" ? LAUREL_MS : e.tile === "boot" ? BOOT_MS : 900;
     case "tripped":
       return 900;
+    case "gate":
+      return 1500; // its message is all there is to see
     case "skipped":
       return e.ability === "hare" ? 1500 : 500;
     case "drafted":
       return 1100; // the card flies to its player
+    case "lights":
+      return 1000;
     case "flipped":
       return 300;
     case "finished":
@@ -128,14 +137,29 @@ function undo(runners: Runner[], events: GameEvent[]): Runner[] {
   for (const e of [...events].reverse()) {
     for (const m of e.moves ?? []) {
       const r = before.get(m.racerId);
-      if (r) r.pos = m.from;
+      if (r) [r.pos, r.high] = [m.from, m.fromHigh];
     }
     const r = e.racerId ? before.get(e.racerId) : undefined;
     if (!r) continue;
     switch (e.type) {
       case "moved":
         r.pos = e.from ?? 0;
+        r.high = e.fromHigh;
         break;
+      case "ability": {
+        // Points that an ability gives, takes or loses.
+        const n = e.value ?? 0;
+        if (e.racerId === "quixote") r.coins = (r.coins ?? 0) - n;
+        if (e.racerId === "sisyphus") r.coins = (r.coins ?? 0) + n;
+        if (e.racerId === "vidar" || e.racerId === "surtr" || e.racerId === "valkyrie") r.coins = (r.coins ?? 0) - n;
+        const cursed = e.racerId === "andvari" && n < 0 ? before.get(e.target ?? "") : undefined;
+        if (cursed) cursed.coins = (cursed.coins ?? 0) - n;
+        const robbed = e.racerId === "tuyul" ? before.get(e.target ?? "") : undefined;
+        const dragged = e.racerId === "davyjones" ? before.get(e.target ?? "") : undefined;
+        if (dragged) dragged.coins = (dragged.coins ?? 0) + n;
+        if (robbed) [r.coins, robbed.coins] = [(r.coins ?? 0) - n, (robbed.coins ?? 0) + n];
+        break;
+      }
       case "finished":
         r.place = 0;
         break;
@@ -144,6 +168,9 @@ function undo(runners: Runner[], events: GameEvent[]): Runner[] {
         break;
       case "tripped":
         r.tripped = false;
+        // What this trip has added to the counts on other cards, and his own.
+        if (r.racerId === "einherji") r.tokens = Math.max(0, (r.tokens ?? 0) - 2);
+        for (const x of before.values()) if (x.racerId === "surtr" && !x.place && !x.out) x.tokens = Math.max(0, (x.tokens ?? 0) - 1);
         break;
       case "skipped":
         if (!e.ability) r.tripped = true;

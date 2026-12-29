@@ -110,7 +110,7 @@ NUSANTARA = [
      "I never move more than 3 on my own roll. For every racer that passes me, I move +2 on my next move.",
      "#fbe7a1", "#9cc96a", "#2d5f3a", "#a97fd6", "#ffd9a0", "#234a2d"),
     (34, "Kumbakarna", "Raksasa Tidur",
-     "I never share my space. Any racer that lands on me, or that I land on, is placed just ahead of me and trips.",
+     "I never share my space. Any other racer on it is placed just ahead of me and trips.",
      "#d5ccf5", "#f0b95e", "#1d5c4a", "#ff8fb0", "#ffe07a", "#174a3b"),
     (35, "Kuntilanak", "Tawa Seram",
      "A racer that passes me and ends its move within 2 spaces ahead of me trips.",
@@ -124,10 +124,71 @@ NUSANTARA = [
     (38, "Naga Basuki", "Melingkar",
      "Any other racer whose own move goes through or onto a corner moves 1 less (at least 1).",
      "#ffd9e6", "#8fc9c4", "#17633a", "#ffc52e", "#ff9d86", "#124d2d"),
+    (39, "Tuyul", "Jari Gaib",
+     "The first time in a race that I end my move on another racer's space, I steal 1 point from its player.",
+     "#ffd6c2", "#8fb8a8", "#243b6b", "#e8463a", "#ffd84f", "#1d3058"),
 ]
-ALL = RACERS + NUSANTARA
+
+
+# The Tall Tales pack.
+TALES = [
+    (40, "Sisyphus", "Uphill Struggle",
+     "I start each race with 3 points on my card. Whenever I roll a 6, I roll back to the start and lose 1 of them. I keep what is left.",
+     "#f3dfae", "#a8c58a", "#5a5f73", "#e2572b", "#ffd98a", "#3f4356"),
+    (41, "Pegasus", "Flying Start",
+     "I start the race on the first corner. I move my roll −1 (at least 1).",
+     "#fff0a8", "#9ad6c4", "#6a3fa0", "#ff6fa5", "#ffe27a", "#52307f"),
+    (42, "Davy Jones", "Down We Go",
+     "Once per race, at the start of my turn, I may drag one racer on my space or up to 3 ahead to the start with me. Its player loses 2 points.",
+     "#ffc9b0", "#8fb4d9", "#0f3d4a", "#d8a02b", "#9fe0d0", "#0c333e"),
+    (43, "Don Quixote", "Glorious Defeat",
+     "Whenever I trip or something moves me back, I score 1 point.",
+     "#bfe6dc", "#e8c27a", "#8a3b12", "#ffb52e", "#ffdf9e", "#6e2e0d"),
+]
+
+
+# The Norse pack.
+NORSE = [
+    (44, "Skuld", "Carve Again",
+     "Once per round, after another racer rolls, I may make it roll again. The second roll counts.",
+     "#ffe3b0", "#9fc7e8", "#46307a", "#8fd3ff", "#ffd98a", "#3a2766"),
+    (45, "Fenrir", "Strain the Chain",
+     "Before I roll, I may strain at my chain: I move my roll +4, but on a 1 the chain holds and I'm out of the race.",
+     "#ffd9a0", "#a9d18e", "#3b4256", "#e8463a", "#ffe27a", "#2f3547"),
+    (46, "Vidar", "Silent Survivor",
+     "If I haven't finished when the race ends, and nobody still racing is ahead of me, I score 3 points.",
+     "#cfe8b4", "#f0b98a", "#7a1f2b", "#7fbf5a", "#ffe08a", "#651924"),
+    (47, "Njord", "Fair or Foul Wind",
+     "At the start of my turn, I choose: every other racer moves 1 ahead, or 1 back.",
+     "#ffe9a8", "#8fd0c8", "#1f3f7a", "#ff6b57", "#ffe27a", "#1a3566"),
+    (48, "Ratatoskr", "Gossip",
+     "When another racer ahead of me rolls the same number as my last roll, I may swap places with it before it moves.",
+     "#ffe08c", "#a7d3a0", "#7a2a18", "#6cc04a", "#ffd98a", "#672313"),
+    (49, "Einherji", "Rise Again",
+     "When I end my move on another racer's space, or it on mine, we fight and I trip. Every time I trip, I move +2 more for the rest of the race.",
+     "#ffd3b8", "#a9c98f", "#2d4a7c", "#f2b430", "#ffe9a0", "#263e69"),
+    (50, "Surtr", "Ragnarök",
+     "When racers have tripped 5 times in a race, the world burns: the race ends at once, nobody gets the prizes still open, and I score 3 points.",
+     "#ffe7a3", "#c9a0c8", "#3a1f4a", "#ff6a2b", "#ffd23f", "#3a1f4a"),
+    (51, "Valkyrie", "Chosen for Valhalla",
+     "The prizes for 1st and 2nd place are swapped. If another racer finishes 1st, I score 1 point.",
+     "#ffd6dc", "#a8cf9a", "#1f5a45", "#ffb52e", "#ffe9a0", "#1a4b3a"),
+    (52, "Andvari", "Cursed Ring",
+     "I start with the ring. Its bearer moves its roll +2. A racer that ends its move on the bearer's space takes it. Whoever bears it when the race ends loses 1 point.",
+     "#d3ecc4", "#e3b98a", "#6b1f2a", "#ffc21a", "#ffe79a", "#5a1a23"),
+    (53, "Sleipnir", "Eight Legs",
+     "When I roll a 4, I move 8.",
+     "#ffdf9e", "#9ad0b0", "#4a3f8a", "#ff6fa5", "#c9f0ff", "#3e3575"),
+    (54, "Jörmungandr", "World Serpent",
+     "To walk past me, a racer needs a roll of 4 or more. With less, it stops on my space, or stays there.",
+     "#fff0b0", "#e8b98c", "#0f4a55", "#ff5c4d", "#ffd98a", "#0d3f49"),
+    (55, "Hel", "Queen of the Fallen",
+     "Whenever another racer trips, I move 3, unless I'm tripped.",
+     "#ffd8ec", "#a6b8d8", "#1f4a3a", "#b06fe0", "#d8ffd9", "#1a3e31"),
+]
+ALL = RACERS + NUSANTARA + TALES + NORSE
 
 
 def slug(n, name):
     """File name of a racer's illustration, such as 04-the-hare."""
-    return f"{n:02d}-" + name.lower().replace(" ", "-")
+    return f"{n:02d}-" + name.lower().replace(" ", "-").replace("ö", "o")

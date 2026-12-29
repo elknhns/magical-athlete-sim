@@ -20,8 +20,10 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 	for _, e := range events {
 		switch e.Type {
 		case engine.EvMoved:
-			n := time.Duration(max(e.To-e.From, e.From-e.To))
+			n := time.Duration(max(e.To-e.From, e.From-e.To) - e.Skip)
 			switch {
+			case e.Tile == content.TileBoot: // it whirls through the sky, and on the ground
+				d += step * 56 / 10
 			case e.Leap:
 				d += step * 17 / 10
 			case e.Tile != "" || e.Ability != "" && e.To < e.From: // it slides
@@ -41,7 +43,7 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 			} else {
 				d += step * 3
 			}
-		case engine.EvBlocked:
+		case engine.EvBlocked, engine.EvGate:
 			d += step * 3
 		case engine.EvSkipped:
 			if e.Ability == "hare" {
@@ -50,9 +52,12 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 				d += step
 			}
 		case engine.EvTile, engine.EvTripped:
-			if e.Tile == content.TileLaurel {
+			switch e.Tile {
+			case content.TileLaurel:
 				d += step * 3
-			} else {
+			case content.TileBoot: // the giant's leg comes down
+				d += step * 26 / 10
+			default:
 				d += step * 18 / 10
 			}
 		case engine.EvDrafted:
@@ -63,7 +68,7 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 			d += step * 5
 		case engine.EvRevealed:
 			d += step * 6
-		case engine.EvRaceStarted:
+		case engine.EvRaceStarted, engine.EvLights:
 			d += step * 2
 		}
 	}

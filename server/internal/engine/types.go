@@ -37,10 +37,12 @@ const (
 	EvMoved        EventType = "moved"
 	EvSwapped      EventType = "swapped" // several racers change places at once: Moves
 	EvFinished     EventType = "finished"
-	EvFerried      EventType = "ferried"  // RacerID is out of the race
+	EvFerried      EventType = "ferried"  // RacerID is out of the race, because of Ability
 	EvAbility      EventType = "ability"  // RacerID's ability fired, on Target if set
 	EvBlocked      EventType = "blocked"  // RacerID protected Target (or itself) from Ability
-	EvTile         EventType = "tile"     // RacerID set off a tile
+	EvGate         EventType = "gate"     // RacerID rolled less than Value: it is stopped by the check on To (High), or kept off the high road, for good once it fell (Tile: pitfall)
+	EvTile         EventType = "tile"     // RacerID set off a tile, or waits at the red light on To; Value is how far a tile moves it
+	EvLights       EventType = "lights"   // the traffic lights change; Value is 1 if they are now the other way round than at the start
 	EvFlipped      EventType = "flipped"  // Phaethon turned; Value is 1 for Rising, 0 for Falling
 	EvTripped      EventType = "tripped"  // RacerID will skip its next turn; Ability or Tile says why
 	EvSkipped      EventType = "skipped"  // RacerID's turn was skipped; Ability says why, empty after a trip
@@ -61,7 +63,10 @@ type Event struct {
 	Dice     []int            `json:"dice,omitempty"`
 	From     int              `json:"from,omitempty"`
 	To       int              `json:"to,omitempty"`
-	Leap     bool             `json:"leap,omitempty"` // moved straight there, not along the track
+	High     bool             `json:"high,omitempty"`     // To is on the high road of a fork
+	FromHigh bool             `json:"fromHigh,omitempty"` // and From is
+	Skip     int              `json:"skip,omitempty"`     // numbers between From and To that its road doesn't have
+	Leap     bool             `json:"leap,omitempty"`     // moved straight there, not along the track
 	Moves    []Move           `json:"moves,omitempty"`
 	Place    int              `json:"place,omitempty"`
 	Points   int              `json:"points,omitempty"`
@@ -78,6 +83,9 @@ type Move struct {
 	RacerID string `json:"racerId"`
 	From    int    `json:"from"`
 	To      int    `json:"to"`
+	// Whether those are on the high road of a fork.
+	FromHigh bool `json:"fromHigh,omitempty"`
+	High     bool `json:"high,omitempty"`
 }
 
 // StartRoll is one player's roll for who goes first.
@@ -99,6 +107,7 @@ type Placing struct {
 	Points   int    `json:"points"`            // for the place
 	Laurels  int    `json:"laurels,omitempty"` // 1 more point each
 	Out      bool   `json:"out,omitempty"`     // taken out of the race
+	Coins    int    `json:"coins,omitempty"`   // points its ability earned, or a thief took
 }
 
 type RaceResult struct {
@@ -125,6 +134,12 @@ const (
 	DecideJump    DecisionKind = "jump"    // Kancil: jump to one of Targets; declining rolls
 	DecideDawn    DecisionKind = "dawn"    // Roro Jonggrang: stop Targets[0] short of the finish
 	DecideVolley  DecisionKind = "volley"  // Arjuna: trip Targets and move 2; declining rolls
+	DecideDrag    DecisionKind = "drag"    // Davy Jones: take one of Targets down to the start
+	DecideCarve   DecisionKind = "carve"   // Skuld: make Targets[0] roll again, after a Roll
+	DecideStrain  DecisionKind = "strain"  // Fenrir: roll for 4 more, and out on a 1; declining just rolls
+	DecideWind    DecisionKind = "wind"    // Njord: blow Targets back 1; declining blows them ahead 1
+	DecideGossip  DecisionKind = "gossip"  // Ratatoskr: swap places with Targets[0], who rolled his number, Roll
+	DecideRoad    DecisionKind = "road"    // any racer at a fork: take the high road; declining takes the low one
 )
 
 // Decision is an open ability prompt. It can be for a player whose turn it
@@ -138,6 +153,7 @@ type Decision struct {
 	Choose   bool         `json:"choose,omitempty"`  // using it means picking one of Targets
 	Roll     int          `json:"roll,omitempty"`    // the roll it's about
 	To       int          `json:"to,omitempty"`      // where the racer would end up
+	ToHigh   int          `json:"toHigh,omitempty"`  // the same by the high road, at a fork
 }
 
 // Runner is one racer in the current race. Everything here would be visible
@@ -146,14 +162,18 @@ type Runner struct {
 	RacerID  string `json:"racerId"`
 	PlayerID string `json:"playerId"`
 	Pos      int    `json:"pos"`
+	High     bool   `json:"high,omitempty"`     // on the high road of a fork
+	Fell     bool   `json:"fell,omitempty"`     // slid back out of the high road, so it can't take it again
 	Place    int    `json:"place"`              // 0 while still racing
 	Out      bool   `json:"out,omitempty"`      // left the race
 	Tripped  bool   `json:"tripped,omitempty"`  // skips its next turn
 	Cursed   bool   `json:"cursed,omitempty"`   // its ability does nothing (Cassandra)
 	UsedOnce bool   `json:"usedOnce,omitempty"` // once-per-race ability spent
 	Falling  bool   `json:"falling,omitempty"`  // Phaethon
-	Echoed   bool   `json:"echoed,omitempty"`   // Echo has moved this round
+	Echoed   bool   `json:"echoed,omitempty"`   // Echo has moved, or Skuld has carved, this round
 	Resting  bool   `json:"resting,omitempty"`  // Arjuna shot last turn, so he must roll now
-	Tokens   int    `json:"tokens,omitempty"`   // what Si Kabayan adds to his next move
+	Tokens   int    `json:"tokens,omitempty"`   // what Si Kabayan adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted
+	Ring     bool   `json:"ring,omitempty"`     // bears Andvari's ring
 	Laurels  int    `json:"laurels,omitempty"`  // points picked up on the track
+	Coins    int    `json:"coins,omitempty"`    // points on its card: earned by its ability, or below 0 when robbed
 }

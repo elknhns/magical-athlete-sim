@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BOARDS, boardById, packSize } from "@/lib/content";
+import { BOARDS, boardById, PACKS, packSize } from "@/lib/content";
 import type { BoardMode, ClientMessage, RoomView, Settings } from "@/lib/protocol";
 import { seatAt } from "@/lib/seats";
 import { useScrollToTop } from "@/lib/useScrollToTop";
@@ -168,7 +168,7 @@ function Boards({ settings, change }: { settings: Settings; change: Change }) {
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
         {BOARDS.map((b) => {
           const on = inUse.includes(b.id);
           return (
@@ -203,7 +203,6 @@ function Boards({ settings, change }: { settings: Settings; change: Change }) {
 }
 
 function Packs({ settings, change }: { settings: Settings; change: Change }) {
-  const on = settings.packs.includes("nusantara");
   const row = "flex min-h-10 items-center gap-2.5 font-extrabold";
   return (
     <Card>
@@ -213,17 +212,19 @@ function Packs({ settings, change }: { settings: Settings; change: Change }) {
         <span className="flex-1">Base set</span>
         <span className="text-sm text-muted">{packSize("base")} racers</span>
       </label>
-      <label className={`${row} ${change ? "cursor-pointer" : ""}`}>
-        <input
-          type="checkbox"
-          checked={on}
-          disabled={!change}
-          onChange={() => change?.({ packs: on ? [] : ["nusantara"] })}
-          className="size-5.5 accent-accent"
-        />
-        <span className="flex-1">Nusantara pack</span>
-        <span className="text-sm text-muted">{packSize("nusantara")} racers</span>
-      </label>
+      {PACKS.map(({ id, name }) => (
+        <label key={id} className={`${row} ${change ? "cursor-pointer" : ""}`}>
+          <input
+            type="checkbox"
+            checked={settings.packs.includes(id)}
+            disabled={!change}
+            onChange={() => change?.({ packs: PACKS.map((p) => p.id).filter((p) => settings.packs.includes(p) !== (p === id)) })}
+            className="size-5.5 accent-accent"
+          />
+          <span className="flex-1">{name}</span>
+          <span className="text-sm text-muted">{packSize(id)} racers</span>
+        </label>
+      ))}
     </Card>
   );
 }

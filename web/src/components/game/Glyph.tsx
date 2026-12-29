@@ -27,6 +27,16 @@ const GLYPHS = {
       <circle cx={1.7} cy={-0.5} r={1} fill="#ffe14d" stroke="none" />
     </>
   ),
+  tuktuk: (tone) => (
+    <>
+      <path d="M-11 5V-5C-11 -8 -9 -9 -6 -9H3C6 -9 8 -6 9 -1L11 0V5Z" fill={tone} />
+      <path d="M-12 -7C-12 -10 -9 -11 -6 -11H4C6 -11 7 -9 7 -7Z" fill="#1faa5c" />
+      <path d="M-8 -5H-2V0H-8ZM1 -5H4.5L6.5 0H1Z" fill="#d9f3ff" />
+      <circle cx={-6.5} cy={6} r={3.2} fill="#3a3558" />
+      <circle cx={7} cy={6} r={3.2} fill="#3a3558" />
+      <circle cx={10} cy={2.4} r={1.1} fill="#fff7a0" />
+    </>
+  ),
   cloud: path("M-7 6C-12 6 -12 -1 -8 -2C-8 -8 0 -9 2 -5C7 -8 11 -3 8 0C12 2 10 6 6 6Z"),
   arrow: (tone) => (
     <>
@@ -97,6 +107,53 @@ const GLYPHS = {
     <>
       <path d="M-12 0C-6 4 6 4 12 0C10 8 5 9 0 9C-5 9 -10 8 -12 0Z" fill={tone} />
       <path d="M3 -11L-3 7" fill="none" strokeWidth={2.4} />
+    </>
+  ),
+  coin: (tone) => (
+    <>
+      <circle r={10} fill={tone} />
+      <circle r={6.5} fill="#ffe680" strokeWidth={1.2} />
+      <path d="M0 -3.6V3.6" fill="none" strokeWidth={2.2} strokeLinecap="round" />
+    </>
+  ),
+  rock: (tone) => (
+    <>
+      <path d="M-10 4L-8 -5L-1 -10L7 -7L11 1L7 9L-5 10Z" fill={tone} />
+      <path d="M-3 -4L1 -1L-1 3" fill="none" />
+    </>
+  ),
+  anchor: (tone) => (
+    <>
+      <path d="M-1.8 -5H1.8V6C5 6 7 4 7.5 1L5 2L8.5 -4L12 2L10 1.6C9.5 7.5 5 11 0 11S-9.5 7.5 -10 1.6L-12 2L-8.5 -4L-5 2L-7.5 1C-7 4 -5 6 -1.8 6Z" fill={tone} />
+      <circle cy={-8} r={3} fill={tone} />
+      <circle cy={-8} r={0.9} fill={INK} stroke="none" />
+    </>
+  ),
+  flame: (tone) => (
+    <>
+      <path d="M0 -11C2 -6 8 -3 8 4C8 9 4 11 0 11S-8 9 -8 4C-8 1 -6 -1 -5 -4C-3 -3 -2.5 -2 -2 0C0 -3 1 -7 0 -11Z" fill={tone} />
+      <path d="M0 2C2 4 3.5 5 3.5 7.5C3.5 9.5 2 11 0 11S-3.5 9.5 -3.5 7.5C-3.5 5 -1 5 0 2Z" fill="#ffe14d" />
+    </>
+  ),
+  ring: (tone) => (
+    <>
+      <circle cy={3} r={7} fill="none" strokeWidth={6} />
+      <circle cy={3} r={7} fill="none" stroke={tone} strokeWidth={3} />
+      <path d="M-4 -8L0 -11L4 -8L0 -2.5Z" fill="#7fe0c8" />
+    </>
+  ),
+  skull: (tone) => (
+    <>
+      <path d="M-9 -2C-9 -8 -5 -11 0 -11S9 -8 9 -2C9 2 7 4 5 5V10H-5V5C-7 4 -9 2 -9 -2Z" fill={tone} />
+      <path d="M-1.7 6.5V10M1.7 6.5V10" fill="none" />
+      <circle cx={-3.6} cy={-1.5} r={2.4} fill={INK} stroke="none" />
+      <circle cx={3.6} cy={-1.5} r={2.4} fill={INK} stroke="none" />
+    </>
+  ),
+  rune: (tone) => (
+    <>
+      <path d="M-7 10V-6L-3 -11H4L7 -7V10Z" fill={tone} />
+      <path d="M-2.5 6V-6M-2.5 -5L3.5 -1M-2.5 0L3.5 4" fill="none" strokeWidth={2} strokeLinecap="round" />
     </>
   ),
   star: path("M0 -11L3.2 -4.4L10.5 -3.4L5.2 1.7L6.5 8.9L0 5.5L-6.5 8.9L-5.2 1.7L-10.5 -3.4L-3.2 -4.4Z"),

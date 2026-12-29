@@ -67,7 +67,7 @@ jobs:
       - name: Start it and fetch the pages
         run: |
           docker run -d --name game -p 8080:8080 --tmpfs /data myth-marathon
-          for path in /healthz / /room /rules; do
+          for path in /healthz / /room /rules /changelog; do
             curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null "http://localhost:8080$path" \
               || { docker logs game; exit 1; }
           done

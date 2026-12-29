@@ -89,6 +89,40 @@ const STEPS: Record<string, Step> = {
   jonggrang: (n) => [noise(620, 0.07, 0.8, { q: 2.5 }), thud(left(n) ? 260 : 232, 0.09, 0.5), ...bell(4100, 0.07, 0.1, 0.06), ...bell(3700, 0.07, 0.1, 0.12), ...bell(4300, 0.09, 0.1, 0.19)],
   // Light feet and a bowstring.
   arjuna: (n) => [noise(1400, 0.04, 0.45), tone("sawtooth", left(n) ? [330, 318] : [392, 380], 0.3, 0.26, { at: 0.05, soft: 1900, wobble: [28, 0.02] })],
+  // Bare tiptoes, and coins in the sack.
+  tuyul: (n) => [noise(1200, 0.03, 0.4), noise(1000, 0.03, 0.3, { at: 0.12 }), ...bell(left(n) ? 2790 : 3140, 0.12, 0.16, 0.06), ...bell(3520, 0.1, 0.12, 0.14)],
+  // Puffing behind a boulder that grinds along.
+  sisyphus: (n) => [noise(left(n) ? [240, 380] : [380, 240], 0.36, 0.9, { q: 0.8, attack: 0.06 }), thud(110, 0.14, 0.6, 0.1), noise([1500, 700], 0.14, 0.22, { at: 0.24, attack: 0.05 })],
+  // Hooves in running shoes, and a flutter of tiny wings.
+  pegasus: (n) => [noise(800, 0.05, 0.7), noise(1000, 0.05, 0.6, { at: 0.11 }), ...[0.18, 0.23, 0.28].map((at) => noise([1800, 2600], 0.04, 0.35, { at })), ...(left(n) ? [] : [tone("sine", [1300, 1700], 0.07, 0.2, { at: 0.2 })])],
+  // Lead boots on the sea floor, with bubbles.
+  davyjones: (n) => [thud(left(n) ? 105 : 95, 0.26, 0.9), tone("triangle", left(n) ? 330 : 300, 0.08, 0.35), ...[0.14, 0.2, 0.27].map((at, i) => tone("sine", [380 + i * 120, 760 + i * 160], 0.05, 0.3, { at }))],
+  // A tired donkey trots, and the armour rattles.
+  quixote: (n) => [tone("sine", [780, 540], 0.06, 0.6), tone("sine", [600, 420], 0.06, 0.6, { at: 0.16 }), tone("square", left(n) ? 1250 : 1120, 0.07, 0.08, { at: 0.05 }), noise(3800, 0.05, 0.2, { at: 0.05, q: 3 })],
+  // A chisel taps a rune, and the thread hums.
+  skuld: (n) => [noise(3100, 0.03, 0.6, { q: 4 }), tone("triangle", left(n) ? 1180 : 1050, 0.06, 0.4), tone("sine", left(n) ? 294 : 330, 0.35, 0.2, { at: 0.06, attack: 0.08 })],
+  // Big paws, and the broken end of a chain drags behind.
+  fenrir: (n) => [thud(left(n) ? 130 : 115, 0.16, 0.8), noise(500, 0.1, 0.5, { at: 0.02 }), ...[0.14, 0.2, 0.27].flatMap((at, i) => bell(2100 + i * 260, 0.06, 0.18, at))],
+  // One enormous boot, one ordinary one.
+  vidar: (n) => (left(n) ? [thud(82, 0.3, 1), noise(220, 0.16, 0.7, { q: 0.8 })] : [noise(900, 0.06, 0.6), tone("triangle", 260, 0.06, 0.4)]),
+  // Wet feet on deck, and a gull now and then.
+  njord: (n) => [noise(left(n) ? [500, 1300] : [1300, 500], 0.32, 0.6, { attack: 0.1 }), tone("triangle", 180, 0.07, 0.5), ...(n % 3 === 2 ? [tone("sine", [1500, 1050], 0.16, 0.2, { at: 0.15 })] : [])],
+  // Tiny claws on bark, and a chitter.
+  ratatoskr: (n) => [0, 0.05, 0.1, 0.15].map((at) => noise(2700, 0.02, 0.6, { at, q: 3 })).concat([0.2, 0.25].map((at) => tone("square", left(n) ? [1900, 1500] : [2100, 1700], 0.035, 0.12, { at }))),
+  // Boots, and an axe against a shield.
+  einherji: (n) => [thud(150, 0.12, 0.7), noise(700, 0.06, 0.6), ...(left(n) ? [] : bell(1350, 0.18, 0.22, 0.1))],
+  // The ground hisses where he treads.
+  surtr: (n) => [thud(left(n) ? 85 : 78, 0.28, 0.9), noise([1200, 5200], 0.32, 0.5, { at: 0.06, attack: 0.05 }), ...[0.1, 0.19, 0.26].map((at) => noise(3000, 0.02, 0.6, { at, q: 5 }))],
+  // A wing beat over ringing mail.
+  valkyrie: (n) => [noise(left(n) ? [400, 1500] : [1500, 400], 0.28, 0.7, { attack: 0.1 }), ...bell(left(n) ? 1568 : 1760, 0.2, 0.18, 0.05)],
+  // Short quick steps under a bag of gold.
+  andvari: (n) => [noise(900, 0.04, 0.6), noise(800, 0.04, 0.5, { at: 0.12 }), ...bell(left(n) ? 2350 : 2640, 0.14, 0.18, 0.05), ...bell(3140, 0.12, 0.14, 0.16)],
+  // Eight hooves, all in one step.
+  sleipnir: (n) => Array.from({ length: 8 }, (_, i) => noise(left(n) === (i % 2 === 0) ? 780 : 1000, 0.035, 0.6, { at: i * 0.035 })),
+  // The sea parts for something far too long.
+  jormungandr: (n) => [noise(left(n) ? [260, 800] : [800, 260], 0.42, 0.9, { q: 0.8, attack: 0.12 }), tone("sine", left(n) ? [95, 125] : [125, 95], 0.36, 0.5, { attack: 0.08 })],
+  // Slippers on ice, and a cold bell.
+  hel: (n) => [noise([2400, 1500], 0.2, 0.35, { attack: 0.05 }), ...bell(left(n) ? 587 : 554, 0.35, 0.3, 0.05)],
   // A very long body goes by, scale after scale.
   naga: (n) => [noise(left(n) ? [500, 1100] : [1100, 500], 0.4, 0.45, { q: 1.5, attack: 0.1 }), ...[0, 0.06, 0.12, 0.18, 0.24, 0.3].map((at, i) => noise(2900 + (i % 2) * 700, 0.025, 0.4, { q: 5, at }))],
 };
@@ -99,6 +133,7 @@ const LEVELS: Record<string, number> = {
   echo: 0.62, cassandra: 1.4, hermes: 0.67, achilles: 1.3, atalanta: 1.1, sphinx: 1.4, morpheus: 0.47, charon: 1.45, eris: 1.5,
   phaethon: 1.3, hanuman: 1.15, kancil: 0.5, kidul: 0.8, gatotkaca: 1.1, garuda: 0.8, barong: 0.9, kabayan: 1.4, kuntilanak: 0.37,
   jonggrang: 1.5, arjuna: 1.45, naga: 1.75,
+  skuld: 0.82, fenrir: 0.42, vidar: 0.36, njord: 0.91, ratatoskr: 1.8, einherji: 0.57, surtr: 0.29, valkyrie: 0.91, andvari: 1.07, sleipnir: 1.8, jormungandr: 0.32, hel: 0.73,
 };
 
 /** The sound of a racer's nth step. */

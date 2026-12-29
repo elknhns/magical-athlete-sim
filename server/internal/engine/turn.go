@@ -86,6 +86,10 @@ func (s *State) startTurn() {
 		if a.RacerID == "cassandra" {
 			s.liftCurse()
 		}
+		if s.settle(); !a.racing() || s.raceOver() {
+			s.endTurn()
+			return
+		}
 		// Echo spent this turn when she repeated a roll, so a trip since then
 		// costs her the next one.
 		spent := s.has(a, "echo") && a.Echoed
@@ -104,6 +108,7 @@ func (s *State) startTurn() {
 	a := s.Active()
 	s.Race.Bonus, s.Race.Double = s.startBonus(a)
 	s.startAbilities(a)
+	s.settle()
 	// Pandora's box may have tripped her or taken her over the finish.
 	down := a.Tripped && a.racing() && !s.raceOver()
 	if down {
@@ -117,6 +122,7 @@ func (s *State) startTurn() {
 
 // endTurn ends the race, or starts the next racer's turn as a new step.
 func (s *State) endTurn() {
+	s.settle()
 	if s.raceOver() {
 		s.endRace()
 		return
@@ -127,25 +133,85 @@ func (s *State) endTurn() {
 }
 
 func (s *State) passTurn() {
-	s.Active().Echoed = false // Echo's round ends with her own turn
+	s.Active().Echoed = false // Echo's and Skuld's round ends with their own turn
 	n := len(s.Race.Runners)
 	for k := 1; k <= n; k++ {
 		i := (s.Race.Active + k) % n
 		if s.Race.Runners[i].racing() {
+			newRound := i <= s.Race.Active
 			s.Race.Active = i
+			if newRound {
+				s.switchLights()
+			}
 			return
 		}
 	}
 }
 
-// rollAndMove is the active racer's own move, with this many dice.
-func (s *State) rollAndMove(dice int) {
+// red reports whether space n has a traffic light that is red now. No move
+// ends on it or goes forward past it along the track, except
+// Kumbakarna's bump and Eris's flip.
+func (s *State) red(n int) bool {
+	at := s.Board().At(n, false)
+	return at != nil && at.Tile != nil && at.Tile.Kind == content.TileLight && at.Tile.Green == s.Race.Switched
+}
+
+// stopAtRed cuts a move along the track short in front of the first red light.
+func (s *State) stopAtRed(from, to int) int {
+	for n := from + 1; n <= to; n++ {
+		if s.red(n) {
+			return n - 1
+		}
+	}
+	return to
+}
+
+// switchLights changes every traffic light at the start of a round, that is
+// when the turn comes back to whoever went first, or passes them once they are
+// out. The traffic hits everyone on a light that turns red: it
+// knocks them on along the track, and they trip. (Knocked back, they could end
+// up in front of the same light over and over.)
+func (s *State) switchLights() {
+	b := s.Board()
+	if !slices.ContainsFunc(b.Spaces, func(at content.Space) bool { return at.Tile != nil && at.Tile.Kind == content.TileLight }) {
+		return
+	}
+	s.Race.Switched = !s.Race.Switched
+	e := Event{Type: EvLights}
+	if s.Race.Switched {
+		e.Value = 1
+	}
+	s.emit(e)
+	a := s.Active()
+	var hit []*Runner
+	for _, r := range append([]*Runner{a}, s.others(a)...) {
+		if r.racing() && s.red(r.Pos) {
+			hit = append(hit, r)
+		}
+	}
+	for _, r := range hit {
+		if !s.red(r.Pos) {
+			continue // moved off by what happened to another
+		}
+		e := event(EvTile, r)
+		e.Tile, e.Value = content.TileLight, b.At(r.Pos, false).Tile.N
+		s.emit(e)
+		if s.place(r, r.Pos+e.Value, how{tile: e.Tile}) {
+			s.tumble(r, e.Tile)
+			s.land(r)
+		}
+	}
+}
+
+// rollAndMove is the active racer's own move, with this many dice. extra is
+// what Fenrir strains for.
+func (s *State) rollAndMove(dice, extra int) {
 	a := s.Active()
 	a.Resting = false
 	if s.has(a, "tortoise") {
 		steps := 3 + s.Race.Bonus
 		s.emit(ability(a, nil, steps))
-		s.walk(a, steps)
+		s.walk(a, steps, 0)
 		return
 	}
 	rolled := s.rollFor(a, dice)
@@ -153,14 +219,29 @@ func (s *State) rollAndMove(dice int) {
 		s.emit(ability(a, nil, total(rolled)))
 		rolled = s.rollFor(a, dice)
 	}
+	if n := s.owner("skuld", a); n != nil && !n.Echoed && !s.sheltered(a) &&
+		s.ask(prompt(n, DecideCarve, Decision{Roll: total(rolled), Targets: []string{a.RacerID}})).Use {
+		n.Echoed = true
+		s.emit(ability(n, a, total(rolled)))
+		rolled = s.rollFor(a, dice)
+	}
 	v := total(rolled)
 	first, last := s.remembered(a, rolled)
 	prev := s.Race.LastRoll
 	s.Race.LastRoll = last
+	if a.RacerID == "ratatoskr" {
+		a.Tokens = last
+	}
+	if extra > 0 && v == 1 {
+		s.emit(ability(a, nil, 1))
+		s.leave(a, a)
+		return
+	}
 	if v == 6 {
 		s.hut(a)
 	}
-	if s.raceOver() {
+	s.gossip(a, first)
+	if !a.racing() || s.raceOver() {
 		return
 	}
 
@@ -177,11 +258,11 @@ func (s *State) rollAndMove(dice int) {
 		// Announced first, so that everyone sees why it only moves 1.
 		s.emit(ability(asleep, a, 0))
 		if !s.has(a, "atalanta") {
-			s.walk(a, 1)
+			s.walk(a, 1, v)
 		}
 		s.trip(a, asleep)
 	} else {
-		s.moveByRoll(a, v, dice)
+		s.moveByRoll(a, v, dice, extra)
 	}
 	s.repeat(a, last)
 }
@@ -227,21 +308,33 @@ func (s *State) rollFor(a *Runner, dice int) (rolled []int) {
 }
 
 // moveByRoll moves a for a roll of v that nothing interfered with.
-func (s *State) moveByRoll(a *Runner, v, dice int) {
+func (s *State) moveByRoll(a *Runner, v, dice, extra int) {
 	steps := v
 	switch {
 	case s.has(a, "icarus") && dice == 2 && v >= 10:
 		s.emit(ability(a, nil, v))
 		s.shift(a, -6, a)
 		return
+	case s.has(a, "sisyphus") && v == 6:
+		lost := min(1, max(a.Coins, 0))
+		a.Coins -= lost
+		s.emit(ability(a, nil, lost))
+		s.place(a, 0, how{by: a, leap: true})
+		return
+	case s.has(a, "pegasus"):
+		steps = max(1, steps-1)
 	case s.has(a, "dracula") && v <= 2:
 		if near := s.nearestAhead(a); near != nil && s.ask(prompt(a, DecideBat, Decision{Roll: v, Targets: []string{near.RacerID}, To: near.Pos})).Use {
 			s.emit(ability(a, near, 0))
-			s.finishMove(a, near.Pos, how{by: a, leap: true}, false)
+			s.finishMove(a, near.Pos, how{by: a, leap: true, beside: near}, false)
 			return
 		}
 	case s.has(a, "hare"):
 		steps += 2
+	case s.has(a, "sleipnir") && v == 4:
+		steps = 8
+	case s.has(a, "einherji"):
+		steps += a.Tokens
 	case s.has(a, "achilles"):
 		steps++
 	case s.has(a, "atalanta"):
@@ -263,39 +356,119 @@ func (s *State) moveByRoll(a *Runner, v, dice int) {
 	if s.Race.Double {
 		steps *= 2
 	}
-	steps += s.Race.Bonus
+	steps += s.Race.Bonus + extra
 	if steps != v {
 		s.emit(ability(a, nil, steps))
 	}
-	s.walk(a, steps)
+	if n := s.ringmaster(); n != nil && a.Ring {
+		steps += 2
+		s.emit(ability(n, a, steps))
+	}
+	s.walk(a, steps, v)
 }
 
-// reach is where x gets to by walking this many spaces, and who slows it.
-func (s *State) reach(x *Runner, steps int) (to int, slowedBy *Runner) {
-	if naga := s.owner("naga", x); naga != nil && steps > 1 && !s.sheltered(x) && s.corners(x.Pos, x.Pos+steps) > 0 {
-		steps--
+// reach is where x gets to by walking this many spaces, on the high road or
+// not if the track splits, and who slows it. A red light stops everyone, and a
+// roll check and Jormungandr whoever rolled too low.
+func (s *State) reach(x *Runner, steps, roll int, high bool) (to int, slowedBy *Runner) {
+	b := s.Board()
+	to = min(b.Go(x.Pos, steps, high), b.Length)
+	if c := s.check(x, to, roll, high); c != 0 {
+		to = c
+	}
+	if j := s.owner("jormungandr", x); j != nil && j.Pos > 0 && roll < serpentRoll && !s.sheltered(x) && !s.has(x, "hermes") {
+		if s.together(x, j) {
+			return x.Pos, j
+		}
+		if x.Pos < j.Pos && j.Pos < to && j.High == (high && b.Splits(j.Pos)) {
+			to, slowedBy = j.Pos, j
+		}
+	}
+	if red := s.stopAtRed(x.Pos, to); red < to {
+		to, slowedBy = red, nil
+	}
+	if naga := s.owner("naga", x); naga != nil && to > b.Go(x.Pos, 1, high) && !s.sheltered(x) && s.corners(x.Pos, to, high) > 0 {
+		to = b.Go(to, -1, high)
 		slowedBy = naga
 	}
-	return min(x.Pos+steps, s.Board().Length), slowedBy
+	return to, slowedBy
 }
 
-// corners counts the corners a walk enters.
-func (s *State) corners(from, to int) (n int) {
+// serpentRoll is what it takes to get past Jormungandr.
+const serpentRoll = 4
+
+// check is the space with the roll check that x doesn't get past on its way to
+// a space, or 0. It may stand on it already. The first check is the gate of the
+// high road: whoever is behind that has passed it. The Tortoise never rolls, so
+// it passes none of them.
+func (s *State) check(x *Runner, to, roll int, high bool) int {
+	b := s.Board()
+	if b.Fork == nil || !high {
+		return 0
+	}
+	for n := max(x.Pos, b.Fork.Enter()+1); n < min(to, b.Fork.To); n++ {
+		if b.At(n, true).Check > roll {
+			return n
+		}
+	}
+	return 0
+}
+
+// corners counts the corners a walk enters, on the high road or not.
+func (s *State) corners(from, to int, high bool) (n int) {
 	for p := from + 1; p <= to; p++ {
-		if s.Board().IsCorner(p) {
+		if s.Board().IsCorner(p, high) {
 			n++
 		}
 	}
 	return n
 }
 
-// walk is x's own move along the track.
-func (s *State) walk(x *Runner, steps int) {
-	to, slowedBy := s.reach(x, steps)
+// road is the one x walks on. Where the track splits, its player chooses, if
+// it rolled high enough for the gate; roll is 0 for a move without one.
+func (s *State) road(x *Runner, steps, roll int) (high bool) {
+	f := s.Board().Fork
+	if f == nil || x.Pos >= f.From {
+		return x.High
+	}
+	to, _ := s.reach(x, steps, roll, false)
+	up, _ := s.reach(x, steps, roll, true)
+	if max(to, up) < f.From {
+		return false
+	}
+	if x.Fell || roll < f.Gate() {
+		e := event(EvGate, x)
+		e.Value, e.To = f.Gate(), f.Enter()
+		if x.Fell {
+			e.Tile = content.TilePitfall
+		}
+		s.emit(e)
+		return false
+	}
+	return s.ask(prompt(x, DecideRoad, Decision{Roll: roll, To: to, ToHigh: up})).Use
+}
+
+// walk is x's own move along the track, after a roll or with 0 for none.
+func (s *State) walk(x *Runner, steps, roll int) {
+	high := s.road(x, steps, roll)
+	to, slowedBy := s.reach(x, steps, roll, high)
+	stop := s.check(x, s.Board().Go(x.Pos, steps, high), roll, high)
+	// Jormungandr may have stopped it before it got to a check or a light.
+	held := slowedBy != nil && slowedBy.RacerID == "jormungandr"
+	if stop != 0 && !held {
+		e := event(EvGate, x)
+		e.Value, e.To, e.High = s.Board().At(stop, true).Check, stop, true
+		s.emit(e)
+	}
 	if slowedBy != nil {
 		s.emit(ability(slowedBy, x, 0))
 	}
-	s.finishMove(x, to, how{}, true)
+	if want := min(s.Board().Go(x.Pos, steps, high), s.Board().Length); !held && s.stopAtRed(x.Pos, want) < want {
+		e := event(EvTile, x)
+		e.Tile, e.To = content.TileLight, s.stopAtRed(x.Pos, want)+1
+		s.emit(e)
+	}
+	s.finishMove(x, to, how{high: high}, true)
 }
 
 // finishMove makes x's own move to a space and everything that follows.
@@ -306,7 +479,9 @@ func (s *State) finishMove(x *Runner, to int, h how, passes bool) {
 	}
 	var passed []*Runner
 	if passes {
-		passed = keep(s.others(x), func(r *Runner) bool { return from < r.Pos && r.Pos < x.Pos })
+		passed = keep(s.others(x), func(r *Runner) bool {
+			return from < r.Pos && r.Pos < x.Pos && (h.leap || r.High == (h.high && s.Board().Splits(r.Pos)))
+		})
 	}
 	s.tile(x, from)
 	s.pass(x, passed)
@@ -316,9 +491,12 @@ func (s *State) finishMove(x *Runner, to int, h how, passes bool) {
 
 // how says what caused a move.
 type how struct {
-	by   *Runner // an ability
-	tile content.TileKind
-	leap bool
+	by     *Runner // an ability
+	tile   content.TileKind
+	leap   bool
+	beside *Runner // it goes to this racer's space
+	high   bool    // it takes the high road if it comes to the fork
+	thrown bool    // it may end up on a red light (see bump)
 }
 
 // shift moves r because of by's ability: no passing, but it lands.
@@ -335,7 +513,7 @@ func (s *State) shift(r *Runner, delta int, by *Runner) {
 // shift it leaves the landing abilities to the caller.
 func (s *State) push(r *Runner, delta int, by *Runner) (moved bool) {
 	from := r.Pos
-	if moved = s.place(r, r.Pos+delta, how{by: by}); moved {
+	if moved = s.place(r, s.Board().Go(r.Pos, delta, r.High), how{by: by}); moved {
 		s.tile(r, from)
 	}
 	return moved
@@ -350,6 +528,12 @@ func (s *State) place(r *Runner, to int, h how) (moved bool) {
 	}
 	from, finish := r.Pos, s.Board().Length
 	to = max(0, min(to, finish))
+	if !h.leap && h.beside == nil && !h.thrown {
+		to = s.stopAtRed(from, to)
+	}
+	for s.red(to) && !h.thrown {
+		to-- // pushed back onto it: the traffic doesn't let it stay there
+	}
 	if to == finish && s.falseDawn(r) {
 		to = finish - 1
 	}
@@ -360,6 +544,10 @@ func (s *State) place(r *Runner, to int, h how) (moved bool) {
 		e := event(EvFinished, r)
 		e.Place, e.Points = r.Place, s.pointsFor(r.Place)
 		s.emit(e)
+		if v := s.owner("valkyrie", r); v != nil && r.Place == 1 {
+			v.Coins++
+			s.emit(ability(v, r, 1))
+		}
 		if r.RacerID == "cassandra" {
 			s.liftCurse()
 		}
@@ -374,12 +562,28 @@ func (s *State) put(r *Runner, to int, h how) {
 	}
 	e := event(EvMoved, r)
 	e.From, e.To, e.Leap, e.Tile = r.Pos, to, h.leap, h.tile
+	e.FromHigh = r.High
+	switch b := s.Board(); {
+	case !b.Splits(to):
+		r.High = false
+	case h.beside != nil:
+		r.High = h.beside.High
+	case !b.Splits(r.Pos):
+		r.High = h.high
+	}
+	e.High = r.High
+	if f := s.Board().Fork; f != nil && !h.leap && (e.High || e.FromHigh) && min(e.From, to) < f.From {
+		e.Skip = f.Enter() - f.From
+	}
 	if h.by != nil {
 		e.Ability = h.by.RacerID
 	}
 	r.Pos = to
 	s.emit(e)
 	s.turnSun(r)
+	if to < e.From {
+		s.suffer(r)
+	}
 }
 
 // turnSun keeps Phaethon's direction in step with his space, whatever moved
@@ -389,7 +593,7 @@ func (s *State) turnSun(r *Runner) {
 	if r.RacerID != "phaethon" || r.Pos == s.Board().Length {
 		return
 	}
-	falling := s.corners(0, r.Pos)%2 == 1
+	falling := s.corners(0, r.Pos, r.High)%2 == 1
 	if falling == r.Falling {
 		return
 	}
@@ -401,14 +605,25 @@ func (s *State) turnSun(r *Runner) {
 	s.emit(e)
 }
 
+// tumble trips r because of a tile. No ability protects against that.
+func (s *State) tumble(r *Runner, kind content.TileKind) {
+	if !r.Tripped {
+		r.Tripped = true
+		e := event(EvTripped, r)
+		e.Tile = kind
+		s.emit(e)
+		s.fell(r)
+	}
+}
+
 // tile sets off the tile r stands on after a move that began on from. It
 // reports whether that moved r; the landing abilities are up to the caller.
 func (s *State) tile(r *Runner, from int) (moved bool) {
 	if !r.racing() || s.raceOver() {
 		return false
 	}
-	space := s.Board().At(r.Pos)
-	if space == nil || space.Tile == nil {
+	space := s.Board().At(r.Pos, r.High)
+	if space == nil || space.Tile == nil || space.Tile.Kind == content.TileLight {
 		return false
 	}
 	t := *space.Tile
@@ -424,35 +639,55 @@ func (s *State) tile(r *Runner, from int) (moved bool) {
 		s.emit(e)
 	case content.TileTrip:
 		s.emit(e)
-		if !r.Tripped {
-			r.Tripped = true
-			e := event(EvTripped, r)
-			e.Tile = t.Kind
-			s.emit(e)
-		}
+		s.tumble(r, t.Kind)
+	case content.TileBoot:
+		s.emit(e)
+		return s.place(r, 0, how{tile: t.Kind, leap: true})
+	case content.TileVine, content.TileRing:
+		e.To = t.To
+		s.emit(e)
+		return s.place(r, t.To, how{tile: t.Kind, leap: true})
 	default:
 		e.Value = t.N
 		if t.Kind == content.TilePitfall {
 			e.Value = -t.N
 		}
 		s.emit(e)
-		return s.place(r, r.Pos+e.Value, how{tile: t.Kind})
+		to := s.Board().Go(r.Pos, e.Value, r.High)
+		// Whoever slides back out of the high road has to take the low one.
+		r.Fell = r.Fell || r.High && to < s.Board().Fork.From
+		return s.place(r, to, how{tile: t.Kind})
 	}
 	return false
 }
 
 func (r *Runner) racing() bool { return r.Place == 0 && !r.Out }
 
-// raceOver: enough racers finished, or nobody is left on the track.
+// raceOver: enough racers finished, or nobody is left on the track who can.
 func (s *State) raceOver() bool {
-	if s.Race.Finished >= s.Config.FinishersPerRace {
+	if s.Race.Burnt || s.Race.Finished >= s.Config.FinishersPerRace {
 		return true
 	}
-	return !slices.ContainsFunc(s.Race.Runners, func(r Runner) bool { return r.racing() })
+	var left []*Runner
+	for i := range s.Race.Runners {
+		if r := &s.Race.Runners[i]; r.racing() {
+			left = append(left, r)
+		}
+	}
+	return len(left) == 0 || len(left) == 1 && s.stranded(left[0])
+}
+
+// stranded: x is the Tortoise in front of a roll check. It never rolls, so only
+// another racer can get it past.
+func (s *State) stranded(x *Runner) bool {
+	return s.has(x, "tortoise") && x.High && s.check(x, x.Pos+1, 0, true) == x.Pos
 }
 
 func (s *State) pointsFor(place int) int {
 	prizes := Prizes[s.Race.Number-1]
+	if s.runner("valkyrie") != nil && place >= 1 && place <= 2 {
+		place = 3 - place // all race long, whatever happens to her
+	}
 	if place >= 1 && place <= len(prizes) {
 		return prizes[place-1]
 	}
@@ -488,16 +723,49 @@ func (s *State) others(x *Runner) []*Runner {
 	return out
 }
 
-// within: the other racers that are lo to hi spaces ahead of x (behind it,
-// if negative).
-func (s *State) within(x *Runner, lo, hi int) []*Runner {
-	var out []*Runner
-	for _, r := range s.others(x) {
-		if d := r.Pos - x.Pos; lo <= d && d <= hi {
-			out = append(out, r)
-		}
+// together: a and b stand on the same space. The two ways over a crossing
+// are one space, the two roads at a fork are not.
+func (s *State) together(a, b *Runner) bool {
+	if t := s.Board().Twin(a.Pos); t != 0 && t == b.Pos {
+		return true
 	}
-	return out
+	return a.Pos == b.Pos && a.High == b.High
+}
+
+// ahead is how many spaces r is ahead of x (behind it, if negative), along
+// the road. There is no way from one road of a fork to the other, so ok is
+// false between them. For who is in front, compare Pos: it says how close the
+// finish is on either road.
+func (s *State) ahead(x, r *Runner) (d int, ok bool) {
+	if s.together(x, r) {
+		return 0, true
+	}
+	d = r.Pos - x.Pos
+	b := s.Board()
+	if b.Fork == nil {
+		return d, true
+	}
+	if b.Splits(x.Pos) && b.Splits(r.Pos) && x.High != r.High {
+		return 0, false
+	}
+	if skip := b.Fork.Enter() - b.Fork.From; r.High && x.Pos < b.Fork.From {
+		d -= skip
+	} else if x.High && r.Pos < b.Fork.From {
+		d += skip
+	}
+	return d, true
+}
+
+// near reports whether r is lo to hi spaces ahead of x (behind it, if
+// negative). 0 is x's own space.
+func (s *State) near(x, r *Runner, lo, hi int) bool {
+	d, ok := s.ahead(x, r)
+	return ok && lo <= d && d <= hi
+}
+
+// within: the other racers that are lo to hi spaces ahead of x.
+func (s *State) within(x *Runner, lo, hi int) []*Runner {
+	return keep(s.others(x), func(r *Runner) bool { return s.near(x, r, lo, hi) })
 }
 
 // leader is whoever else is furthest ahead on the track.

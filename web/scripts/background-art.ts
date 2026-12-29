@@ -273,6 +273,179 @@ function slab(x: number, y: number, s: number, turn: number): string {
   return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(turn)}) scale(${s.toFixed(2)})"><path d="M-22 -15H20L23 13L-19 16Z" fill="${YARD.dark}" stroke="${YARD.dark}" stroke-width="6" stroke-linejoin="round"/></g>`;
 }
 
+// ---- Beanstalk: up in the clouds, where the giant lives ----
+
+const HEAVEN = { ground: "#a5def8", dark: "#8accec", cloud: "#ffffff", cloudDark: "#d5effb", stone: "#c3b6e0", stoneDark: "#9f8fc7", bean: "#2fa552", gold: "#ffc21a" };
+
+function cloud(x: number, y: number, s: number): string {
+  return at(x, y, s,
+    shape("M-38 20C-56 20 -56 -4 -38 -6C-38 -26 -10 -30 -2 -16C10 -30 36 -22 34 -4C52 -4 54 20 36 20Z", HEAVEN.cloud),
+    line("M-26 8C-18 12 -8 12 -2 7M12 9C18 12 24 11 28 8", HEAVEN.cloudDark, 5),
+  );
+}
+
+function castle(x: number, y: number, s: number): string {
+  return at(x, y, s,
+    shape("M-34 34V-12H-26V-4H-18V-12H-10V-4H10V-12H18V-4H26V-12H34V34Z", HEAVEN.stone),
+    shape("M-13 -4V-38H-6V-31H6V-38H13V-4Z", HEAVEN.stone),
+    line("M0 -38V-60", C.ink, 5),
+    shape("M0 -60L20 -53L0 -46Z", C.red),
+    shape("M-9 34V18C-9 8 9 8 9 18V34Z", C.ink),
+    line("M-26 8H-19M19 8H26M-4 -18H4", HEAVEN.stoneDark, 5),
+    shape("M-46 40C-52 28 -38 24 -32 30C-26 22 -12 24 -10 31C-2 24 12 24 14 31C22 23 36 24 38 32C50 28 52 40 44 42H-40Z", HEAVEN.cloud),
+  );
+}
+
+function sprout(x: number, y: number, s: number): string {
+  const stalk = "M0 34C-14 22 12 12 0 0S-12 -20 2 -34C10 -42 20 -36 16 -28";
+  const leaf = (px: number, py: number, turn: number) => `<g transform="translate(${px} ${py}) rotate(${turn})">${shape("M0 0C4 -14 20 -16 30 -10C26 4 12 8 0 0Z", C.leafLight)}</g>`;
+  return at(x, y, s, shadow(2, 35, 22, 6), line(stalk, C.ink, 14), line(stalk, HEAVEN.bean, 7), leaf(2, 14, 0), leaf(-4, -6, 190), leaf(-2, -18, -14));
+}
+
+function egg(x: number, y: number, s: number): string {
+  return at(x, y, s,
+    shadow(2, 18, 24, 6),
+    shape("M0 -20C10 -20 15 -4 15 4C15 14 8 18 0 18S-15 14 -15 4C-15 -4 -10 -20 0 -20Z", HEAVEN.gold),
+    line("M-6 -8C-8 -4 -9 0 -8 3", "#fff0a6", 4),
+    shape("M-24 8L-14 13L-6 9L2 14L10 9L18 13L25 8C25 20 16 24 0 24S-24 20 -24 8Z", C.wood),
+  );
+}
+
+function bigBoot(x: number, y: number, s: number): string {
+  return at(x, y, s,
+    shadow(6, 33, 42, 7),
+    shape("M-26 -34H8V0C28 0 40 8 38 26H-28C-32 6 -26 -10 -26 -34Z", "#a8642f"),
+    shape("M-31 24H41V33H-31Z", "#5b3216"),
+    shape("M-31 -40H13V-27H-31Z", "#d9925a"),
+    line("M-10 -14H4M-10 -4H6", C.tileB, 4),
+  );
+}
+
+// ---- Fairy Rings: a wood by moonlight ----
+
+const WOOD = { ground: "#3f8f86", dark: "#347b74", cap: "#b06be8", capBlue: "#4fb3ff", stem: "#fff3d6", bark: "#5a3f63", glow: "#d9ff8f", rock: "#7fa9a8", rockLight: "#a9cbc6" };
+
+function toadstool(x: number, y: number, s: number, color: string): string {
+  return at(x, y, s,
+    `<circle cx="0" cy="-8" r="46" fill="${WOOD.glow}" opacity="0.16"/>`,
+    shadow(3, 34, 24, 7),
+    shape("M-9 -4H9C8 12 10 22 14 32H-14C-10 22 -8 12 -9 -4Z", WOOD.stem),
+    shape("M-36 0C-36 -46 36 -46 36 0C24 8 -24 8 -36 0Z", color),
+    `<circle cx="-16" cy="-14" r="6" fill="${C.white}"/><circle cx="5" cy="-24" r="5" fill="${C.white}"/><circle cx="19" cy="-8" r="6" fill="${C.white}"/>`,
+  );
+}
+
+/** A mushroom that someone lives in. */
+function home(x: number, y: number, s: number): string {
+  return at(x, y, s,
+    shadow(4, 41, 36, 8),
+    shape("M-22 -4H22C20 14 24 28 28 40H-28C-24 28 -20 14 -22 -4Z", WOOD.stem),
+    shape("M-46 0C-46 -58 46 -58 46 0C30 10 -30 10 -46 0Z", C.red),
+    `<circle cx="-22" cy="-18" r="7" fill="${C.white}"/><circle cx="4" cy="-31" r="6" fill="${C.white}"/><circle cx="26" cy="-12" r="7" fill="${C.white}"/>`,
+    shape("M-8 40V22C-8 11 10 11 10 22V40Z", C.woodDark),
+    `<circle cx="17" cy="17" r="5" fill="${C.yellow}" stroke="${C.ink}" stroke-width="3"/>`,
+  );
+}
+
+function stump(x: number, y: number, s: number): string {
+  return at(x, y, s,
+    shadow(3, 21, 36, 8),
+    shape("M-22 -10H22C22 6 26 14 36 22H-36C-26 14 -22 6 -22 -10Z", WOOD.bark),
+    `<ellipse cx="0" cy="-10" rx="22" ry="9" fill="#d9b48f" ${OUTLINE}/><ellipse cx="0" cy="-10" rx="10" ry="4" fill="none" stroke="${WOOD.bark}" stroke-width="3"/>`,
+  );
+}
+
+const glowworm = (x: number, y: number) =>
+  `<circle cx="${f(x)}" cy="${f(y)}" r="10" fill="${WOOD.glow}" opacity="0.35"/><circle cx="${f(x)}" cy="${f(y)}" r="4" fill="${WOOD.glow}" stroke="${C.ink}" stroke-width="2"/>`;
+
+// ---- Night Market: stalls and lamps after dark ----
+
+const MARKET = { ground: "#4b3f7a", dark: "#40356b", wood: "#a9683a", glow: "#ffd76a", rock: "#7d73ad", rockLight: "#a69dd0" };
+
+/** A food stall with a striped awning. */
+function stall(x: number, y: number, s: number, color: string): string {
+  const stripes = [-40, -24, -8, 8, 24].map((l, i) => shape(`M${l} -34H${l + 16}V-16A8 8 0 0 1 ${l} -16Z`, i % 2 ? C.white : color));
+  return at(x, y, s,
+    `<circle cx="0" cy="-4" r="54" fill="${MARKET.glow}" opacity="0.2"/>`,
+    shadow(4, 39, 46, 8),
+    shape("M-36 -20H-30V38H-36ZM30 -20H36V38H30Z", C.woodDark),
+    shape("M-38 10H38V34H-38Z", MARKET.wood),
+    `<circle cx="-22" cy="3" r="8" fill="${C.red}" ${OUTLINE}/><circle cx="-5" cy="3" r="8" fill="${C.yellow}" ${OUTLINE}/><circle cx="13" cy="3" r="8" fill="${C.leafLight}" ${OUTLINE}/>`,
+    ...stripes,
+  );
+}
+
+/** A satay cart with its smoke. */
+function cart(x: number, y: number, s: number): string {
+  return at(x, y, s,
+    shadow(3, 35, 42, 7),
+    line("M-8 -26C-16 -34 0 -38 -7 -47M10 -26C2 -34 18 -38 11 -47", "#8d82bf", 5),
+    line("M34 0L48 -8", C.ink, 6),
+    shape("M-34 -8H34V18H-34Z", C.teal),
+    shape("M-38 -16H38V-6H-38Z", "#5a5570"),
+    line("M-24 -20H-8M0 -20H16", C.orange, 7),
+    `<circle cx="-18" cy="24" r="11" fill="${MARKET.wood}" ${OUTLINE}/><circle cx="18" cy="24" r="11" fill="${MARKET.wood}" ${OUTLINE}/>`,
+  );
+}
+
+/** Paper lamps on a string between two poles. */
+function lamps(x: number, y: number, s: number): string {
+  const lamp = (px: number, py: number, color: string) => `<circle cx="${px}" cy="${py}" r="19" fill="${MARKET.glow}" opacity="0.25"/><ellipse cx="${px}" cy="${py}" rx="10" ry="12" fill="${color}" ${OUTLINE}/>`;
+  return at(x, y, s,
+    shadow(2, 40, 46, 6),
+    shape("M-46 -40H-40V40H-46ZM40 -40H46V40H40Z", C.woodDark),
+    line("M-42 -34Q0 -12 42 -34", C.ink, 3),
+    lamp(-22, -12, C.red), lamp(0, -7, C.yellow), lamp(22, -12, C.pink),
+  );
+}
+
+function crate(x: number, y: number, s: number): string {
+  return at(x, y, s,
+    shadow(3, 22, 28, 6),
+    `<circle cx="-11" cy="-10" r="9" fill="${C.orange}" ${OUTLINE}/><circle cx="9" cy="-10" r="9" fill="${C.orange}" ${OUTLINE}/><circle cx="-1" cy="-15" r="9" fill="${C.orange}" ${OUTLINE}/>`,
+    shape("M-24 -7H24V21H-24Z", MARKET.wood),
+    line("M-18 3H18M-18 12H18", C.woodDark, 4),
+  );
+}
+
+// ---- Mount Meru: high up, between the snow and the river ----
+
+const MERU = { ground: "#8fd0b4", dark: "#78bfa2", rock: "#8a87a8", rockDark: "#716e92", snow: "#ffffff", gate: "#c96f4a", rockLight: "#b3b0cb" };
+
+function peak(x: number, y: number, s: number): string {
+  return at(x, y, s,
+    shadow(4, 41, 54, 8),
+    shape("M-50 40L-14 -34L4 -6L16 -20L50 40Z", MERU.rock),
+    shape("M-14 -34L-28 -5L-19 -10L-12 -1L-6 -9L4 -6Z", MERU.snow),
+    line("M-20 14L-10 28M18 6L28 24", MERU.rockDark, 5),
+  );
+}
+
+function pine(x: number, y: number, s: number): string {
+  return at(x, y, s,
+    shadow(3, 36, 24, 7),
+    shape("M-5 18H5V35H-5Z", C.woodDark),
+    shape("M0 -20L26 22H-26Z", "#2f8f62"),
+    shape("M0 -44L19 -6H-19Z", "#3fae74"),
+    shape("M0 -44L8 -28L0 -31L-8 -28Z", MERU.snow),
+  );
+}
+
+/** A split gate, as at the foot of a temple. */
+function splitGate(x: number, y: number, s: number): string {
+  const half = "M-8 38V-40L-15 -30V-20L-23 -14V-2L-31 4V18L-39 24V38Z";
+  return at(x, y, s, shadow(3, 39, 44, 7), shape(half, MERU.gate), `<g transform="scale(-1 1)">${shape(half, MERU.gate)}</g>`, line("M-30 28H-14M14 28H30M-22 8H-14M14 8H22", C.tileB, 4));
+}
+
+function waterfall(x: number, y: number, s: number): string {
+  return at(x, y, s,
+    shape("M-46 30C-40 18 40 18 46 30C40 44 -40 44 -46 30Z", C.water),
+    shape("M-36 26L-30 -30H30L36 26Z", MERU.rock),
+    shape("M-14 -30H14V24C8 30 -8 30 -14 24Z", C.waterLight),
+    line("M-5 -20V10M6 -10V20", C.water, 4),
+  );
+}
+
 // ---- The backgrounds ----
 
 const W = 1600;
@@ -373,6 +546,73 @@ const SCENES: Record<string, Scene> = {
       bloom("pink-flower", "#ffb3cf"),
     ],
   },
+};
+
+SCENES.beanstalk = {
+  seed: 31,
+  ground: HEAVEN.ground,
+  flat: (spread, rand) => [
+    ...spread(24, 190).map((p) => patch(p.x, p.y, 0.9 + rand() * 1.1, rand, HEAVEN.dark)),
+    ...spread(26, 170).map((p) => patch(p.x, p.y, 0.5 + rand() * 0.6, rand, C.white)),
+  ],
+  props: [
+    { name: "cloud", box: [-55, -30, 110, 54], share: 4, svg: () => cloud(0, 0, 1) },
+    { name: "castle", box: [-54, -64, 108, 110], share: 2, svg: () => castle(0, 0, 1) },
+    { name: "sprout", box: [-38, -46, 74, 90], share: 3, svg: () => sprout(0, 0, 1) },
+    { name: "boot", box: [-38, -44, 90, 88], share: 1, svg: () => bigBoot(0, 0, 1) },
+    { name: "egg", box: [-28, -24, 58, 52], share: 1, svg: () => egg(0, 0, 1) },
+  ],
+};
+SCENES.fairy = {
+  seed: 13,
+  ground: WOOD.ground,
+  flat: (spread, rand) => [
+    ...spread(22, 200).map((p) => patch(p.x, p.y, 0.9 + rand() * 1.1, rand, WOOD.dark)),
+    ...spread(90, 50).map((p) => grassTuft(p.x, p.y, "#2b6b64")),
+  ],
+  props: [
+    { name: "toadstool", box: [-47, -55, 94, 98], share: 3, svg: () => toadstool(0, 0, 1, WOOD.cap) },
+    { name: "toadstool2", box: [-47, -55, 94, 98], share: 2, svg: () => toadstool(0, 0, 1, WOOD.capBlue) },
+    { name: "home", box: [-49, -47, 98, 98], share: 2, svg: () => home(0, 0, 1) },
+    { name: "stump", box: [-40, -23, 80, 54], share: 2, svg: () => stump(0, 0, 1) },
+    stone(WOOD.rock, WOOD.rockLight),
+    { name: "glowworm", box: [-11, -11, 22, 22], share: 2, small: true, svg: () => glowworm(0, 0) },
+    bloom("blue-flower", "#9fd0ff"),
+  ],
+};
+
+SCENES.market = {
+  seed: 17,
+  ground: MARKET.ground,
+  flat: (spread, rand) => [
+    ...spread(22, 200).map((p) => patch(p.x, p.y, 0.9 + rand() * 1.1, rand, MARKET.dark)),
+    ...spread(60, 90).map((p) => `<path d="${blob(p.x, p.y, 13, 8, 0.3, rand, 7)}" fill="${MARKET.dark}"/>`),
+  ],
+  props: [
+    { name: "stall", box: [-54, -58, 108, 106], share: 3, svg: () => stall(0, 0, 1, C.red) },
+    { name: "stall2", box: [-54, -58, 108, 106], share: 2, svg: () => stall(0, 0, 1, C.teal) },
+    { name: "lamps", box: [-49, -43, 100, 91], share: 3, svg: () => lamps(0, 0, 1) },
+    { name: "cart", box: [-41, -52, 94, 96], share: 2, svg: () => cart(0, 0, 1) },
+    { name: "crate", box: [-27, -27, 60, 57], share: 2, svg: () => crate(0, 0, 1) },
+    { name: "firefly", box: [-11, -11, 22, 22], share: 1, small: true, svg: () => firefly(0, 0) },
+  ],
+};
+SCENES.meru = {
+  seed: 29,
+  ground: MERU.ground,
+  flat: (spread, rand) => [
+    ...spread(22, 200).map((p) => patch(p.x, p.y, 0.9 + rand() * 1.1, rand, MERU.dark)),
+    ...spread(90, 50).map((p) => grassTuft(p.x, p.y, "#5fa88a")),
+  ],
+  props: [
+    { name: "peak", box: [-53, -38, 112, 88], share: 3, svg: () => peak(0, 0, 1) },
+    { name: "pine", box: [-29, -48, 58, 92], share: 4, svg: () => pine(0, 0, 1) },
+    { name: "gate", box: [-42, -44, 90, 91], share: 1, svg: () => splitGate(0, 0, 1) },
+    { name: "waterfall", box: [-49, -33, 98, 75], share: 2, svg: () => waterfall(0, 0, 1) },
+    stone(MERU.rock, MERU.rockLight),
+    bloom("white-flower", C.white),
+    bloom("pink-flower", "#ffb3cf"),
+  ],
 };
 
 const spreader = (rand: Rand): Spread => (count, minGap) => {

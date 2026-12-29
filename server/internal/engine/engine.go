@@ -58,7 +58,7 @@ func (c Settings) Check() error {
 		}
 	}
 	for i, p := range c.Packs {
-		if p != content.PackNusantara || slices.Contains(c.Packs[:i], p) {
+		if !slices.Contains(content.Expansions, p) || slices.Contains(c.Packs[:i], p) {
 			return ErrSettings
 		}
 	}
@@ -138,6 +138,9 @@ type Race struct {
 	LastRoll int       `json:"lastRoll,omitempty"` // the last die thrown for a move; of two at once, the higher
 	Bonus    int       `json:"bonus,omitempty"`    // extra spaces the active racer earned at the start of its turn
 	Double   bool      `json:"double,omitempty"`   // Garuda had clear sky at the start of its turn
+	Switched bool      `json:"switched,omitempty"` // the traffic lights are the other way round than at the start
+	Burnt    bool      `json:"burnt,omitempty"`    // Surtr has ended the race
+	Fallen   int       `json:"fallen,omitempty"`   // trips that Hel hasn't moved for yet; none while the game waits for a roll
 	Decision *Decision `json:"decision,omitempty"` // open ability prompt; the game waits for it
 }
 
@@ -318,6 +321,9 @@ func (s *State) startRace(number int) []Event {
 	s.Picks = []Pick{}
 	s.Phase = PhaseRacing
 	events = append(events, Event{Type: EvRaceStarted, Race: number, Board: race.Board})
+	for i := range s.Race.Runners {
+		events = append(events, s.setOff(&s.Race.Runners[i])...)
+	}
 	return append(events, s.play(s.newStep(StepStart))...)
 }
 
@@ -347,6 +353,7 @@ func (s *State) drawBoard(number int) string {
 // endRace scores the race. A racer that left it scores nothing, not even
 // its laurels.
 func (s *State) endRace() {
+	s.lastRites()
 	runners := append([]Runner(nil), s.Race.Runners...)
 	// Finishers by place, then the others by how far they got, then those
 	// that left the race.
@@ -366,12 +373,14 @@ func (s *State) endRace() {
 	result := RaceResult{Number: s.Race.Number, Board: s.Race.Board}
 	for _, r := range runners {
 		x := Placing{PlayerID: r.PlayerID, RacerID: r.RacerID, Place: r.Place, Points: s.pointsFor(r.Place), Laurels: r.Laurels, Out: r.Out}
+		x.Coins = r.Coins
+		p := s.player(r.PlayerID)
 		if r.Out {
-			x.Laurels = 0
+			// A thief may have taken laurels that are now lost: not below 0 in all.
+			x.Laurels, x.Coins = 0, max(-p.Score, min(0, r.Coins))
 		}
 		result.Placings = append(result.Placings, x)
-		p := s.player(r.PlayerID)
-		p.Score += x.Points + x.Laurels
+		p.Score += x.Points + x.Laurels + x.Coins
 	}
 	s.Results = append(s.Results, result)
 	s.emit(Event{Type: EvRaceEnded, Race: s.Race.Number})

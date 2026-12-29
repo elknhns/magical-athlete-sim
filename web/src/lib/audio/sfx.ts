@@ -27,6 +27,7 @@ function dice(count: number, extra: Sound = []): Sound {
 const MOTIONS: Record<Motion, (high: number) => Sound> = {
   burst: (h) => [noise([700, 3200], 0.22, 0.5, { attack: 0.05 }), ...[0, 0.06, 0.12, 0.18].map((at, i) => tone("triangle", 523 * h * [1, 1.25, 1.5, 2][i], 0.16, 0.32, { at }))],
   cast: (h) => [tone("sine", [420 * h, 1500 * h], 0.3, 0.4, { attack: 0.03 }), noise([900, 4200], 0.3, 0.3, { attack: 0.08 }), thud(240, 0.14, 0.7, 0.34), noise(1500, 0.08, 0.5, { at: 0.34 })],
+  steal: (h) => [tone("sine", [1500 * h, 700 * h], 0.2, 0.3), noise([3000, 900], 0.3, 0.3, { attack: 0.08 }), ...bell(1760 * h, 0.3, 0.3, 0.7), ...bell(2350 * h, 0.35, 0.28, 0.8)],
   swarm: (h) => Array.from({ length: 8 }, (_, i) => tone("sine", [(2600 + (i % 3) * 500) * h, (3300 + (i % 2) * 600) * h], 0.05, 0.2, { at: i * 0.06 })).concat(noise(900, 0.5, 0.35, { attack: 0.15 })),
   rain: (h) => Array.from({ length: 9 }, (_, i) => [noise([5200, 1400], 0.1, 0.35, { at: i * 0.07 }), thud(330 * h, 0.05, 0.45, i * 0.07 + 0.09)]).flat(),
   beam: (h) => [tone("sawtooth", [180 * h, 760 * h], 0.6, 0.24, { soft: 1900, attack: 0.2, wobble: [17, 0.05] }), tone("sine", [900 * h, 1350 * h], 0.6, 0.22, { attack: 0.2, wobble: [9, 0.03] })],
@@ -43,9 +44,17 @@ const SHOUTS: Record<string, Sound> = {
   horseman: [tone("sawtooth", [330, 160], 0.55, 0.4, { soft: 900, attack: 0.08, wobble: [7, 0.04] })],
   icarus: [tone("sine", [1500, 260], 0.9, 0.4, { wobble: [9, 0.03] })],
   hanuman: [tone("triangle", [150, 900], 0.35, 0.6)],
+  sisyphus: [0, 0.14, 0.27, 0.39, 0.5].flatMap((at, i) => [thud(150 - i * 12, 0.16, 0.9, at), noise(260, 0.12, 0.7, { at, q: 0.7 })]),
+  davyjones: [...bell(147, 0.9, 0.5), ...Array.from({ length: 6 }, (_, i) => tone("sine", [260 + i * 40, 520 + i * 60], 0.07, 0.3, { at: 0.35 + i * 0.09 })), thud(80, 0.4, 0.9, 0.34)],
+  quixote: [tone("square", [392, 380], 0.16, 0.16, { soft: 1800 }), tone("square", [523, 500], 0.4, 0.18, { soft: 1800, at: 0.17, wobble: [7, 0.02] })],
   butoijo: [0, 0.16, 0.32].flatMap((at) => [noise(800, 0.06, 0.8, { at }), thud(170, 0.08, 0.6, at)]),
   kumbakarna: [thud(70, 0.6, 1), noise(110, 0.5, 1, { q: 0.6 }), tone("sawtooth", [75, 60], 0.6, 0.45, { soft: 500, wobble: [22, 0.12] })],
   kuntilanak: Array.from({ length: 7 }, (_, i) => tone("triangle", [1500 - i * 95, 1180 - i * 95], 0.09, 0.34, { at: i * 0.1 })),
+  fenrir: [tone("sawtooth", [90, 150], 0.6, 0.5, { soft: 700, attack: 0.1, wobble: [26, 0.1] }), ...[0.1, 0.2, 0.32].flatMap((at) => bell(1900, 0.12, 0.2, at))],
+  einherji: [...bell(1250, 0.4, 0.35), ...bell(1610, 0.3, 0.25, 0.12), thud(130, 0.2, 0.8, 0.1)],
+  surtr: [thud(60, 0.9, 1), noise([200, 1400], 1, 0.9, { attack: 0.3, q: 0.6 }), ...Array.from({ length: 9 }, (_, i) => noise(2600 + (i % 3) * 700, 0.04, 0.5, { at: 0.2 + i * 0.09, q: 4 }))],
+  sleipnir: Array.from({ length: 8 }, (_, i) => noise(700 + (i % 2) * 250, 0.045, 0.7, { at: i * 0.07 })),
+  hel: [tone("sine", [330, 300], 0.8, 0.35, { attack: 0.15, wobble: [5, 0.03] }), tone("sine", [392, 350], 0.8, 0.25, { attack: 0.2, wobble: [5.5, 0.03] }), ...bell(147, 0.9, 0.35)],
   babayaga: [tone("square", [620, 1000], 0.1, 0.24, { soft: 2400 }), tone("square", [700, 520], 0.08, 0.2, { soft: 2400, at: 0.14 })],
 };
 
@@ -72,14 +81,27 @@ export function soundOf(e: GameEvent): Sound | undefined {
       return dice(thrown);
     }
     case "moved":
+      if (e.tile === "boot") {
+        // It whistles down, whirling, lands, and sees birds.
+        return [
+          tone("sine", [1500, 260], 1.45, 0.34, { wobble: [9, 0.09] }),
+          noise([900, 2400], 1.4, 0.3, { attack: 0.3 }),
+          thud(110, 0.3, 1, 1.5),
+          noise(500, 0.2, 0.8, { at: 1.5 }),
+          ...[1.75, 1.95, 2.15, 2.4].flatMap((at, i) => bell(i % 2 ? 1976 : 2349, 0.22, 0.14, at)),
+        ];
+      }
       if (e.leap) return [...WHOOSH, ...later(0.55, e.racerId ? stepOf(e.racerId, 0) : [])];
       // Blown by a tile: it sounds as the racer goes, not as the tile lights up.
       if (e.tile === "tailwind") return [noise([500, 3800], 0.6, 0.8, { attack: 0.12 }), tone("sine", [440, 1320], 0.5, 0.36, { attack: 0.04 })];
+      if (e.tile === "light") return [tone("sine", [300, 900], 0.2, 0.42), tone("sine", [900, 220], 0.22, 0.42, { at: 0.2 }), thud(120, 0.2, 0.9, 0.4)];
       if (e.tile === "pitfall") return [tone("sine", [980, 170], 0.4, 0.42), thud(120, 0.2, 0.9, 0.4), noise(300, 0.18, 0.6, { at: 0.4 })];
       if (!e.ability) return undefined;
       return (e.to ?? 0) < (e.from ?? 0) ? [tone("sine", [620, 240], 0.45, 0.42, { wobble: [14, 0.03] }), noise([1800, 500], 0.4, 0.3)] : undefined;
     case "swapped":
       return [...WHOOSH, tone("sine", [900, 300], 0.6, 0.34), tone("sine", [300, 900], 0.6, 0.34), thud(170, 0.12, 0.7, 0.62)];
+    case "lights":
+      return [...knock(0, 0.8, 1200), ...bell(988, 0.25, 0.2, 0.05), ...bell(1319, 0.3, 0.2, 0.2)];
     case "tile":
       switch (e.tile) {
         case "tailwind":
@@ -88,6 +110,18 @@ export function soundOf(e: GameEvent): Sound | undefined {
         case "laurel":
           // The star pops up, flies, and rings when it lands on the points.
           return [tone("sine", [500, 1000], 0.14, 0.3), noise([700, 2800], 0.6, 0.3, { at: 0.65, attack: 0.35 }), ...later(1.33, [784, 988, 1175, 1568].flatMap((f, i) => bell(f, 0.4, 0.24, i * 0.07)))];
+        case "vine":
+          return [523, 587, 659, 784, 880, 1047].flatMap((f, i) => [tone("triangle", f, 0.12, 0.36, { at: i * 0.09 }), noise(2200, 0.03, 0.25, { at: i * 0.09 })]);
+        case "ring":
+          return [1568, 1976, 2349, 1976, 2637].flatMap((f, i) => bell(f, 0.4, 0.2, i * 0.09)).concat(tone("sine", [500, 1500], 0.5, 0.16, { attack: 0.2, wobble: [11, 0.04] }));
+        case "light":
+          // Two honks and a crash; or just a short honk at who has to wait.
+          return e.value
+            ? [...[0, 0.16].flatMap((at) => [tone("square", 466, 0.11, 0.2, { at, soft: 1800 }), tone("square", 587, 0.11, 0.18, { at, soft: 1800 })]), noise([300, 1500], 0.4, 0.5, { attack: 0.3 }), thud(110, 0.25, 1, 0.42), noise(2600, 0.16, 0.8, { at: 0.42 })]
+            : [tone("square", 392, 0.12, 0.16, { soft: 1500 }), tone("square", 494, 0.12, 0.14, { soft: 1500 })];
+        case "boot":
+          // The leg comes down, draws back, and hits as it does in globals.css.
+          return [noise([300, 900], 0.35, 0.5, { attack: 0.2 }), tone("sine", [180, 520], 0.32, 0.3, { at: 0.42, attack: 0.1 }), noise([2600, 500], 0.16, 0.8, { at: 0.75 }), thud(60, 0.55, 1, 0.9), noise(300, 0.35, 1, { at: 0.9, q: 0.7 }), noise(1600, 0.08, 0.9, { at: 0.9 })];
         default:
           return [...knock(0, 1, 900), ...bell(330, 0.25, 0.5)];
       }

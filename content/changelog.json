@@ -1,0 +1,189 @@
+[
+  {
+    "id": "2026-12-29-norse-pack",
+    "version": "1.2",
+    "date": "2026-12-29",
+    "title": "The Norse pack: 12 new racers",
+    "changes": [
+      { "kind": "new", "about": "racer", "id": "skuld" },
+      { "kind": "new", "about": "racer", "id": "fenrir" },
+      { "kind": "new", "about": "racer", "id": "vidar" },
+      { "kind": "new", "about": "racer", "id": "njord" },
+      { "kind": "new", "about": "racer", "id": "ratatoskr" },
+      { "kind": "new", "about": "racer", "id": "einherji" },
+      { "kind": "new", "about": "racer", "id": "surtr" },
+      { "kind": "new", "about": "racer", "id": "valkyrie" },
+      { "kind": "new", "about": "racer", "id": "andvari" },
+      { "kind": "new", "about": "racer", "id": "sleipnir" },
+      { "kind": "new", "about": "racer", "id": "jormungandr" },
+      { "kind": "new", "about": "racer", "id": "hel" }
+    ]
+  },
+  {
+    "id": "2026-12-28-tall-tales",
+    "version": "1.1",
+    "date": "2026-12-28",
+    "title": "5 new racers and 4 new boards",
+    "changes": [
+      { "kind": "new", "about": "racer", "id": "sisyphus" },
+      { "kind": "new", "about": "racer", "id": "pegasus" },
+      { "kind": "new", "about": "racer", "id": "davyjones" },
+      { "kind": "new", "about": "racer", "id": "quixote" },
+      { "kind": "new", "about": "racer", "id": "tuyul" },
+      { "kind": "new", "about": "board", "id": "beanstalk", "note": "Beanstalks carry you up the track, but the giant's boot kicks you back to the start." },
+      { "kind": "new", "about": "board", "id": "fairy-rings", "note": "Two pairs of fairy rings take you further on or further back." },
+      { "kind": "new", "about": "board", "id": "night-market", "note": "The track crosses itself twice, with traffic lights that change every round. Don't stop on one that is about to turn red." },
+      { "kind": "new", "about": "board", "id": "mount-meru", "note": "The track splits. The Mountain road is short but has two roll checks, the River road is longer with laurels and tailwinds." },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "kumbakarna",
+        "before": "I never share my space. Any racer that lands on me, or that I land on, is placed just ahead of me and trips.",
+        "after": "I never share my space. Any other racer on it is placed just ahead of me and trips."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-27-icarus-kancil",
+    "version": "1.0.3",
+    "date": "2026-12-27",
+    "title": "Icarus and Kancil rebalanced",
+    "changes": [
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "icarus",
+        "before": "I may roll 2 dice instead of 1. If they add up to 10 or more, I fall and move back 4 instead.",
+        "after": "I may roll 2 dice instead of 1. If they add up to 10 or more, I fall and move back 6 instead."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "kancil",
+        "before": "Instead of rolling, I may jump to the space of any racer up to 4 spaces ahead of me. This doesn't count as passing.",
+        "after": "Instead of rolling, I may jump to the space of any racer up to 5 spaces ahead of me. This doesn't count as passing."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-27-three-stronger",
+    "version": "1.0.2",
+    "date": "2026-12-27",
+    "title": "Three racers got stronger",
+    "changes": [
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "tortoise",
+        "before": "I never roll. I always move exactly 3, or 5 if I'm alone in last place when my turn starts.",
+        "after": "I never roll. I always move exactly 3, or 5 if nobody is behind me when my turn starts."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "kabayan",
+        "before": "I never move more than 3 on my own roll. For every racer that passes me, I move +1 on my next move.",
+        "after": "I never move more than 3 on my own roll. For every racer that passes me, I move +2 on my next move."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "arjuna",
+        "before": "Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I don't move this turn. Not two turns in a row.",
+        "after": "Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I move 2. Not two turns in a row."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-27-echo-hare",
+    "version": "1.0.1",
+    "date": "2026-12-27",
+    "title": "Echo and the Hare rebalanced",
+    "changes": [
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "echo",
+        "before": "I never roll. Once per round, right after another racer rolls, I may move that number −1 (at least 1). If I haven't moved by my turn, I move the last roll −1.",
+        "after": "Once per round, after another racer rolls and ends its move within 3 spaces of me, I may move the number it rolled instead of rolling on my turn."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "hare",
+        "before": "I move my roll +2, but I skip my turn if I'm alone in 1st place when it starts.",
+        "after": "I move my roll +2, but I skip my turn if I'm alone in the lead when it starts."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-26-reworks",
+    "version": "1.0",
+    "date": "2026-12-26",
+    "title": "Eight racers reworked",
+    "changes": [
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "kraken",
+        "before": "When another racer ends its move exactly 1 space ahead of me, I drag it back onto my space.",
+        "after": "When another racer ends its move within 3 spaces ahead of me, I drag it back onto my space."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "robin",
+        "before": "When I pass the race leader, it moves back 1 and I move forward 1.",
+        "after": "When I pass anyone, the leader (other than me) moves back 1 and I move forward 1."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "charon",
+        "before": "When I pass the racer alone in last place, it leaves the race and scores nothing.",
+        "after": "When I pass exactly one racer, it leaves the race and scores nothing."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "eris",
+        "before": "Once per race, at the start of my turn, I may flip the order of all other racers: first swaps with last, second with second-to-last, and so on.",
+        "after": "Once per race, instead of rolling, I may flip everyone's order, mine too: first swaps with last, second with second-to-last, and so on."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "kumbakarna",
+        "before": "No other racer can end its move on my space. A racer that would is placed on the space just ahead of me, and trips for waking me.",
+        "after": "I never share my space. Any racer that lands on me, or that I land on, is placed just ahead of me and trips."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "phaethon",
+        "before": "Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip each time my move reaches a corner.",
+        "after": "Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip at every corner, even when moved."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "morpheus",
+        "before": "Whenever another racer rolls a 1, it moves 1, then trips.",
+        "after": "Whenever another racer rolls a 1 on any die, it moves 1, then trips."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "echo",
+        "before": "I never roll. Once per round, right after another racer rolls, I may move that number. If I haven't moved by my turn, I move the last roll.",
+        "after": "I never roll. Once per round, right after another racer rolls, I may move that number −1 (at least 1). If I haven't moved by my turn, I move the last roll −1."
+      },
+      {
+        "kind": "changed",
+        "about": "board",
+        "id": "meadow-run",
+        "note": "Its corners are now on spaces 10 and 20 instead of 6 and 24."
+      }
+    ]
+  }
+]

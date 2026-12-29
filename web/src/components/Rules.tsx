@@ -1,17 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { NOTES, RACERS } from "@/lib/content";
+import { NOTES, PACKS, RACERS } from "@/lib/content";
 import type { Racer, TileKind } from "@/lib/protocol";
-import { TileIcon } from "./game/BoardArt";
+import { CheckIcon, TileIcon } from "./game/BoardArt";
 import { Portrait } from "./game/Portrait";
 import { Button, iconButton, Modal } from "./ui";
 
-const TILES: { kind: TileKind; n: number; name: string; does: string }[] = [
+const TILES: { kind: TileKind; n: number; to?: number; green?: boolean; name: string; does: string }[] = [
   { kind: "tailwind", n: 2, name: "Tailwind", does: "Blows the racer forward by the number on it." },
   { kind: "pitfall", n: 2, name: "Pitfall", does: "Sends the racer back by the number on it." },
   { kind: "laurel", n: 0, name: "Laurel", does: "Worth 1 point, and you keep it even if the racer is moved off again." },
   { kind: "trip", n: 0, name: "Trip", does: "The racer trips." },
+  { kind: "vine", n: 0, to: 22, name: "Beanstalk", does: "The racer climbs the vine, up to the space where it ends." },
+  { kind: "ring", n: 0, to: 20, name: "Fairy ring", does: "The racer comes out of the other ring with the same colour and sign, further on or further back." },
+  { kind: "boot", n: 0, name: "Giant's boot", does: "Kicks the racer all the way back to the start, every time." },
+  { kind: "light", n: 1, green: true, name: "Traffic light", does: "Where the track crosses itself, a light says who may go. See below." },
 ];
 
 const WORDS: [string, string][] = [
@@ -27,7 +31,7 @@ export function Rules({ racing = [] }: { racing?: string[] }) {
   const groups: [string, Racer[]][] = [
     ["In this race", racing.flatMap((id) => RACERS.filter((r) => r.id === id))],
     ["Base set", RACERS.filter((r) => r.pack === "base")],
-    ["Nusantara pack", RACERS.filter((r) => r.pack === "nusantara")],
+    ...PACKS.map((p): [string, Racer[]] => [p.name, RACERS.filter((r) => r.pack === p.id)]),
   ];
   return (
     <div className="flex flex-col gap-5 text-sm leading-snug font-semibold">
@@ -73,6 +77,7 @@ export function Rules({ racing = [] }: { racing?: string[] }) {
           </li>
         </ol>
         <p>If several abilities apply, they go in turn order from the racer whose turn it is. Any number of racers can share a space.</p>
+        <p>If effects would keep setting each other off without end, they go round once, in order, and then stop.</p>
       </Section>
 
       <Section title="Tiles">
@@ -87,6 +92,41 @@ export function Rules({ racing = [] }: { racing?: string[] }) {
           ))}
         </ul>
         <p>A tile goes off for any racer that ends a move on it, also when an ability put it there. A move made by a tile never sets off another tile. Abilities don’t protect against tiles.</p>
+      </Section>
+
+      <Section title="Traffic lights">
+        <ul className="flex flex-col gap-2">
+          {[
+            { green: true, text: "Green: walk past it, or onto it. The space belongs to both ways that cross there." },
+            { green: false, text: "Red: a move along the track stops right in front of it, and nobody can walk or be pushed onto it. A leap gets over it." },
+          ].map(({ green, text }) => (
+            <li key={text} className="flex items-center gap-2.5">
+              <TileIcon tile={{ kind: "light", n: 1, green }} className="size-10 shrink-0" />
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+        <p>There are two lights, and one is green while the other is red. They change every round, just before the turn of whoever went first in the race, even if that racer misses the turn or has left the track.</p>
+        <p>A racer on a light that turns red is hit by the traffic: it’s knocked 1 space ahead and trips. So stopping on a green light nearly always costs a turn, unless someone moves you off it in time.</p>
+        <p>There is one way to stand on a red light: Kumbakarna throws you there, or you swap with someone who is there. You may walk on from there, but the traffic hits you if you are still there when the light turns red again.</p>
+      </Section>
+
+      <Section title="Where the track splits">
+        <ul className="flex flex-col gap-2">
+          {[
+            { roll: 2, text: "To enter the Mountain road, you need a roll of 2 or more. If your move goes past the fork with such a roll, you choose a road. Every other move past the fork takes the River road, so the Tortoise, who never rolls, and Echo repeating someone’s roll can’t go up." },
+            { roll: 5, text: "To get past the summit, you need a roll of 5 or more. With less, your move ends on the summit, and you stay there until you roll it. Other racers’ abilities can still move you past, and that’s the only way for the Tortoise." },
+          ].map(({ roll, text }) => (
+            <li key={roll} className="flex items-center gap-2.5">
+              <CheckIcon roll={roll} className="size-10 shrink-0" />
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+        <p>Only the die counts for a roll check, before anything is added. Two dice count together.</p>
+        <p>The pitfall just past the entrance drops a racer back in front of the fork. From then on that racer has to take the River road.</p>
+        <p>Whoever is closer to the finish is ahead, whichever road they are on. The numbers show it: the higher one is ahead, which is why the mountain skips a few.</p>
+        <p>Racers on different roads don’t share a space or pass each other, and an ability that reaches a number of spaces doesn’t reach the other road.</p>
       </Section>
 
       <Section title="Words on the cards">

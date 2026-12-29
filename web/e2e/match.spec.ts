@@ -110,3 +110,20 @@ test("the rules open on their own page and during a game", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("news shows on any page until it is closed", async ({ page }) => {
+  await page.goto("/rules");
+  await page.getByRole("button", { name: "What’s new" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "What’s new" });
+  await expect(dialog.getByText("Now", { exact: true }).first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  const bar = page.getByRole("complementary", { name: "What’s new" });
+  await expect(bar).toHaveCount(0);
+
+  // Give it the time to come back, also on the home page.
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(bar).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.getByLabel("Your name")).toBeVisible();
+  await expect(bar).toHaveCount(0);
+});

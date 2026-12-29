@@ -633,6 +633,7 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 	v := &protocol.MatchView{
 		Board:      m.Race.Board,
 		LastRoll:   m.Race.LastRoll,
+		Switched:   m.Race.Switched,
 		Race:       m.Race.Number,
 		TotalRaces: m.TotalRaces,
 		Roster:     engine.Roster,

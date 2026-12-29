@@ -17,6 +17,7 @@
   RIM     an eye's outline that the eye repair painted over
   SEAM    boxes in which a red shape has no black line around it
   HALO    boxes with a blue glow around black shapes
+  WASH    boxes in which every bluish spot is emptied, however pale
   LINES   missing outlines: (points, half width)
 """
 import math
@@ -43,6 +44,7 @@ RIM={28:[(580,154),(588,166),(590,184),(588,202),(580,211)]}
 SEAM={28:[(430,155,560,235),(470,225,610,420)]}
 MOON={35:(438,750,206)}
 HALO={17:[(752,232,788,268)],22:[(265,285,490,475)],24:[(560,100,720,420)]}
+WASH={39:[(0,690,70,865)],41:[(120,810,245,955)]}
 LINES={28:[([(549,133),(570,146),(578,154)],4),([(298,748),(308,761),(322,771),(357,787),(372,794)],4)],
        34:[([(360,325),(381,299)],4),([(372,342),(402,327)],4),([(375,362),(408,367)],4)],
        35:[([(646,434),(664,405)],4)],
@@ -129,6 +131,11 @@ def moon(n,px,w,h):
 
 def before(n,px,w,h,hz):
     """Repairs that come before sky and ground are found."""
+    for a,b,c,d in WASH.get(n,()):
+        for y in range(b,d):
+            for x in range(a,c):
+                p=px[y*w+x]
+                if p[2]>p[0]+4 and p[2]>=p[1]-2 and max(p[:3])>110: px[y*w+x]=b'\0\0\0\0'
     for a,b,c,d in HALO.get(n,()):
         for y in range(b,d):
             for x in range(a,c):

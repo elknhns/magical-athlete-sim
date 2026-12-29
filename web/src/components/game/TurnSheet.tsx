@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import type { ClientMessage, Decision, RoomView, Runner } from "@/lib/protocol";
-import type { Lookup } from "@/lib/names";
+import { boardById, spaceAt } from "@/lib/content";
+import type { Board, ClientMessage, Decision, RoomView, Runner } from "@/lib/protocol";
+import { TILE_NAMES, type Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
 import type { Logged, Timer } from "@/lib/useRoom";
 import { Button, TimerBar } from "../ui";
@@ -21,8 +22,14 @@ interface Question {
   fate?: string;
 }
 
+/** Where a road would take you: "space 15, a tailwind". */
+function landing(board: Board, to = 0, high = false): string {
+  const tile = spaceAt(board, to, high)?.tile;
+  return `space ${to}${tile ? `, a ${TILE_NAMES[tile.kind]}` : ""}`;
+}
+
 /** What each ability prompt asks. */
-function question(d: Decision, l: Lookup, runners: Runner[]): Question {
+function question(d: Decision, l: Lookup, runners: Runner[], board: Board): Question {
   const target = d.targets?.[0] ? l.racer(d.targets[0]).name : "";
   switch (d.kind) {
     case "stone":
@@ -53,10 +60,27 @@ function question(d: Decision, l: Lookup, runners: Runner[]): Question {
       const others = still.length ? ` ${new Intl.ListFormat("en").format(still)} ${still.length > 1 ? "stay" : "stays"} put.` : "";
       return { text: `Flip everyone's order, yours too? ${you}${others} Once per race.`, yes: "Flip them", no: "Roll instead", rolls: "no" };
     }
+    case "drag":
+      return { text: "Drag a racer down to the start? You go too, and its player loses 2 points. Once per race.", no: "Not now" };
     case "leap":
       return { text: `Leap straight to ${target} on space ${d.to}? Once per race.`, yes: "Leap", no: "Roll instead", rolls: "no" };
     case "dawn":
       return { text: `${target} is about to finish. Stop it on the last space? Once per race.`, yes: "Stop it", no: "Let it go" };
+    case "carve":
+      return { text: `${target} rolled ${d.roll}. Make it roll again? The second roll counts. Once per round.`, yes: "Roll again", no: `Leave the ${d.roll}`, rolls: "yes" };
+    case "strain":
+      return { text: "Strain at your chain? You move your roll +4, but on a 1 you're out of the race.", yes: "Strain", no: "Just roll", rolls: "both" };
+    case "wind":
+      return { text: "Which way does the wind blow every other racer?", title: ["Fair or foul wind?", "is choosing the wind"], yes: "1 back", no: "1 ahead" };
+    case "gossip":
+      return { text: `${target} rolled ${d.roll}, your number. Swap places before it moves? You go to space ${d.to}.`, yes: "Swap", no: "Stay here" };
+    case "road":
+      return {
+        text: `With a ${d.roll} you may climb. ${board.fork?.low}: ${landing(board, d.to)}. ${board.fork?.high}: ${landing(board, d.toHigh, true)}.`,
+        title: ["Which way?", "is choosing a road"],
+        yes: board.fork?.high,
+        no: board.fork?.low,
+      };
     case "volley":
       return { text: "Trip every racer within 5 spaces ahead, and move 2?", yes: "Loose the arrows", no: "Roll instead", rolls: "no", fate: "trips" };
   }
@@ -72,6 +96,14 @@ function stateNote(run: Runner | undefined): string | null {
         : "You're Rising: move your roll +2. The next corner flips you to Falling.";
     case "kabayan":
       return run.tokens ? `Up to 3 on your roll, and +${run.tokens} for the racers that passed you.` : null;
+    case "sisyphus":
+      return run.coins ? `${run.coins} ${run.coins === 1 ? "point" : "points"} on your card. A 6 rolls you back to the start and costs you 1.` : "No points left on your card, but a 6 still rolls you back to the start.";
+    case "ratatoskr":
+      return run.tokens ? `Your number is ${run.tokens}. This roll will be your new one.` : "This roll will be your number: you may swap with whoever rolls it next.";
+    case "einherji":
+      return run.tokens ? `You move your roll +${run.tokens}, for all the times you tripped.` : null;
+    case "surtr":
+      return `${run.tokens ?? 0} of 5 trips so far. At 5 the race ends at once, and you score 3 points.`;
     case "arjuna":
       return run.resting ? "You shot last turn, so now you have to roll." : null;
   }
@@ -120,7 +152,7 @@ export function TurnSheet({
   let actions: ReactNode = null;
   let ask: Question | undefined;
   if (d) {
-    ask = question(d, l, match.runners);
+    ask = question(d, l, match.runners, boardById(match.board));
     title = yours ? (ask.title?.[0] ?? `${racer.title}?`) : `${l.player(d.playerId)} ${ask.title?.[1] ?? "is deciding"}`;
     text = yours || ask.title ? ask.text : `${racer.name}: ${racer.title}`;
     const answer = (use: boolean, racerId?: string) => () => send({ type: "decide", use, racerId });
@@ -158,7 +190,9 @@ export function TurnSheet({
     }
   } else if (yours) {
     title = `Your turn, ${racer.name}!`;
-    text = stateNote(match.runners.find((r) => r.racerId === racer.id)) ?? racer.text;
+    const run = match.runners.find((r) => r.racerId === racer.id);
+    text = stateNote(run) ?? racer.text;
+    if (run?.ring && racer.id !== "andvari") text += " And you bear the ring: +2.";
     const big = "min-h-15 flex-1 rounded-[18px] font-title text-[22px] font-normal";
     const rolls = racer.id !== "tortoise" || match.runners.find((r) => r.racerId === racer.id)?.cursed;
     actions = rolls ? (
@@ -211,7 +245,7 @@ export function TurnSheet({
       )}
       {actions && <div className="flex flex-col">{actions}</div>}
       <div className={`mt-auto ${moving ? "invisible" : ""}`}>
-        <TimerBar timer={timer} secondsLeft={secondsLeft} label={!yours ? undefined : d && ask?.no ? "then no" : "then you roll"} />
+        <TimerBar timer={timer} secondsLeft={secondsLeft} label={!yours ? undefined : d?.kind === "wind" ? "then 1 ahead" : d && ask?.no ? "then no" : "then you roll"} />
       </div>
     </section>
   );

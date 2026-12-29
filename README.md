@@ -18,7 +18,7 @@ A match is a **snake draft**, then **4 races**. Before each race everyone secret
 | **Eris** | Once per race, instead of rolling, I may flip everyone's order, mine too. |
 | **Roro Jonggrang** | Once per race, when another racer would cross the finish line, I may stop it on the last space before the finish. |
 
-There are **38 racers** (26 in the base set and 12 from Indonesian folklore in the Nusantara pack) and **4 boards**. The [rules page](https://myth-marathon.fly.dev/rules) has them all.
+There are **55 racers** (26 in the base set, 13 from Indonesian folklore in the Nusantara pack, 4 in the Tall Tales pack and 12 in the Norse pack) and **8 boards**. The [rules page](https://myth-marathon.fly.dev/rules) has them all.
 
 ## Highlights
 
@@ -27,7 +27,7 @@ There are **38 racers** (26 in the base set and 12 from Indonesian folklore in t
 - **Secret picks stay secret.** Other players and spectators are told *that* you locked in, never *what*. A browser test reads the spectator's raw WebSocket messages to prove it.
 - **Games survive deploys.** Rooms are saved on shutdown and restored on start, even in the middle of an ability prompt. Open tabs reconnect to the same seat.
 - **Clocks wait for the animation.** A turn timer starts once the last move has been shown, so nobody loses thinking time to a long chain of abilities, and bots don't run ahead of what people see.
-- **Tested by playing.** Every racer has its own tests, and a fuzz test plays 1,500 random matches with all 38 racers on every run. The same test plays 20,000 matches in about 3 seconds on a laptop.
+- **Tested by playing.** Every racer has its own tests, and a fuzz test plays 1,500 random matches with all 55 racers on every run. The same test plays 20,000 matches in about 3 seconds on a laptop.
 
 <p>
   <img src="docs/screenshots/draft-desktop.jpg" alt="Snake draft: a drafted card flies to its player" width="49%">
@@ -44,7 +44,7 @@ There are **38 racers** (26 in the base set and 12 from Indonesian folklore in t
 
 - **Rooms** for 2–5 players with a 4-letter code or an invite link, bots for empty seats, and up to 20 spectators.
 - **A dice throw you can feel:** hold to shake, let go to throw. How you throw changes the result, but nobody can aim for a number.
-- **Boards with tiles** that push racers forward or back, trip them or give a point. The host picks one board, a rotation or a random one.
+- **Boards with tiles** that push racers forward or back, trip them or give a point, and two with shortcuts: beanstalks to climb, fairy rings that work both ways, and a giant who kicks you back to the start. The host picks one board, a rotation or a random one.
 - **Every move is shown:** tokens walk space by space, ability cards pop up with their text, drafted cards and trophies fly to their player. With reduced motion turned on, tokens jump straight to their space.
 - **Sound without audio files:** the music, a footstep for every racer and the effects are all synthesised in the browser with Web Audio.
 - **Nobody can stall a game:** every decision has a timer, and the server plays on for people who are gone.
@@ -130,7 +130,7 @@ case s.has(a, "medusa"):
 
 ### When abilities collide
 
-With 38 racers there are hundreds of pairs, so the order is fixed instead of decided pair by pair:
+With 55 racers there are hundreds of pairs, so the order is fixed instead of decided pair by pair:
 
 1. The **tile** a racer lands on goes first, then the racers' abilities.
 2. When several abilities apply, their owners go in **turn order**, starting from the active racer.
@@ -215,18 +215,20 @@ docker build -t myth-marathon . && docker run --rm -p 8080:8080 myth-marathon
 
 `FUZZ=50000` in front of the server tests plays more random matches. After changing a Go type that the website uses, run `cd web && pnpm gen` and commit `web/src/lib/gen`.
 
+After changing what a racer or a board does, or adding one, add an entry at the top of `content/changelog.json`: players see it the next time they open the site. Give it the next version: the second number goes up for new racers or boards (1.2 → 1.3), the third for changed ones (1.2 → 1.2.1), and the first for a big change, like one to the basic rules.
+
 Every push to `main` runs all of this, builds the production image and checks its pages before it deploys. Setting up your own copy is described in [docs/deploy.md](docs/deploy.md).
 
 ## Project layout
 
 ```
-content/                   Racer texts, rules notes and boards (JSON), with a Go module that checks and embeds them
+content/                   Racer texts, rules notes, boards and the changelog (JSON), with a Go module that checks and embeds them
 server/cmd/server/         Entry point
 server/internal/engine/    Rules engine: draft, turns, abilities, scoring, bot moves
 server/internal/room/      Rooms: seats, timers, bots, spectators, snapshots
 server/internal/httpapi/   REST, WebSocket, serving the site
 server/internal/protocol/  Message types (web/src/lib/gen is generated from them)
-web/src/app/               Pages: /, /room and /rules
+web/src/app/               Pages: /, /room, /rules and /changelog
 web/src/components/        Lobby, draft, race board, prompts, results
 web/src/lib/               Socket, event playback, board layout, sound
 web/scripts/               Type generator, board background art

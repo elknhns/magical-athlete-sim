@@ -29,3 +29,9 @@ test("a racer that is blown away has no count", () => {
   const log = logged({ type: "moved", racerId: "hare", from: 5, to: 3, tile: "pitfall" });
   expect(stepCount(log, log[0], new Map([["hare", 4]]), new Set(["hare"]), false)).toBeUndefined();
 });
+
+test("Andvari's ring adds to its bearer's count, also when Naga Basuki slows it after", () => {
+  const log = logged({ type: "rolled", racerId: "hare", value: 4 }, { type: "ability", racerId: "hare", value: 6 }, { type: "ability", racerId: "andvari", target: "hare", value: 8 }, { type: "ability", racerId: "naga", target: "hare" });
+  expect(stepCount(log.slice(0, 3), log[2], new Map(), none, true)).toEqual({ racerId: "hare", was: 6, value: 8 });
+  expect(stepCount(log, log[3], new Map(), none, true)).toEqual({ racerId: "hare", was: 8, value: 7 });
+});

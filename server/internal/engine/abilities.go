@@ -8,6 +8,26 @@ import (
 // The racers' abilities, grouped by when they happen. What the players read
 // is in content/racers.json; docs/roster-v2.md has the finer rulings.
 
+// ---- Before the race ----
+
+// setOff is what x's ability does before anyone rolls.
+func (s *State) setOff(x *Runner) []Event {
+	switch x.RacerID {
+	case "sisyphus":
+		x.Coins = 3
+	case "andvari":
+		x.Ring = true
+	case "pegasus":
+		for !s.Board().IsCorner(x.Pos, false) {
+			x.Pos++
+		}
+		e := event(EvMoved, x)
+		e.To, e.Leap, e.Ability = x.Pos, true, x.RacerID
+		return []Event{ability(x, nil, 0), e}
+	}
+	return nil
+}
+
 // ---- At the start of a turn ----
 
 // startBonus is what the active racer's position earns it for this turn.
@@ -44,8 +64,36 @@ func (s *State) startAbilities(a *Runner) {
 		if t := s.choose(a, DecideBox, s.touchable(a, s.others(a))); t != nil {
 			s.openBox(a, t)
 		}
+	case s.has(a, "davyjones") && !a.UsedOnce:
+		targets := keep(s.touchable(a, s.within(a, 0, 3)), func(r *Runner) bool {
+			return r.Pos > 0 && !s.has(r, "hermes") && !s.has(r, "gatotkaca")
+		})
+		if t := s.choose(a, DecideDrag, targets); t != nil {
+			a.UsedOnce = true
+			lost := min(2, s.pointsOf(t))
+			t.Coins -= lost
+			s.emit(ability(a, t, lost))
+			s.place(t, 0, how{by: a, leap: true})
+			s.place(a, 0, how{by: a, leap: true})
+		}
+	case s.has(a, "njord"):
+		// Unlike the others he acts either way: it's which way the wind blows.
+		sails := s.touchable(a, s.others(a))
+		if len(sails) == 0 {
+			return
+		}
+		way := 1
+		if s.ask(prompt(a, DecideWind, Decision{Targets: idsOf(sails)})).Use {
+			way = -1
+		}
+		s.emit(ability(a, nil, way))
+		for _, r := range sails {
+			if r.racing() && !s.sheltered(r) && (way > 0 || r.Pos > 0) {
+				s.shift(r, way, a)
+			}
+		}
 	case s.has(a, "kidul"):
-		if tide := s.within(a, -a.Pos, -1); slices.ContainsFunc(tide, func(r *Runner) bool { return r.Pos > 0 }) {
+		if tide := keep(s.others(a), func(r *Runner) bool { return r.Pos < a.Pos }); slices.ContainsFunc(tide, func(r *Runner) bool { return r.Pos > 0 }) {
 			s.emit(ability(a, nil, 0))
 			for _, r := range tide {
 				if r.Pos > 0 && r.Pos < a.Pos {
@@ -92,34 +140,46 @@ func (s *State) discord(a *Runner) []Move {
 	}
 	var moves []Move
 	for i, r := range in {
-		if to := in[len(in)-1-i].Pos; to != r.Pos {
-			moves = append(moves, Move{RacerID: r.RacerID, From: r.Pos, To: to})
+		if o := in[len(in)-1-i]; o.Pos != r.Pos {
+			moves = append(moves, r.takesPlaceOf(o))
 		}
 	}
 	return moves
 }
 
+func (r *Runner) takesPlaceOf(o *Runner) Move {
+	return Move{RacerID: r.RacerID, From: r.Pos, To: o.Pos, FromHigh: r.High, High: o.High}
+}
+
 // swap moves several racers at once. It sets off nothing by itself.
 func (s *State) swap(by *Runner, moves []Move) {
 	for _, m := range moves {
-		s.runner(m.RacerID).Pos = m.To
+		r := s.runner(m.RacerID)
+		r.Pos, r.High = m.To, m.High
 	}
 	e := event(EvSwapped, by)
 	e.Ability, e.Moves = by.RacerID, moves
 	s.emit(e)
 	for _, m := range moves {
 		s.turnSun(s.runner(m.RacerID))
+		if m.To < m.From {
+			s.suffer(s.runner(m.RacerID))
+		}
 	}
 }
 
 // replaceRoll offers a the power it has instead of a normal roll. It
 // reports whether that made the turn's move; if a declines, it rolls.
 func (s *State) replaceRoll(a *Runner) bool {
-	dice := 1
+	dice, extra := 1, 0
 	switch {
 	case s.has(a, "icarus"):
 		if s.ask(prompt(a, DecideDice, Decision{})).Use {
 			dice = 2
+		}
+	case s.has(a, "fenrir"):
+		if s.ask(prompt(a, DecideStrain, Decision{})).Use {
+			extra = 4
 		}
 	case s.has(a, "hanuman") && !a.UsedOnce:
 		l := s.leader(a)
@@ -129,7 +189,7 @@ func (s *State) replaceRoll(a *Runner) bool {
 		if s.ask(prompt(a, DecideLeap, Decision{Targets: []string{l.RacerID}, To: l.Pos})).Use {
 			a.UsedOnce = true
 			s.emit(ability(a, l, 0))
-			s.finishMove(a, l.Pos, how{by: a, leap: true}, true)
+			s.finishMove(a, l.Pos, how{by: a, leap: true, beside: l}, true)
 			return true
 		}
 	case s.has(a, "eris") && !a.UsedOnce:
@@ -159,6 +219,7 @@ func (s *State) replaceRoll(a *Runner) bool {
 			for _, r := range blown {
 				s.land(r)
 			}
+			s.makeRoom()
 			return true
 		}
 	case s.has(a, "kancil"):
@@ -168,7 +229,7 @@ func (s *State) replaceRoll(a *Runner) bool {
 		}
 		if t := s.choose(a, DecideJump, targets); t != nil {
 			s.emit(ability(a, t, 0))
-			s.finishMove(a, t.Pos, how{by: a, leap: true}, false)
+			s.finishMove(a, t.Pos, how{by: a, leap: true, beside: t}, false)
 			return true
 		}
 	case s.has(a, "arjuna") && !a.Resting:
@@ -182,13 +243,13 @@ func (s *State) replaceRoll(a *Runner) bool {
 			for _, r := range targets {
 				s.trip(r, a)
 			}
-			s.walk(a, 2)
+			s.walk(a, 2, 0)
 			return true
 		}
 	default:
 		return false
 	}
-	s.rollAndMove(dice)
+	s.rollAndMove(dice, extra)
 	return true
 }
 
@@ -201,14 +262,27 @@ const earshot = 3
 // for Echo to hear, she may move as far, instead of rolling on her own turn.
 func (s *State) repeat(a *Runner, die int) {
 	e := s.owner("echo", a)
-	if e == nil || e.Echoed || e.Tripped || s.raceOver() || a.Pos < e.Pos-earshot || a.Pos > e.Pos+earshot {
+	if e == nil || e.Echoed || e.Tripped || s.raceOver() || !s.near(e, a, -earshot, earshot) {
 		return
 	}
-	to, _ := s.reach(e, die)
+	to, _ := s.reach(e, die, 0, e.High)
 	if s.ask(prompt(e, DecideEcho, Decision{Roll: die, Targets: []string{a.RacerID}, To: to})).Use {
 		e.Echoed = true
 		s.emit(ability(e, a, die))
-		s.walk(e, die)
+		s.walk(e, die, 0) // the roll was another's, so it opens no gate
+	}
+}
+
+// gossip: a has rolled this die. If it is Ratatoskr's number, he may swap
+// places with a before it moves, if a is ahead of him.
+func (s *State) gossip(a *Runner, die int) {
+	r := s.owner("ratatoskr", a)
+	if r == nil || r.Tokens != die || a.Pos <= r.Pos || s.raceOver() || s.sheltered(a) || s.has(a, "hermes") || s.has(a, "gatotkaca") {
+		return
+	}
+	if s.ask(prompt(r, DecideGossip, Decision{Roll: die, Targets: []string{a.RacerID}, To: a.Pos})).Use {
+		s.emit(ability(r, a, die))
+		s.trade(r, a)
 	}
 }
 
@@ -232,7 +306,7 @@ func (s *State) pass(x *Runner, passed []*Runner) {
 		case s.has(r, "kabayan"):
 			r.Tokens += 2
 			s.emit(ability(r, x, r.Tokens))
-		case s.has(r, "kuntilanak") && x.Pos > r.Pos && x.Pos <= r.Pos+2:
+		case s.has(r, "kuntilanak") && s.near(r, x, 1, 2):
 			s.spring(x, r)
 		}
 	}
@@ -245,13 +319,25 @@ func (s *State) pass(x *Runner, passed []*Runner) {
 	case s.has(x, "charon") && len(passed) == 1:
 		if r := passed[0]; s.canStop(x, r) {
 			s.emit(ability(x, r, 0))
-			r.Out = true
-			if r.RacerID == "cassandra" {
-				s.liftCurse()
-			}
-			e := event(EvFerried, r)
-			e.Ability = x.RacerID
-			s.emit(e)
+			s.leave(r, x)
+		}
+	}
+}
+
+// leave takes r out of the race because of by.
+func (s *State) leave(r, by *Runner) {
+	r.Out = true
+	if r.RacerID == "cassandra" {
+		s.liftCurse()
+	}
+	e := event(EvFerried, r)
+	e.Ability = by.RacerID
+	s.emit(e)
+	// The ring goes back to Andvari, or is lost with him.
+	if n := s.runner("andvari"); r.Ring {
+		r.Ring = false
+		if n != nil && n.racing() {
+			n.Ring = true
 		}
 	}
 }
@@ -261,34 +347,38 @@ func (s *State) pass(x *Runner, passed []*Runner) {
 // land sets off the landing abilities for x, which just ended a move and has
 // had the tile there. They don't work on the start space, where everyone
 // stands together. One that moves x sets off the tile x comes to.
-func (s *State) land(x *Runner) {
-	dragged, woke := false, false
+func (s *State) land(x *Runner) { s.arrive(x, false) }
+
+// arrive is land for a racer that Kumbakarna may have bumped already.
+func (s *State) arrive(x *Runner, bumped bool) {
+	dragged := false
 	for again := true; again; {
 		again = false
 		for _, o := range s.others(x) {
 			if !x.racing() || s.raceOver() {
 				return
 			}
-			same := x.Pos == o.Pos && x.Pos > 0
+			same := x.Pos > 0 && s.together(x, o)
 			switch {
 			case s.has(o, "horseman") && same:
 				s.spring(x, o)
 			case s.has(o, "achilles") && same:
 				s.spring(o, o)
-			case s.has(o, "kraken") && x.Pos > o.Pos && x.Pos <= o.Pos+3 && !dragged:
+			case s.has(o, "kraken") && s.near(o, x, 1, 3) && !dragged:
 				dragged = true
 				if s.canPushBack(o, x) {
 					s.emit(ability(o, x, 0))
-					s.push(x, o.Pos-x.Pos, o)
+					from := x.Pos
+					s.place(x, o.Pos, how{by: o, beside: o})
+					s.tile(x, from)
 					again = true
 				}
-			case s.has(o, "kumbakarna") && same && !woke && !s.sheltered(x):
-				woke = true
-				s.emit(ability(o, x, 0))
-				s.place(x, x.Pos+1, how{by: o})
-				s.trip(x, o)
-				s.tile(x, o.Pos)
-				again = true
+			case s.has(o, "kumbakarna") && same:
+				if !bumped {
+					s.emit(ability(o, x, 0))
+				}
+				s.bump(o, x, bumped)
+				bumped, again = true, true
 			}
 			if again {
 				break
@@ -300,23 +390,96 @@ func (s *State) land(x *Runner) {
 			s.spring(o, x)
 		}
 	}
-	if s.has(x, "kumbakarna") && x.Pos > 0 {
-		s.flop(x)
+	if x.RacerID == "kumbakarna" {
+		s.makeRoom()
+	}
+	s.fight(x)
+	s.takeRing(x)
+}
+
+// fight: an Einherji trips when he and another racer meet on a space.
+func (s *State) fight(x *Runner) {
+	if x.Pos == 0 || !x.racing() {
+		return
+	}
+	if s.has(x, "einherji") && len(s.within(x, 0, 0)) > 0 {
+		s.spring(x, x)
+	} else if e := s.owner("einherji", x); e != nil && s.together(e, x) {
+		s.spring(e, e)
 	}
 }
 
-// flop: Kumbakarna lies down on an occupied space. Whoever was there ends
-// up just ahead of him and trips, as when they land on him (see land).
-func (s *State) flop(k *Runner) {
-	under := s.touchable(k, s.within(k, 0, 0))
+// ringmaster is Andvari if his ring has its power. It keeps that when he has
+// finished or left, but not while he is cursed.
+func (s *State) ringmaster() *Runner {
+	if n := s.runner("andvari"); n != nil && !n.Cursed {
+		return n
+	}
+	return nil
+}
+
+// takeRing: x ended a move, and takes Andvari's ring from its bearer there.
+func (s *State) takeRing(x *Runner) {
+	n := s.ringmaster()
+	if n == nil || x.Pos == 0 || x.Ring || !x.racing() || s.raceOver() || s.sheltered(x) {
+		return
+	}
+	for _, b := range s.within(x, 0, 0) {
+		if b.Ring {
+			b.Ring, x.Ring = false, true
+			s.emit(ability(n, x, 0))
+		}
+	}
+}
+
+// bump puts x just ahead of Kumbakarna, off the space they share, and trips it.
+// It goes for every racer, like the space itself: protection only saves x from
+// the trip. The tile ahead can bring x straight back, and he would bump it
+// there again, without end. Such a loop is played once and then stops, which
+// leaves x on that tile. So again, for a racer he has bumped already, only
+// moves it. A red light doesn't keep x off either: it stays there, tripped,
+// until the traffic knocks it on when the light turns red again.
+func (s *State) bump(k, x *Runner, again bool) {
+	safe := s.sheltered(x)
+	from := x.Pos
+	s.place(x, s.Board().Go(x.Pos, 1, x.High), how{by: k, high: x.High, thrown: true})
+	if again {
+		return
+	}
+	if !safe {
+		s.trip(x, k)
+	}
+	s.tile(x, from)
+}
+
+// makeRoom bumps everyone off Kumbakarna's space, however they came to share
+// it: he landed there, racers were swapped, or a curse on him has ended.
+func (s *State) makeRoom() {
+	k := s.runner("kumbakarna")
+	if k == nil || !s.has(k, "kumbakarna") || k.Pos == 0 || s.raceOver() {
+		return
+	}
+	under := s.within(k, 0, 0)
 	if len(under) == 0 {
 		return
 	}
 	s.emit(ability(k, nil, len(under)))
+	// Barong protects his companions from the trip even if he goes first.
+	safe := map[*Runner]bool{}
 	for _, r := range under {
-		if r.Pos == k.Pos {
-			s.shift(r, 1, k)
-			s.trip(r, k)
+		safe[r] = s.sheltered(r)
+	}
+	for _, r := range under {
+		if s.together(r, k) {
+			from := r.Pos
+			s.bump(k, r, true)
+			if r.Pos != from {
+				s.tile(r, from)
+				s.arrive(r, true)
+			}
+			if !safe[r] {
+				s.trip(r, k)
+			}
 		}
 	}
 }
@@ -333,22 +496,100 @@ func (s *State) afterMove(x *Runner) {
 			s.emit(ability(x, nil, len(victims)))
 		}
 		for _, r := range victims {
-			if r.Pos == x.Pos {
+			if s.together(r, x) {
 				s.shift(r, -2, x)
 			}
+		}
+	case s.has(x, "tuyul") && !x.UsedOnce && x.Pos > 0:
+		if t := s.richest(s.touchable(x, s.within(x, 0, 0))); t != nil {
+			x.UsedOnce = true
+			t.Coins--
+			x.Coins++
+			s.emit(ability(x, t, 1))
 		}
 	case s.has(x, "loki"):
 		targets := keep(s.touchable(x, s.within(x, 1, 1)), func(r *Runner) bool {
 			return !s.has(r, "hermes") && !s.has(r, "gatotkaca") // it would move them back
 		})
 		if t := s.choose(x, DecideSwap, targets); t != nil {
-			mine, theirs := x.Pos, t.Pos
 			s.emit(ability(x, t, 0))
-			s.swap(x, []Move{{RacerID: x.RacerID, From: mine, To: theirs}, {RacerID: t.RacerID, From: theirs, To: mine}})
-			s.tile(x, mine)
-			s.tile(t, theirs)
-			s.land(x)
-			s.land(t)
+			s.trade(x, t)
+		}
+	}
+}
+
+// trade: x swaps places with t, and both of them land.
+func (s *State) trade(x, t *Runner) {
+	mine, theirs := x.Pos, t.Pos
+	s.swap(x, []Move{x.takesPlaceOf(t), t.takesPlaceOf(x)})
+	s.tile(x, mine)
+	s.tile(t, theirs)
+	s.land(x)
+	s.land(t)
+}
+
+// ---- Once things have calmed down ----
+
+// settle is what has to wait until a move or a start of a turn is over: Hel's
+// moves, Kumbakarna's room, and Surtr's count if a curse kept him from it.
+func (s *State) settle() {
+	s.doom()
+	s.makeRoom()
+	for ; s.Race.Fallen > 0 && !s.raceOver(); s.Race.Fallen-- {
+		if h := s.runner("hel"); h != nil && s.has(h, "hel") && !h.Tripped {
+			s.emit(ability(h, nil, helSteps))
+			s.shift(h, helSteps, h)
+			s.makeRoom()
+		}
+	}
+	s.Race.Fallen = 0
+}
+
+// helSteps is how far Hel moves for every other racer that trips.
+const helSteps = 3
+
+// ragnarok is how many trips Surtr waits for.
+const ragnarok = 5
+
+// fell: r just tripped, whatever the cause.
+func (s *State) fell(r *Runner) {
+	s.suffer(r)
+	if s.has(r, "einherji") {
+		r.Tokens += 2
+	}
+	if h := s.owner("hel", r); h != nil {
+		s.Race.Fallen++
+	}
+	if t := s.runner("surtr"); t != nil && t.racing() {
+		t.Tokens++
+		s.doom()
+	}
+}
+
+// doom: Surtr ends the race once enough racers have tripped.
+func (s *State) doom() {
+	t := s.runner("surtr")
+	if t == nil || !s.has(t, "surtr") || t.Tokens < ragnarok || s.raceOver() {
+		return
+	}
+	t.Coins += 3
+	s.emit(ability(t, nil, 3))
+	s.Race.Burnt = true
+}
+
+// lastRites is what abilities do when the race is over.
+func (s *State) lastRites() {
+	if v := s.runner("vidar"); v != nil && s.has(v, "vidar") &&
+		!slices.ContainsFunc(s.others(v), func(r *Runner) bool { return r.Pos > v.Pos }) {
+		v.Coins += 3
+		s.emit(ability(v, nil, 3))
+	}
+	if n := s.ringmaster(); n != nil {
+		for i := range s.Race.Runners {
+			if r := &s.Race.Runners[i]; r.Ring && s.pointsOf(r)+s.pointsFor(r.Place) > 0 {
+				r.Coins--
+				s.emit(ability(n, r, -1))
+			}
 		}
 	}
 }
@@ -357,6 +598,10 @@ func (s *State) afterMove(x *Runner) {
 func (s *State) falseDawn(r *Runner) bool {
 	j := s.owner("jonggrang", r)
 	if j == nil || j.UsedOnce || s.sheltered(r) || s.has(r, "hermes") {
+		return false
+	}
+	// There is no room for r before the finish if Kumbakarna sleeps there.
+	if k := s.owner("kumbakarna", r); k != nil && k.Pos == s.Board().Length-1 {
 		return false
 	}
 	if !s.ask(prompt(j, DecideDawn, Decision{Targets: []string{r.RacerID}, To: s.Board().Length - 1})).Use {
@@ -376,15 +621,12 @@ func (s *State) liftCurse() {
 // ---- Protection ----
 
 // sheltered: x stands with the Barong, so nobody else's ability touches it.
-func (s *State) sheltered(x *Runner) bool { return s.shelteredAt(x.Pos, x) }
-
-// shelteredAt: x would be sheltered on space pos.
-func (s *State) shelteredAt(pos int, x *Runner) bool {
+func (s *State) sheltered(x *Runner) bool {
 	if s.has(x, "barong") {
 		return true
 	}
 	b := s.owner("barong", x)
-	return b != nil && b.Pos == pos
+	return b != nil && s.together(b, x)
 }
 
 // touchable leaves out the racers that by's ability can't touch.
@@ -444,6 +686,32 @@ func (s *State) fall(r, by *Runner) {
 	e := event(EvTripped, r)
 	e.Ability = by.RacerID
 	s.emit(e)
+	s.fell(r)
+}
+
+// suffer: r tripped or was moved back, which is how Don Quixote earns points.
+func (s *State) suffer(r *Runner) {
+	if s.has(r, "quixote") {
+		r.Coins++
+		s.emit(ability(r, nil, 1))
+	}
+}
+
+// pointsOf is what r's player has to lose: earlier races, and this one so far.
+func (s *State) pointsOf(r *Runner) int {
+	return max(0, s.player(r.PlayerID).Score+r.Laurels+r.Coins)
+}
+
+// richest is the racer whose player has the most points to steal, or nil if
+// none of them has any.
+func (s *State) richest(rs []*Runner) (best *Runner) {
+	most := 0
+	for _, r := range rs {
+		if n := s.pointsOf(r); n > most {
+			best, most = r, n
+		}
+	}
+	return best
 }
 
 // choose asks a to pick one of these racers, or none.

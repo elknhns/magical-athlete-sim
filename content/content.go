@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"slices"
 )
 
 //go:embed racers.json boards/*.json
@@ -19,7 +20,7 @@ var files embed.FS
 var Racers = mustRacers()
 
 // Boards is every board, in the order the lobby lists them.
-var Boards = mustBoards("meadow-run", "serpent-path", "crossroads", "sungai")
+var Boards = mustBoards("meadow-run", "serpent-path", "crossroads", "sungai", "beanstalk", "fairy-rings", "night-market", "mount-meru")
 
 // RacerByID looks up a racer.
 func RacerByID(id string) (Racer, bool) {
@@ -62,7 +63,7 @@ func mustRacers() []Racer {
 		if r.ID == "" || r.Name == "" || r.Title == "" || r.Text == "" || r.Emoji == "" || seen[r.ID] {
 			panic("content: racers.json: incomplete or repeated racer " + r.ID)
 		}
-		if r.Pack != PackBase && r.Pack != PackNusantara {
+		if r.Pack != PackBase && !slices.Contains(Expansions, r.Pack) {
 			panic("content: racers.json: unknown pack for " + r.ID)
 		}
 		seen[r.ID] = true
@@ -101,8 +102,40 @@ func (b *Board) check(id string) error {
 	if len(b.Spaces) != b.Length-1 {
 		return fmt.Errorf("length %d needs %d spaces before the finish, got %d", b.Length, b.Length-1, len(b.Spaces))
 	}
+	if err := b.checkRoad(b.Spaces, false); err != nil {
+		return err
+	}
+	f := b.Fork
+	if f == nil {
+		return nil
+	}
+	if f.Low == "" || f.High == "" || f.From < 2 || len(f.Spaces) < 2 || f.Gate() == 0 || f.To > len(b.Spaces) {
+		return fmt.Errorf("the fork is incomplete, or doesn't lie between two spaces")
+	}
+	if f.Enter() <= f.From {
+		return fmt.Errorf("the high road must be the shorter one")
+	}
+	road := slices.Concat(b.Spaces[:f.From-1], f.Spaces, b.Spaces[f.To-1:])
+	if err := b.checkRoad(road, true); err != nil {
+		return fmt.Errorf("high road: %w", err)
+	}
+	// Phaethon turns at every corner, so both roads must leave him the same way up.
+	odd := false
+	for n := f.From; n < f.To; n++ {
+		if b.IsCorner(n, false) != b.IsCorner(n, true) {
+			odd = !odd
+		}
+	}
+	if odd {
+		return fmt.Errorf("one road has an odd number of corners more than the other")
+	}
+	return nil
+}
+
+// checkRoad checks one way from the start to the finish.
+func (b *Board) checkRoad(spaces []Space, high bool) error {
 	track := append([]Cell{}, b.Start...)
-	for _, s := range b.Spaces {
+	for _, s := range spaces {
 		track = append(track, s.Cell)
 	}
 	track = append(track, b.Finish...)
@@ -122,8 +155,8 @@ func (b *Board) check(id string) error {
 		return fmt.Errorf("the start and the finish must be straight")
 	}
 	corners := 0
-	for i, s := range b.Spaces {
-		n := i + 1
+	for i, s := range spaces {
+		n := b.Go(0, i+1, high)
 		corner := turns(i + len(b.Start))
 		if corner {
 			corners++
@@ -131,23 +164,72 @@ func (b *Board) check(id string) error {
 		if corner != (s.Zone == ZoneCorner) || (!corner && s.Zone != ZoneStraight) {
 			return fmt.Errorf("space %d has the wrong zone", n)
 		}
+		if s.Check != 0 && (s.Check < 2 || s.Check > 6 || s.Tile != nil || !high || !b.Splits(n)) {
+			return fmt.Errorf("space %d has a bad roll check", n)
+		}
 		if s.Tile == nil {
 			continue
 		}
 		if n%5 != 0 {
 			return fmt.Errorf("space %d has a tile, but only every fifth space may", n)
 		}
-		if s.Tile.Kind == TilePitfall && s.Tile.N > 2 {
-			// The Tortoise's fixed 3 would never get past it.
+		if s.Tile.Kind == TilePitfall && s.Tile.N > 2 && !(high && b.Splits(n)) {
+			// The Tortoise's fixed 3 would never get past it. It never gets onto
+			// the high road, and nobody falls out of that twice.
 			return fmt.Errorf("space %d has a pitfall deeper than 2", n)
 		}
-		moves := s.Tile.Kind == TileTailwind || s.Tile.Kind == TilePitfall
-		if moves != (s.Tile.N >= 1 && s.Tile.N <= 3) || (!moves && s.Tile.Kind != TileLaurel && s.Tile.Kind != TileTrip) {
-			return fmt.Errorf("space %d has a bad tile", n)
+		if err := b.checkTile(n, high, *s.Tile); err != nil {
+			return err
 		}
 	}
 	if corners < 2 {
 		return fmt.Errorf("needs at least 2 corners, got %d", corners)
+	}
+	return nil
+}
+
+// checkTile checks that a tile says where it leads, and no more than that.
+func (b *Board) checkTile(n int, high bool, t Tile) error {
+	good := false
+	switch t.Kind {
+	case TileTailwind, TilePitfall:
+		good = t.N >= 1 && t.N <= 3 && t.To == 0
+	case TileLaurel, TileTrip:
+		good = t.N == 0 && t.To == 0
+	case TileBoot:
+		good = t.N == 0 && t.To == 0
+		// The kick sends a racer straight down onto it.
+		at := b.At(n, high).Cell
+		if s := b.Start; at[0] != s[0][0] && at[0] != s[1][0] && at[1] != s[0][1] && at[1] != s[1][1] {
+			return fmt.Errorf("the boot on space %d isn't in line with the start", n)
+		}
+	case TileVine:
+		good = t.N == 0 && t.To > n && t.To < b.Length
+		if good {
+			// Drawn as one straight vine, so that two of them never seem joined.
+			from, to := b.At(n, high).Cell, b.At(t.To, high).Cell
+			if from[0] != to[0] && from[1] != to[1] {
+				return fmt.Errorf("the vine on space %d isn't in line with space %d", n, t.To)
+			}
+		}
+	case TileRing:
+		twin := b.At(t.To, high)
+		good = t.N == 0 && twin != nil && twin.Tile != nil && *twin.Tile == Tile{Kind: TileRing, To: n} && t.To != n
+	case TileLight:
+		twin := b.At(t.To, high)
+		good = t.N >= 1 && t.N <= 2 && t.To != n && twin != nil && twin.Tile != nil && *twin.Tile == Tile{Kind: TileLight, N: t.N, To: n, Green: t.Green} && twin.Cell == b.At(n, high).Cell
+	}
+	if !good {
+		return fmt.Errorf("space %d has a bad tile", n)
+	}
+	if t.Kind == TileBoot {
+		// Whoever is sent back past a laurel would pick it up again. Between
+		// fairy rings that is the point: a round trip for one more.
+		for l := t.To + 1; l < n; l++ {
+			if s := b.At(l, high); s.Tile != nil && s.Tile.Kind == TileLaurel {
+				return fmt.Errorf("space %d sends racers back past the laurel on %d", n, l)
+			}
+		}
 	}
 	return nil
 }

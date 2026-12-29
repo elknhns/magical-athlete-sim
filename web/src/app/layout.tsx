@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Grandstander, Nunito, Titan_One } from "next/font/google";
+import { News } from "@/components/News";
 import { SoundRoot } from "@/components/Sound";
 import "./globals.css";
 
@@ -15,14 +16,16 @@ export const metadata: Metadata = {
 
 // Draws the lot for the background (globals.css) before the first paint. The
 // pages are static files, so the server can't; "meadow" needs no style of its own.
-const DRAW_SCENE = `document.documentElement.dataset.scene=["meadow","ruins","crossing","temple"][Math.floor(Math.random()*4)]`;
+const DRAW_SCENE = `document.documentElement.dataset.scene=["meadow","ruins","crossing","temple","beanstalk","fairy","market","meru"][Math.floor(Math.random()*8)]`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${body.variable} ${title.variable} ${card.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         <script dangerouslySetInnerHTML={{ __html: DRAW_SCENE }} />
-        {children}
+        <News />
+        {/* Screens place things by the top of this box, so below the news. */}
+        <div className="relative flex flex-1 flex-col">{children}</div>
         <SoundRoot />
       </body>
     </html>

@@ -2,7 +2,7 @@
 
 import { useMemo, type CSSProperties } from "react";
 import { layoutBoard } from "@/lib/board";
-import { boardById, cornersOf } from "@/lib/content";
+import { boardById, sizeOf } from "@/lib/content";
 import type { Lookup } from "@/lib/names";
 import type { GameEvent, MatchView } from "@/lib/protocol";
 import { seatColor } from "@/lib/seats";
@@ -24,7 +24,7 @@ function TrackReveal({ event, match }: { event: GameEvent; match: MatchView }) {
       <div className="intro-rise text-center">
         <h2 className="sign-text font-title text-5xl leading-tight">{board.name}</h2>
         <p className="mt-2 inline-block rounded-full border-2 border-ink bg-white px-3 py-0.5 text-sm font-extrabold">
-          {board.length - 1} spaces, {cornersOf(board)} corners
+          {sizeOf(board)}
         </p>
         <Prizes match={match} race={event.race ?? 0} className="mt-3 justify-center" />
       </div>

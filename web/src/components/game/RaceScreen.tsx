@@ -70,13 +70,14 @@ export function RaceScreen({
   // The words of the last ability stay up while it plays out.
   const latest = !now ? undefined : shown.findLast((x) => showsCard(x.event) || ["rolled", "skipped", "pickStarted"].includes(x.event.type));
   const caption = latest && showsCard(latest.event) ? latest : undefined;
-  const shake = now?.event.type === "ability" && effectOf(now.event.racerId).shake;
+  const kick = now?.event.type === "tile" && now.event.tile === "boot";
+  const shake = kick || (now?.event.type === "ability" && effectOf(now.event.racerId).shake);
   const thrower = match.runners.find((r) => r.racerId === now?.event.racerId)?.playerId;
   const racers = match.runners.map((r) => r.racerId);
   const racing = match.runners.find((r) => r.playerId === room.youId)?.racerId;
 
   return (
-    <main data-art={boardById(match.board).art} className={`race ${shake ? (isOnce(now?.event.racerId) ? "shake late" : "shake") : ""}`}>
+    <main data-art={boardById(match.board).art} className={`race ${shake ? (kick ? "shake kick" : isOnce(now?.event.racerId) ? "shake late" : "shake") : ""}`}>
       <header className="race-head flex items-center justify-between gap-3 px-4 pt-3 pb-1">
         <div className="sign-text">
           <h1 className="font-title text-2xl leading-none">{boardById(match.board).name}</h1>

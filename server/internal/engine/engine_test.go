@@ -131,7 +131,7 @@ func TestBoardsRotateAndAreDrawn(t *testing.T) {
 			seen[b] = true
 		}
 	}
-	if len(seen) != 4 {
+	if len(seen) != len(content.Boards) {
 		t.Errorf("random: only saw %v", seen)
 	}
 }
@@ -486,7 +486,7 @@ func TestFullMatchUsesEveryRacerOnce(t *testing.T) {
 	total, scored := 0, 0
 	for i, res := range s.Results {
 		for _, pl := range res.Placings {
-			scored += pl.Points + pl.Laurels
+			scored += pl.Points + pl.Laurels + pl.Coins
 			if want := [][]int{{0, 3, 1}, {0, 4, 2}, {0, 4, 2}, {0, 5, 3}}[i][pl.Place]; pl.Points != want {
 				t.Fatalf("race %d, place %d gave %d points, want %d", i+1, pl.Place, pl.Points, want)
 			}

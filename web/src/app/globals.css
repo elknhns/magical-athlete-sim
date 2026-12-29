@@ -3,6 +3,14 @@
 /* Myth Marathon: flat colours, thick ink outlines, hard shadows. */
 :root {
   color-scheme: light;
+  /* The height of the bar with news over the page, while there is one. */
+  --news: 0px;
+}
+:root:has(.news-bar) {
+  --news: 48px;
+}
+.news-bar {
+  height: var(--news);
 }
 
 @theme inline {
@@ -124,6 +132,22 @@ html[data-scene="temple"] body {
   --ground: #b7b1a8;
   --scene: url("/board/temple.svg");
 }
+html[data-scene="beanstalk"] body {
+  --ground: #a5def8;
+  --scene: url("/board/beanstalk.svg");
+}
+html[data-scene="fairy"] body {
+  --ground: #3f8f86;
+  --scene: url("/board/fairy.svg");
+}
+html[data-scene="market"] body {
+  --ground: #4b3f7a;
+  --scene: url("/board/market.svg");
+}
+html[data-scene="meru"] body {
+  --ground: #8fd0b4;
+  --scene: url("/board/meru.svg");
+}
 body:has(.race[data-art="meadow"]) {
   --ground: #8fd36b;
   --scene: url("/board/meadow/ground.svg");
@@ -139,6 +163,22 @@ body:has(.race[data-art="crossing"]) {
 body:has(.race[data-art="temple"]) {
   --ground: #b7b1a8;
   --scene: url("/board/temple/ground.svg");
+}
+body:has(.race[data-art="beanstalk"]) {
+  --ground: #a5def8;
+  --scene: url("/board/beanstalk/ground.svg");
+}
+body:has(.race[data-art="fairy"]) {
+  --ground: #3f8f86;
+  --scene: url("/board/fairy/ground.svg");
+}
+body:has(.race[data-art="market"]) {
+  --ground: #4b3f7a;
+  --scene: url("/board/market/ground.svg");
+}
+body:has(.race[data-art="meru"]) {
+  --ground: #8fd0b4;
+  --scene: url("/board/meru/ground.svg");
 }
 
 /* Big cartoon lettering over the background: white fill, thick ink outline. */
@@ -156,7 +196,7 @@ body:has(.race[data-art="temple"]) {
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--news));
 }
 .race-board {
   position: relative;
@@ -178,7 +218,7 @@ body:has(.race[data-art="temple"]) {
   .race {
     display: grid;
     grid-template: "head side" auto "board side" minmax(0, 1fr) / minmax(0, 1fr) min(460px, 44%);
-    height: 100dvh;
+    height: calc(100dvh - var(--news));
     min-height: 0;
     max-width: 1500px;
     margin: 0 auto;
@@ -246,6 +286,12 @@ body:has(.race[data-art="temple"]) {
 /* Short phones have room for one line of log. */
 @media (max-width: 759.98px) and (max-height: 740px) {
   .race-log {
+    height: 54px;
+  }
+}
+/* So have others while there is news: its bar takes the other line, not the board. */
+@media (max-width: 759.98px) {
+  :root:has(.news-bar) .race-log {
     height: 54px;
   }
 }
@@ -551,6 +597,40 @@ body:has(.race[data-art="temple"]) {
   100% { scale: 4; opacity: 0; }
 }
 
+/* Kicked by the giant: flattened, then whirling through the sky down to the
+   start, and on for a while there. KICKED_MS in usePlayback. */
+.token.stomped .disc {
+  animation: stomped 1.3s linear;
+}
+@keyframes stomped {
+  0%, 20% { translate: 0; }
+  28%, 44%, 60% { translate: -4% 0; }
+  36%, 52%, 66% { translate: 4% 0; }
+  69% { scale: 1; translate: 0; }
+  73%, 100% { scale: 1.5 0.4; translate: 0 25%; }
+}
+.token.kicked {
+  z-index: 60 !important;
+  transition: translate 1.5s cubic-bezier(0.35, 0, 0.75, 0.75);
+}
+.token.kicked .disc {
+  animation: kicked-fly 1.5s ease-in-out, kicked-land 0.4s 1.5s ease-out, kicked-whirl 2.7s cubic-bezier(0.2, 0.45, 0.45, 1);
+}
+@keyframes kicked-fly {
+  0% { scale: 1.5 0.4; }
+  8% { scale: 0.8 1.4; }
+  45% { scale: 2.5; }
+  100% { scale: 1; }
+}
+@keyframes kicked-land {
+  0% { scale: 1.45 0.6; }
+  45% { scale: 0.88 1.15; }
+  100% { scale: 1; }
+}
+@keyframes kicked-whirl {
+  to { rotate: 3240deg; }
+}
+
 /* Ability effects (BoardEffects): everything is invisible except while it moves. */
 .fx {
   position: absolute;
@@ -630,6 +710,57 @@ body:has(.race[data-art="temple"]) {
   0% { scale: 0; opacity: 1; }
   25% { scale: 1.3; }
   45%, 100% { scale: 1; opacity: 1; }
+}
+/* The giant's leg: it hangs over the tile, draws back and comes down on it. */
+.fx-leg {
+  position: absolute;
+  transform-origin: 0 0;
+}
+.fx-leg svg {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+.fx-leg-kick {
+  animation: fx-leg-kick 1.3s linear both;
+}
+@keyframes fx-leg-kick {
+  0% { transform: translateY(-460%) rotate(0deg); animation-timing-function: ease-out; }
+  30% { transform: translateY(-75%) rotate(6deg); animation-timing-function: ease-in-out; }
+  58% { transform: translateY(-135%) rotate(18deg); animation-timing-function: ease-in; }
+  70% { transform: translateY(18%) rotate(0deg); animation-timing-function: ease-out; }
+  78% { transform: translateY(2%) scale(1.08, 0.92); }
+  88%, 100% { transform: translateY(8%); }
+}
+.fx-leg-away {
+  animation: fx-leg-away 0.6s ease-in both;
+}
+@keyframes fx-leg-away {
+  0% { transform: translateY(8%); }
+  25% { transform: translateY(14%); }
+  100% { transform: translateY(-480%); }
+}
+/* Stars circle over a dizzy racer. */
+.fx-dizzy {
+  position: absolute;
+  translate: -50% -50%;
+  opacity: 0;
+  animation: fx-dizzy 1.15s linear;
+}
+.fx-dizzy > span {
+  position: absolute;
+  translate: -50% -50%;
+  offset-path: ellipse(50% 50% at 50% 50%);
+  offset-rotate: 0deg;
+  offset-anchor: 50% 50%;
+  animation: fx-dizzy-round 0.7s calc(var(--n) * -0.233s) linear infinite;
+}
+@keyframes fx-dizzy {
+  0%, 100% { opacity: 0; }
+  12%, 80% { opacity: 1; }
+}
+@keyframes fx-dizzy-round {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
 }
 .fx-orbit {
   animation: fx-orbit 0.95s ease-in-out;
@@ -729,6 +860,9 @@ body:has(.race[data-art="temple"]) {
 /* The whole screen shakes: after the caption, or after the big card. */
 .shake {
   animation: shake 0.5s 0.55s linear;
+}
+.shake.kick {
+  animation-delay: 0.9s;
 }
 .shake.late {
   animation-delay: 1.75s;
@@ -1148,13 +1282,13 @@ body:has(.race[data-art="temple"]) {
 @media (min-width: 1024px) {
   .card-table {
     --gap: 14px;
-    --card-w: max(150px, calc((100dvh - var(--around) - var(--gap)) / 2 * 280 / 391));
+    --card-w: max(150px, calc((100dvh - var(--news) - var(--around) - var(--gap)) / 2 * 280 / 391));
     max-width: calc(var(--cols) * var(--card-w) + (var(--cols) - 1) * var(--gap));
   }
   .draft {
     display: grid;
     grid-template: "cards head" minmax(0, 1fr) "cards foot" auto / minmax(0, 1fr) 320px;
-    min-height: 100dvh;
+    min-height: calc(100dvh - var(--news));
   }
   .draft-cards {
     grid-area: cards;
@@ -1190,7 +1324,7 @@ body:has(.race[data-art="temple"]) {
     /* Not flexible, or the page grows with what is in it. */
     flex: none;
     max-width: 1240px;
-    height: 100dvh;
+    height: calc(100dvh - var(--news));
   }
   .pick-head {
     grid-area: head;
@@ -1204,7 +1338,7 @@ body:has(.race[data-art="temple"]) {
   }
   .pick-cards {
     grid-area: cards;
-    width: calc(2 * max(150px, (100dvh - var(--around) - 14px) / 2 * 280 / 391) + 14px);
+    width: calc(2 * max(150px, (100dvh - var(--news) - var(--around) - 14px) / 2 * 280 / 391) + 14px);
   }
   .pick-foot {
     grid-area: foot;

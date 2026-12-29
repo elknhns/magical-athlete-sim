@@ -5,6 +5,7 @@ import type { GameEvent } from "./protocol";
  * How an ability looks on the board, between its racer and whoever it hits:
  * - burst: glyphs fly out of the racer
  * - cast: a glyph flies to each target
+ * - steal: a glyph flies from each target to the racer
  * - swarm: a flock flies to the target
  * - rain: glyphs fall on each target
  * - beam: a cone of light from the racer to the target
@@ -14,7 +15,7 @@ import type { GameEvent } from "./protocol";
  * - dawn: the sun comes up over the board
  * - coil: the glyphs circle the target
  */
-export type Motion = "burst" | "cast" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "dawn" | "coil";
+export type Motion = "burst" | "cast" | "steal" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "dawn" | "coil";
 
 export interface Effect {
   motion: Motion;
@@ -65,6 +66,23 @@ const EFFECTS: Record<string, Effect> = {
   kuntilanak: { motion: "rings", glyph: "star", tone: "#d6eea0", word: "HIHIHI!" },
   jonggrang: { motion: "dawn", glyph: "sun", tone: "#ffcb2f" },
   arjuna: { motion: "rain", glyph: "arrow", tone: "#ffd65a" },
+  tuyul: { motion: "steal", glyph: "coin", tone: "#ffc21a", word: "HIHI!" },
+  sisyphus: { motion: "burst", glyph: "rock", tone: "#b9bcc8", word: "NOT AGAIN!", shake: true },
+  pegasus: { motion: "burst", glyph: "feather", tone: "#ff9fc6", word: "WHEEE!" },
+  davyjones: { motion: "cast", glyph: "anchor", tone: "#8f97a8", word: "DOWN!", shake: true },
+  quixote: { motion: "burst", glyph: "coin", tone: "#ffc21a", word: "+1" },
+  skuld: { motion: "cast", glyph: "rune", tone: "#8fd3ff" },
+  fenrir: { motion: "burst", glyph: "bolt", tone: "#c9d3e6", word: "GRRR!", shake: true },
+  vidar: { motion: "burst", glyph: "coin", tone: "#ffc21a", word: "+3" },
+  njord: { motion: "wave", glyph: "cloud", tone: "#8fdcf0" },
+  ratatoskr: { motion: "coil", glyph: "leaf", tone: "#ff9a4d", word: "PSST!" },
+  einherji: { motion: "burst", glyph: "star", tone: "#ffb648", word: "SKÅL!" },
+  surtr: { motion: "burst", glyph: "flame", tone: "#ff6a2b", word: "RAGNARÖK!", shake: true },
+  valkyrie: { motion: "steal", glyph: "feather", tone: "#ffffff" },
+  andvari: { motion: "cast", glyph: "ring", tone: "#ffc21a" },
+  sleipnir: { motion: "burst", glyph: "dash", tone: "#a9d8ff", word: "NEIGH!" },
+  jormungandr: { motion: "coil", glyph: "drop", tone: "#2fb8a8" },
+  hel: { motion: "burst", glyph: "skull", tone: "#e9f3ff" },
   naga: { motion: "coil", glyph: "leaf", tone: "#3fbf5a" },
 };
 

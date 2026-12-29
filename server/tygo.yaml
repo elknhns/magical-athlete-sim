@@ -3,7 +3,7 @@
 packages:
   - path: "github.com/mythmarathon/content"
     output_path: "../web/src/lib/gen/content.ts"
-    include_files: ["types.go"]
+    include_files: ["types.go", "changelog.go"]
   - path: "github.com/mythmarathon/server/internal/engine"
     output_path: "../web/src/lib/gen/engine.ts"
     include_files: ["types.go"]

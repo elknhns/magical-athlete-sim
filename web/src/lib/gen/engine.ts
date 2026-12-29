@@ -39,7 +39,9 @@ export type EventType =
   | typeof EvFerried
   | typeof EvAbility
   | typeof EvBlocked
+  | typeof EvGate
   | typeof EvTile
+  | typeof EvLights
   | typeof EvFlipped
   | typeof EvTripped
   | typeof EvSkipped
@@ -59,10 +61,12 @@ export const EvRolled = "rolled"; // Value is the total, Dice each die (Sun Wuko
 export const EvMoved = "moved";
 export const EvSwapped = "swapped"; // several racers change places at once: Moves
 export const EvFinished = "finished";
-export const EvFerried = "ferried"; // RacerID is out of the race
+export const EvFerried = "ferried"; // RacerID is out of the race, because of Ability
 export const EvAbility = "ability"; // RacerID's ability fired, on Target if set
 export const EvBlocked = "blocked"; // RacerID protected Target (or itself) from Ability
-export const EvTile = "tile"; // RacerID set off a tile
+export const EvGate = "gate"; // RacerID rolled less than Value: it is stopped by the check on To (High), or kept off the high road, for good once it fell (Tile: pitfall)
+export const EvTile = "tile"; // RacerID set off a tile, or waits at the red light on To; Value is how far a tile moves it
+export const EvLights = "lights"; // the traffic lights change; Value is 1 if they are now the other way round than at the start
 export const EvFlipped = "flipped"; // Phaethon turned; Value is 1 for Rising, 0 for Falling
 export const EvTripped = "tripped"; // RacerID will skip its next turn; Ability or Tile says why
 export const EvSkipped = "skipped"; // RacerID's turn was skipped; Ability says why, empty after a trip
@@ -83,6 +87,9 @@ export interface Event {
   dice?: number /* int */[];
   from?: number /* int */;
   to?: number /* int */;
+  high?: boolean; // To is on the high road of a fork
+  fromHigh?: boolean; // and From is
+  skip?: number /* int */; // numbers between From and To that its road doesn't have
   leap?: boolean; // moved straight there, not along the track
   moves?: Move[];
   place?: number /* int */;
@@ -99,6 +106,11 @@ export interface Move {
   racerId: string;
   from: number /* int */;
   to: number /* int */;
+  /**
+   * Whether those are on the high road of a fork.
+   */
+  fromHigh?: boolean;
+  high?: boolean;
 }
 /**
  * StartRoll is one player's roll for who goes first.
@@ -121,6 +133,7 @@ export interface Placing {
   points: number /* int */; // for the place
   laurels?: number /* int */; // 1 more point each
   out?: boolean; // taken out of the race
+  coins?: number /* int */; // points its ability earned, or a thief took
 }
 export interface RaceResult {
   number: number /* int */;
@@ -144,7 +157,13 @@ export type DecisionKind =
   | typeof DecideLeap
   | typeof DecideJump
   | typeof DecideDawn
-  | typeof DecideVolley;
+  | typeof DecideVolley
+  | typeof DecideDrag
+  | typeof DecideCarve
+  | typeof DecideStrain
+  | typeof DecideWind
+  | typeof DecideGossip
+  | typeof DecideRoad;
 export const DecideStone = "stone"; // Medusa: trip one of Targets
 export const DecideBat = "bat"; // Dracula: fly to To instead of moving Roll
 export const DecideReroll = "reroll"; // Leprechaun: reroll Roll
@@ -159,6 +178,12 @@ export const DecideLeap = "leap"; // Hanuman: leap to To; declining rolls
 export const DecideJump = "jump"; // Kancil: jump to one of Targets; declining rolls
 export const DecideDawn = "dawn"; // Roro Jonggrang: stop Targets[0] short of the finish
 export const DecideVolley = "volley"; // Arjuna: trip Targets and move 2; declining rolls
+export const DecideDrag = "drag"; // Davy Jones: take one of Targets down to the start
+export const DecideCarve = "carve"; // Skuld: make Targets[0] roll again, after a Roll
+export const DecideStrain = "strain"; // Fenrir: roll for 4 more, and out on a 1; declining just rolls
+export const DecideWind = "wind"; // Njord: blow Targets back 1; declining blows them ahead 1
+export const DecideGossip = "gossip"; // Ratatoskr: swap places with Targets[0], who rolled his number, Roll
+export const DecideRoad = "road"; // any racer at a fork: take the high road; declining takes the low one
 /**
  * Decision is an open ability prompt. It can be for a player whose turn it
  * isn't. Declining is always allowed, and is what happens on a timeout,
@@ -172,6 +197,7 @@ export interface Decision {
   choose?: boolean; // using it means picking one of Targets
   roll?: number /* int */; // the roll it's about
   to?: number /* int */; // where the racer would end up
+  toHigh?: number /* int */; // the same by the high road, at a fork
 }
 /**
  * Runner is one racer in the current race. Everything here would be visible
@@ -181,14 +207,18 @@ export interface Runner {
   racerId: string;
   playerId: string;
   pos: number /* int */;
+  high?: boolean; // on the high road of a fork
+  fell?: boolean; // slid back out of the high road, so it can't take it again
   place: number /* int */; // 0 while still racing
   out?: boolean; // left the race
   tripped?: boolean; // skips its next turn
   cursed?: boolean; // its ability does nothing (Cassandra)
   usedOnce?: boolean; // once-per-race ability spent
   falling?: boolean; // Phaethon
-  echoed?: boolean; // Echo has moved this round
+  echoed?: boolean; // Echo has moved, or Skuld has carved, this round
   resting?: boolean; // Arjuna shot last turn, so he must roll now
-  tokens?: number /* int */; // what Si Kabayan adds to his next move
+  tokens?: number /* int */; // what Si Kabayan adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted
+  ring?: boolean; // bears Andvari's ring
   laurels?: number /* int */; // points picked up on the track
+  coins?: number /* int */; // points on its card: earned by its ability, or below 0 when robbed
 }

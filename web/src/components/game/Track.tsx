@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { CELL, layoutBoard, shapeAt, standAt, type Point } from "@/lib/board";
 import { focusOf, frame } from "@/lib/camera";
-import { boardById, isOnce } from "@/lib/content";
+import { boardById, isOnce, nextSpace, spaceAt, splits, stepsTo } from "@/lib/content";
 import type { Decision, MatchView, Runner } from "@/lib/protocol";
 import type { Playback } from "@/lib/usePlayback";
 import type { Logged } from "@/lib/useRoom";
@@ -15,7 +15,7 @@ import { step } from "@/lib/audio";
 import { stepCount } from "@/lib/stepCount";
 import { useSteppedPositions } from "@/lib/useSteppedPositions";
 import { AbilityCaption } from "./AbilityCard";
-import { BoardArt, MARGIN, TileIcon } from "./BoardArt";
+import { BoardArt, CheckIcon, MARGIN, TileIcon, tileAngle, tileNow } from "./BoardArt";
 import { BoardEffects } from "./BoardEffects";
 import { Die } from "./Die";
 import { Glyph } from "./Glyph";
@@ -80,13 +80,17 @@ export function Track({
   const { ref, size } = useSize();
   const around = useSurroundings(ref);
   const layouts = useMemo(() => [layoutBoard(board, false), layoutBoard(board, true)], [board]);
-  const { pos, walking, landed } = useSteppedPositions(runners, leaping, sliding, step);
+  // Whether the racer that is on its way now comes along the high road.
+  const viaHigh = now?.event.type === "moved" && !!(now.event.fromHigh || now.event.high);
+  const { pos, walking, landed } = useSteppedPositions(runners, leaping, sliding, step, (id, at, want) => nextSpace(board, at, want, viaHigh && now?.event.racerId === id));
 
   // Pixels per unit of the drawing, both ways round. The board stands the way
   // that shows it bigger, and only turns again if that makes a real difference.
+  // With a giant on it, it always stands upright: he kicks downwards.
   const units = layouts.map((b) => Math.min(size.w / (b.cols * CELL + 2 * MARGIN), size.h / (b.rows * CELL + 2 * MARGIN), MAX_CELL / CELL));
   const [turned, setTurned] = useState<number | null>(null);
-  const way = turned === null ? (units[1] > units[0] ? 1 : 0) : units[1 - turned] > units[turned] * 1.3 ? 1 - turned : turned;
+  const upright = board.spaces.some((s) => s.tile?.kind === "boot");
+  const way = upright ? 0 : turned === null ? (units[1] > units[0] ? 1 : 0) : units[1 - turned] > units[turned] * 1.3 ? 1 - turned : turned;
   if (size.w > 0 && way !== turned) setTurned(way);
   const layout = layouts[way];
   const unit = units[way];
@@ -98,7 +102,8 @@ export function Track({
   const [left, top] = [(size.w - width) / 2, (size.h - height) / 2];
   const standing = useMemo(() => {
     if (!around || unit <= 0) return { onPage: [], inShot: [] };
-    const track = [layout.start, ...layout.spaces, layout.second, layout.first].map((s) => ({ x: left + s.x * unit, y: top + s.y * unit, w: (s.w + 2 * MARGIN) * unit, h: (s.h + 2 * MARGIN) * unit }));
+    const track = [layout.start, ...layout.spaces, ...layout.high, layout.second, layout.first].map((s) => ({ x: left + s.x * unit, y: top + s.y * unit, w: (s.w + 2 * MARGIN) * unit, h: (s.h + 2 * MARGIN) * unit }));
+    track.push(...layout.signs.map((s) => ({ x: left + (s.x + MARGIN - 62) * unit, y: top + (s.y + MARGIN - 26) * unit, w: 124 * unit, h: 52 * unit })));
     const clearOf = (taken: Rect[]) => setScenery(board.art, around.page, taken, around.panels, CELL * unit);
     // Up close there is a window on the board, with props of its own in it.
     return close ? { onPage: clearOf([{ x: 0, y: 0, ...size }]), inShot: clearOf(track) } : { onPage: clearOf(track), inShot: [] };
@@ -111,28 +116,38 @@ export function Track({
   // reached the finish takes the next free place.
   const placed = runners.filter((r) => r.place > 0).length;
   const spots = new Map<string, Runner[]>();
+  // The two ways over a crossing (they have a light) are one spot, the two roads at a fork are not.
+  const spotKey = (at: number, high: boolean | undefined, place = 0) => {
+    const tile = board.spaces[at - 1]?.tile;
+    return `${tile?.kind === "light" ? Math.min(at, tile.to!) : at}:${place}:${high && splits(board, at) ? 1 : 0}`;
+  };
+  // Which road a racer is on at this point of its way: the one it is leaving, or the one it takes.
+  const onHigh = (run: Runner, at: number) => (at !== run.pos && now?.event.type === "moved" && now.event.racerId === run.racerId ? viaHigh : run.high);
   for (const run of runners) {
     if (run.out && run.racerId !== leaving) continue;
     const at = pos.get(run.racerId) ?? run.pos;
-    const key = `${at}:${at >= board.length ? run.place || placed + 1 : 0}`;
+    const key = spotKey(at, onHigh(run, at), at >= board.length ? run.place || placed + 1 : 0);
     spots.set(key, [...(spots.get(key) ?? []), run]);
   }
 
-  // The racer that the open prompt would move, and the spot it would go to.
+  // The racer that the open prompt would move, and the spot it would go to. At a fork it may go to either road.
   const decider = decision?.to !== undefined ? runners.find((r) => r.racerId === (decision.kind === "dawn" ? decision.targets?.[0] : decision.racerId)) : undefined;
-  const ghostKey = decider && `${decision!.to}:${decision!.to! >= board.length ? placed + 1 : 0}`;
-  if (ghostKey && !spots.has(ghostKey)) spots.set(ghostKey, []);
+  const goal = decision?.to ?? 0;
+  const beside = runners.find((r) => r.pos === goal && decision?.targets?.includes(r.racerId));
+  const roads = decision?.kind === "road" ? [false, true] : [(beside ?? decider)?.high];
+  const ghostKeys = decider ? [...new Set(roads.map((high) => spotKey(high && decision?.toHigh ? decision.toHigh : goal, high, goal >= board.length ? placed + 1 : 0)))] : [];
+  for (const key of ghostKeys) if (!spots.has(key)) spots.set(key, []);
 
   // Where each racer's token is drawn, in the drawing's units. A ghost stands
   // beside the racers already there, not hidden under them.
   const stand = new Map<string, Point & { scale: number }>();
-  let ghostAt: (Point & { scale: number }) | undefined;
+  const ghosts: (Point & { scale: number })[] = [];
   for (const [key, here] of spots) {
-    const [at, place] = key.split(":").map(Number);
-    const shape = shapeAt(layout, at, place);
-    const count = here.length + (key === ghostKey ? 1 : 0);
+    const [at, place, high] = key.split(":").map(Number);
+    const shape = shapeAt(layout, at, place, !!high);
+    const count = here.length + (ghostKeys.includes(key) ? 1 : 0);
     here.forEach((run, i) => stand.set(run.racerId, standAt(shape, i, count)));
-    if (key === ghostKey) ghostAt = standAt(shape, here.length, count);
+    if (ghostKeys.includes(key)) ghosts.push(standAt(shape, here.length, count));
   }
   const pixels = (racerId: string | undefined) => {
     const p = stand.get(racerId ?? "");
@@ -141,7 +156,7 @@ export function Track({
 
   // What is happening to a racer's token right now.
   const event = now?.event;
-  const count = stepCount(shown, now, pos, sliding, landed);
+  const count = stepCount(shown, now, pos, sliding, landed, (from, to) => stepsTo(board, from, to, viaHigh));
   const doing = (racerId: string): string => {
     if (event?.racerId !== racerId) return "";
     switch (event.type) {
@@ -151,21 +166,41 @@ export function Track({
         return event.ability === "medusa" ? "petrifying" : "spinning";
       case "ferried":
         return "leaving";
+      case "tile":
+        return event.tile === "boot" ? "stomped" : "";
       case "moved":
+        if (event.tile === "boot") return "kicked";
         return sliding.has(racerId) ? ((event.to ?? 0) > (event.from ?? 0) ? "boosted" : "pushed") : "";
     }
     return "";
   };
+  // As the traffic lights are at this point of the playback.
+  const nextSwitch = pending.find((e) => e.type === "lights");
+  const switched = nextSwitch ? !nextSwitch.value : !!match.switched;
+  const changing = event?.type === "lights" ? board.spaces.flatMap((s, i) => (s.tile?.kind === "light" && s.tile.to! > i + 1 ? [{ shape: shapeAt(layout, i + 1, 0), tile: tileNow(s.tile, switched) }] : [])) : [];
   const stoned = (run: Runner) => run.tripped && shown.findLast((x) => x.event.type === "tripped" && x.event.racerId === run.racerId)?.event.ability === "medusa";
-  const tileShape = event?.type === "tile" ? shapeAt(layout, runners.find((r) => r.racerId === event.racerId)?.pos ?? 0, 0) : undefined;
-  const tile = event?.type === "tile" ? board.spaces[(runners.find((r) => r.racerId === event.racerId)?.pos ?? 0) - 1]?.tile : undefined;
+  const on = event?.type === "tile" ? runners.find((r) => r.racerId === event.racerId) : undefined;
+  // A racer that waits for a red light isn't on that tile.
+  const tileAt = event?.tile === "light" && event.to ? event.to : on?.pos;
+  const tileShape = on && shapeAt(layout, tileAt!, 0, on.high);
+  const onTile = on && spaceAt(board, tileAt!, on.high)?.tile;
+  const tile = onTile && tileNow(onTile, switched);
+  // The roll check that a racer doesn't get past.
+  const check = event?.type === "gate" ? event.value : undefined;
+  const checkShape = check && shapeAt(layout, event?.to ?? 0, 0, true);
+  // Where the giant kicks a racer from, and to.
+  const bootAt = event?.tile === "boot" ? (event.type === "tile" ? runners.find((r) => r.racerId === event.racerId)?.pos : event.from) : undefined;
+  const middleOf = (space: number) => {
+    const s = shapeAt(layout, space, 0);
+    return { x: px(s.x + s.w / 2), y: px(s.y + s.h / 2) };
+  };
   const prizeAt = event?.place === 2 ? layout.second : layout.first;
   const speaker = pixels(caption?.event.target ?? caption?.event.racerId) ?? pixels(caption?.event.racerId);
 
   // Up close, the camera frames whoever matters now: the racer on its way,
   // everyone an ability hits, the racer whose turn it is.
   const inView = close ? focusOf(playback, match, decision).flatMap((id) => pixels(id) ?? []) : [];
-  if (close && ghostAt) inView.push({ x: px(ghostAt.x), y: px(ghostAt.y) });
+  if (close) inView.push(...ghosts.map((g) => ({ x: px(g.x), y: px(g.y) })));
   const camera = frame(inView, size, { w: width, h: height }, CELL * unit);
   // The board is centred in its box already.
   const shot: CSSProperties = {
@@ -173,13 +208,13 @@ export function Track({
     height,
     transform: `translate(${camera.x - left}px, ${camera.y - top}px) scale(${camera.scale})`,
     // In step with a token that moves, slower on its way to another racer.
-    transitionDuration: event?.type === "moved" ? "0.45s" : "0.8s",
+    transitionDuration: event?.type === "moved" ? (event.tile === "boot" ? "1.5s" : "0.45s") : "0.8s",
   };
 
-  const token = (run: Runner, x: number, y: number, scale: number, ghost = false) => {
+  const token = (run: Runner, x: number, y: number, scale: number, ghost?: number) => {
     const racer = l.racer(run.racerId);
     const at = pos.get(run.racerId) ?? run.pos;
-    const target = !ghost && (decision?.targets?.includes(run.racerId) ?? false);
+    const target = ghost === undefined && (decision?.targets?.includes(run.racerId) ?? false);
     const choose = target && onChoose;
     const active = settled && walking.size === 0 && run.racerId === match.activeRacerId;
     const state = [
@@ -188,12 +223,12 @@ export function Track({
       walking.has(run.racerId) && "walking",
       leaping.has(run.racerId) && "leaping",
       stoned(run) ? "stone" : run.tripped && "tripped",
-      ghost ? "ghost" : doing(run.racerId),
+      ghost !== undefined ? "ghost" : doing(run.racerId),
     ];
     const style = {
       translate: `calc(${px(x)}px - 50%) calc(${px(y)}px - 50%)`,
       fontSize: Math.max(MIN_TOKEN, CELL * unit * 0.94) * scale * (active ? 1.15 : 1),
-      zIndex: ghost ? 36 : count?.racerId === run.racerId ? 41 : walking.has(run.racerId) || leaping.has(run.racerId) ? 40 : target ? 35 : active ? 30 : 10,
+      zIndex: ghost !== undefined ? 36 : count?.racerId === run.racerId ? 41 : walking.has(run.racerId) || leaping.has(run.racerId) ? 40 : target ? 35 : active ? 30 : 10,
       "--seat": seatColor(match, run.playerId).color,
     } as CSSProperties;
     const face = (
@@ -202,14 +237,14 @@ export function Track({
       </span>
     );
     const cls = `token ${state.filter(Boolean).join(" ")}`;
-    if (ghost) {
+    if (ghost !== undefined) {
       return (
-        <span key="ghost" aria-hidden className={cls} style={style}>
+        <span key={`ghost${ghost}`} aria-hidden className={cls} style={style}>
           {face}
         </span>
       );
     }
-    const where = run.place > 0 ? `finished ${ordinal(run.place)}` : at === 0 ? "at the start" : `on space ${at}`;
+    const where = run.place > 0 ? `finished ${ordinal(run.place)}` : at === 0 ? "at the start" : `on space ${at}${splits(board, at) ? `, ${onHigh(run, at) ? board.fork!.high : board.fork!.low}` : ""}`;
     return (
       <button
         key={run.racerId}
@@ -220,7 +255,7 @@ export function Track({
         aria-label={`${choose ? "Choose " : ""}${racer.name} (${l.player(run.playerId)}), ${where}${run.tripped ? ", tripped" : ""}`}
       >
         {face}
-        {event?.type === "moved" && sliding.has(run.racerId) && event.racerId === run.racerId && <Trail forward={(event.to ?? 0) > (event.from ?? 0)} dir={shapeAt(layout, at, run.place).dir} />}
+        {event?.type === "moved" && sliding.has(run.racerId) && event.racerId === run.racerId && <Trail forward={(event.to ?? 0) > (event.from ?? 0)} dir={shapeAt(layout, at, run.place, onHigh(run, at)).dir} />}
         {count?.racerId === run.racerId && (
           // Keyed by the number too, so that it pops at every step.
           <span key={`${now!.seq}:${count.value}`} aria-hidden className={`count ${count.was ? "changing" : ""}`}>
@@ -254,27 +289,38 @@ export function Track({
         <div className="shot relative shrink-0 select-none" style={shot}>
           {close && <span aria-hidden className="scene" />}
           {close && around && <Scenery page={around.page} standing={standing.inShot} x={-left} y={-top} />}
-          <BoardArt board={board} layout={layout} className="absolute inset-0 h-full w-full" />
+          <BoardArt board={board} layout={layout} switched={switched} className="absolute inset-0 h-full w-full" />
           {/* Tokens are drawn in the racers' own order, so that a move is a transition and not a new element. */}
           {unit > 0 &&
             runners.map((run) => {
               const p = stand.get(run.racerId);
               return p && token(run, p.x, p.y, p.scale);
             })}
-          {unit > 0 && decider && ghostAt && token(decider, ghostAt.x, ghostAt.y, ghostAt.scale * 0.9, true)}
-          {tile && tileShape && (tile.kind === "laurel" ? (
+          {unit > 0 && decider && ghosts.map((g, i) => token(decider, g.x, g.y, g.scale * 0.9, i))}
+          {tile && tileShape && tile.kind !== "boot" && (tile.kind === "laurel" ? (
             // Its star flies off to the player: see PrizeFlight.
             <span data-star aria-hidden className="absolute" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2) }} />
           ) : (
             <span key={`tile${now!.seq}`} aria-hidden className="tile-zoom" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2), width: CELL * unit, height: CELL * unit }}>
-              <TileIcon tile={tile} className="size-full" angle={(Math.atan2(tileShape.dir.y, tileShape.dir.x) * 180) / Math.PI} />
+              <TileIcon tile={tile} className="size-full" angle={tileAngle(tileShape, tile)} />
             </span>
           ))}
+          {unit > 0 &&
+            changing.map(({ shape, tile }) => (
+              <span key={`light${now!.seq}:${shape.x}:${shape.y}`} aria-hidden className="tile-zoom" style={{ left: px(shape.x + CELL / 2), top: px(shape.y + CELL / 2), width: CELL * unit, height: CELL * unit }}>
+                <TileIcon tile={tile} className="size-full" />
+              </span>
+            ))}
+          {check && checkShape && (
+            <span key={`check${now!.seq}`} aria-hidden className="tile-zoom" style={{ left: px(checkShape.x + CELL / 2), top: px(checkShape.y + CELL / 2), width: CELL * unit, height: CELL * unit }}>
+              <CheckIcon roll={check} className="size-full" />
+            </span>
+          )}
           {event?.type === "finished" && unit > 0 && (
             // Its trophy or medal flies off to the player: see PrizeFlight.
             <span data-won aria-hidden className="absolute" style={{ left: px(prizeAt.x + CELL / 2), top: px(prizeAt.y + CELL / 2) }} />
           )}
-          {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} width={width} height={height} />}
+          {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} kick={bootAt ? { from: middleOf(bootAt), to: middleOf(0) } : undefined} width={width} height={height} />}
         </div>
       </div>
       {event?.type === "rolled" && (
