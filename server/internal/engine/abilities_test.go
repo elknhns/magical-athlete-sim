@@ -1011,6 +1011,16 @@ func TestNagaBasuki(t *testing.T) {
 	s = race(t, []int{1}, at{plain, 9}, at{"naga", 12})
 	roll(t, s)
 	wantPos(t, s, map[string]int{plain: 10}) // at least 1
+	// Fairy Rings turns on 33 and ends on 36. The 1 comes off the whole roll,
+	// so whoever rolls more than it takes still finishes.
+	for die, want := range map[int]int{4: 35, 5: 36, 6: 36} {
+		s = raceOn(t, "fairy-rings", []int{die}, nil, at{plain2, 32}, at{"naga", 12})
+		ev := roll(t, s)
+		wantPos(t, s, map[string]int{plain2: want})
+		if fired(ev, "naga") != (want < 36) {
+			t.Fatalf("a %d: Naga shows only when he costs a space: %+v", die, ev)
+		}
+	}
 }
 
 // ---- Tiles, on Serpent Path: +2 on 5, -2 on 15, laurel on 20, trip on 25, +3 on 30 ----
@@ -1440,10 +1450,10 @@ func TestCoinsScore(t *testing.T) {
 func TestJumpTiles(t *testing.T) {
 	s := raceOn(t, "beanstalk", []int{5}, nil, at{plain, 5}, at{plain2, 0})
 	roll(t, s)
-	wantPos(t, s, map[string]int{plain: 18}) // up the vine
-	s = raceOn(t, "beanstalk", []int{4}, nil, at{plain, 11}, at{"horseman", 4})
+	wantPos(t, s, map[string]int{plain: 16}) // up the vine
+	s = raceOn(t, "beanstalk", []int{3}, nil, at{plain, 12}, at{"horseman", 11})
 	roll(t, s) // kicked down to the first space below, where the Horseman waits
-	wantPos(t, s, map[string]int{plain: 4})
+	wantPos(t, s, map[string]int{plain: 11})
 	if !s.runner(plain).Tripped {
 		t.Fatal("a kick lands like any other move")
 	}

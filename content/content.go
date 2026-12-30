@@ -223,10 +223,10 @@ func (b *Board) checkTile(n int, high bool, t Tile) error {
 	case TileVine:
 		good = t.N == 0 && t.To > n && t.To < b.Length
 		if good {
-			// Drawn as one straight vine, so that two of them never seem joined.
+			// Beanstalks always grow straight up, as the boot always kicks straight down.
 			from, to := b.At(n, high).Cell, b.At(t.To, high).Cell
-			if from[0] != to[0] && from[1] != to[1] {
-				return fmt.Errorf("the vine on space %d isn't in line with space %d", n, t.To)
+			if from[0] != to[0] || from[1] <= to[1] {
+				return fmt.Errorf("the vine on space %d doesn't grow straight up to space %d", n, t.To)
 			}
 		}
 	case TileRing:

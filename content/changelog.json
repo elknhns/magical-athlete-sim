@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-31-upright-beanstalk",
+    "version": "1.2.2",
+    "date": "2026-12-31",
+    "title": "Beanstalk only goes up",
+    "changes": [
+      { "kind": "changed", "about": "board", "id": "beanstalk", "note": "A new shape: the track never turns back down, and both beanstalks grow straight up. They climb from space 10 to 16 and from 20 to 34, and the first boot kicks you from 15 down to 11." }
+    ]
+  },
+  {
     "id": "2026-12-31-quixote-tuyul",
     "version": "1.2.1",
     "date": "2026-12-31",

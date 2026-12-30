@@ -380,7 +380,7 @@ func (s *State) moveByRoll(a *Runner, v, dice, extra int) {
 // roll check and Jormungandr whoever rolled too low.
 func (s *State) reach(x *Runner, steps, roll int, high bool) (to int, slowedBy *Runner) {
 	b := s.Board()
-	to = min(b.Go(x.Pos, steps, high), b.Length)
+	to = b.Go(x.Pos, steps, high) // maybe past the finish: Naga takes his 1 off the whole move
 	if c := s.check(x, to, roll, high); c != 0 {
 		to = c
 	}
@@ -396,10 +396,11 @@ func (s *State) reach(x *Runner, steps, roll int, high bool) (to int, slowedBy *
 		to, slowedBy = red, nil
 	}
 	if naga := s.owner("naga", x); naga != nil && to > b.Go(x.Pos, 1, high) && !s.sheltered(x) && s.corners(x.Pos, to, high) > 0 {
-		to = b.Go(to, -1, high)
-		slowedBy = naga
+		if to = b.Go(to, -1, high); to < b.Length {
+			slowedBy = naga
+		}
 	}
-	return to, slowedBy
+	return min(to, b.Length), slowedBy
 }
 
 // serpentRoll is what it takes to get past Jormungandr.

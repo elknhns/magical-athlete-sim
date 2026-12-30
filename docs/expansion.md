@@ -21,15 +21,17 @@ Climbing vines, and a giant who kicks you out. Length 36.
 
 | Space | Tile |
 |---|---|
-| 10 | Vine to 18 |
-| 15 | **Giant's boot**: down to 4 |
-| 20 | Vine up to 32 |
+| 10 | Vine up to 16 |
+| 15 | **Giant's boot**: down to 11 |
+| 20 | Vine up to 34 |
 | 25 | **Giant's boot**: down to the start |
 | 35 | Laurel |
 
-The second boot came later. In the real game (bots, 120,000 races on this board) somebody is kicked in 76% of the races, against 53% with the boot on 25 alone. The boot on 15 is hit 0.91 times a race, and 83% of those before anyone has finished, so there is still a race to run. Both boots follow one rule: straight down, to the first space below. For that the track got a new shape, 9 × 9, in which 4 lies below 15. On the old shape only 30 would have fitted, and that sends the Tortoise round for ever. Pegasus (45 to 86) and the Tortoise (79 to 121) do better on the new shape.
+Since version 1.2.2 the track only goes sideways and up, every vine grows straight up and every boot kicks straight down. In the real game (bots, 380,000 races on this board) somebody is kicked in 77% of the races, the boot on 15 is hit 1.17 times a race, and 76% of the kicks come before anyone has finished. The Tortoise makes 83 here, where the average is 100. The last corner is on 29 on purpose. A draft with one on 35 let Naga Basuki, the Kraken and the Headless Horseman hold everyone on 32 for ever (4 of 825,000 races never ended), because Naga then stopped even a high roll just short of the finish. Since 1.2.2 he takes his 1 off the whole roll, so that no longer happens.
 
-What follows was measured on the first shape, with vines from 10 to 22 and from 20 to 32. A pawn needs 10.5 turns on average, against 10.8 on a plain track of 36, but the spread is more than twice as wide (4.3 turns against 1.6). About 1 pawn in 5 is kicked back to the start. In the real game (bots, 2,000 matches) the Tortoise is kicked in 35% of his races, the others in 18%. The track is bent so that 22 lies above 10, 32 above 20 and the boot above the start: two upright vines that don't touch, and one straight fall. With the first vine from 5 to 15 he was kicked in only 5%; layouts nearer to 50% cost him too many points.
+What follows was measured on the second shape, of version 1.2.1, with a vine from 10 to 18, one from 20 to 32 and the boot on 15 down to 4. The second boot came with it. In the real game (bots, 120,000 races on this board) somebody is kicked in 76% of the races, against 53% with the boot on 25 alone. The boot on 15 is hit 0.91 times a race, and 83% of those before anyone has finished, so there is still a race to run. Both boots follow one rule: straight down, to the first space below. For that the track got a new shape, 9 × 9, in which 4 lies below 15. On the old shape only 30 would have fitted, and that sends the Tortoise round for ever. Pegasus (45 to 86) and the Tortoise (79 to 121) do better on the new shape.
+
+The rest was measured on the first shape, with vines from 10 to 22 and from 20 to 32. A pawn needs 10.5 turns on average, against 10.8 on a plain track of 36, but the spread is more than twice as wide (4.3 turns against 1.6). About 1 pawn in 5 is kicked back to the start. In the real game (bots, 2,000 matches) the Tortoise is kicked in 35% of his races, the others in 18%. The track is bent so that 22 lies above 10, 32 above 20 and the boot above the start: two upright vines that don't touch, and one straight fall. With the first vine from 5 to 15 he was kicked in only 5%; layouts nearer to 50% cost him too many points.
 
 ### Fairy Rings (two-way warps)
 

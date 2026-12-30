@@ -61,7 +61,8 @@ func TestBadBoardsAreRefused(t *testing.T) {
 		"deep pitfall":  {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TilePitfall, N: 3} }, "deeper"},
 		"vine down":     {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TileVine, To: 5} }, "bad tile"},
 		"crooked fall":  {func(b *Board) { b.Spaces[14].Tile = &Tile{Kind: TileBoot} }, "straight down"},
-		"crooked vine":  {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TileVine, To: 22} }, "in line"},
+		"crooked vine":  {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TileVine, To: 22} }, "straight up"},
+		"flat vine":     {func(b *Board) { b.Spaces[4].Tile = &Tile{Kind: TileVine, To: 7} }, "straight up"},
 		"lonely ring":   {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TileRing, To: 5} }, "bad tile"},
 		"laurel twice": {func(b *Board) {
 			*b = *BoardByID("beanstalk")
