@@ -1,6 +1,6 @@
 // What the rest of the game sounds like: dice, tiles, abilities and jingles.
 import { isOnce } from "../content";
-import { effectOf, lying, type Motion } from "../effects";
+import { effectOf, LAUGHS, lying, type Motion } from "../effects";
 import type { GameEvent } from "../protocol";
 import { stepOf } from "./steps";
 import { bell, later, noise, thud, tone, type Sound } from "./synth";
@@ -13,7 +13,24 @@ const knock = (at: number, gain: number, freq = 1500): Sound => [noise(freq, 0.0
 
 export const CLICK: Sound = [tone("sine", [520, 760], 0.06, 0.22), noise(2200, 0.015, 0.2)];
 export const YOUR_TURN: Sound = [...bell(784, 0.35, 0.3), ...bell(1047, 0.5, 0.32, 0.14)];
+/** On the leaderboard: a point is added, and the players change places. */
+export const POINT: Sound = bell(1319, 0.2, 0.16);
+export const OVERTAKE: Sound = [noise([500, 2600], 0.5, 0.5, { attack: 0.2 }), tone("sine", [300, 900], 0.45, 0.24, { attack: 0.05 }), ...[784, 1047].flatMap((f, i) => bell(f, 0.4, 0.22, 0.55 + i * 0.09))];
 export const TICK: Sound = [tone("square", 1500, 0.03, 0.14, { soft: 3000 }), noise(3500, 0.012, 0.25)];
+/** On the podium at the end: a snare that gets louder while the points count up. */
+export const drumroll = (seconds: number): Sound =>
+  Array.from({ length: Math.round(seconds / 0.055) }, (_, i, all = Math.round(seconds / 0.055)) => noise(1700 + (i % 2) * 300, 0.05, 0.1 + (0.4 * i) / all, { at: i * 0.055 }));
+const crash: Sound = [thud(80, 0.5, 1), noise([6500, 3500], 0.9, 0.5, { q: 0.5 })];
+/** And the player on the step, by place. */
+export const REVEALS: Record<number, Sound> = {
+  3: [...crash, ...fanfare([[523, 0.05, 0.14], [659, 0.2, 0.5]])],
+  2: [...crash, ...fanfare([[523, 0.05, 0.14], [659, 0.2, 0.14], [784, 0.35, 0.6]])],
+  1: [
+    ...crash,
+    ...fanfare([[523, 0.05, 0.14], [659, 0.2, 0.14], [784, 0.35, 0.2], [523, 0.65, 1.4], [659, 0.65, 1.4], [1047, 0.65, 1.4]]),
+    ...[1047, 1319, 1568, 2093, 2637].flatMap((f, i) => bell(f, 0.6, 0.2, 0.95 + i * 0.09)),
+  ],
+};
 /** One shake of the die in a closed hand. */
 export const RATTLE: Sound = [...knock(0, 0.3, 1700), ...knock(0.035, 0.2, 2100)];
 
@@ -21,6 +38,19 @@ export const RATTLE: Sound = [...knock(0, 0.3, 1700), ...knock(0.035, 0.2, 2100)
 function dice(count: number, extra: Sound = []): Sound {
   const one: Sound = [0.05, 0.19, 0.31, 0.45, 0.56, 0.66].flatMap((at, i) => knock(at, 0.65 - i * 0.07, 1300 + (i % 3) * 250));
   return [...Array.from({ length: count }, (_, i) => later(i * 0.07, one)).flat(), thud(210, 0.09, 0.6, 0.78), ...extra];
+}
+
+/** One deep "Ha!": a breath, then a growling voice through a wide open mouth. */
+function ha(at: number, hz: number, length: number): Sound {
+  const voice = (mouth: number, q: number, gain: number) => tone("sawtooth", [hz * 1.2, hz * 0.72], length, gain, { at, mouth, q, attack: 0.03, wobble: [27, 0.035] });
+  return [
+    noise([1500, 900], 0.12, 0.5, { at: at - 0.08, attack: 0.05, q: 0.8 }),
+    voice(700, 5, 2),
+    voice(1120, 7, 1.5),
+    voice(2500, 9, 0.6),
+    tone("sawtooth", [hz * 0.6, hz * 0.36], length, 0.5, { at, soft: 420, attack: 0.03 }),
+    thud(70, length, 0.5, at),
+  ];
 }
 
 /** How each kind of ability sounds. High is 1 for most racers, and a little more or less to tell them apart. */
@@ -35,6 +65,22 @@ const MOTIONS: Record<Motion, (high: number) => Sound> = {
   rings: (h) => [0, 0.16, 0.32].flatMap((at, i) => [tone("sine", 440 * h * (1 + i * 0.25), 0.34, 0.4 - i * 0.08, { at, wobble: [8, 0.02] })]),
   wave: () => [noise([250, 1700], 0.6, 1, { attack: 0.35, q: 0.5 }), noise([2600, 500], 0.6, 0.6, { at: 0.5, attack: 0.05, q: 0.5 }), thud(90, 0.4, 0.5, 0.5)],
   dawn: () => [523, 659, 784, 1047].flatMap((f, i) => tone("triangle", f, 0.8 - i * 0.1, 0.24, { at: i * 0.12, attack: 0.06 })).concat(tone("sawtooth", [700, 1150], 0.22, 0.2, { at: 0.55, soft: 2400, wobble: [24, 0.05] }), tone("sawtooth", [1150, 800], 0.3, 0.2, { at: 0.78, soft: 2400, wobble: [24, 0.05] })),
+  inferno: () => [
+    thud(60, 0.9, 1, 0.4),
+    noise([200, 1400], 1.6, 0.9, { at: 0.3, attack: 0.7, q: 0.6 }),
+    noise([700, 500], 3.4, 0.35, { at: 1.4, attack: 0.4, q: 0.5 }),
+    ...Array.from({ length: 30 }, (_, i) => noise(2600 + (i % 3) * 700, 0.04, 0.4, { at: 0.5 + i * 0.13 + (i % 4) * 0.03, q: 4 })),
+    // Each one lower and longer. The effect itself starts a little later than the event.
+    ...LAUGHS.flatMap((at, i) => ha(at - 0.1, 118 - i * 12, [0.36, 0.36, 0.95][i])),
+  ],
+  wall: () => [
+    noise([2600, 5200], 0.85, 0.35, { at: 0.35, attack: 0.3, q: 2 }),
+    tone("sine", [90, 240], 0.85, 0.5, { at: 0.35, attack: 0.2, wobble: [9, 0.1] }),
+    // He bites his tail, and is a wall.
+    noise(1800, 0.06, 0.9, { at: 1.25, q: 2 }),
+    thud(70, 0.6, 1, 1.25),
+    noise([500, 200], 0.4, 0.9, { at: 1.25, q: 0.7 }),
+  ],
   coil: (h) => [tone("sine", [330 * h, 990 * h], 0.28, 0.4, { wobble: [12, 0.08] }), tone("sine", [990 * h, 440 * h], 0.3, 0.4, { at: 0.26, wobble: [12, 0.08] })],
 };
 
@@ -52,7 +98,6 @@ const SHOUTS: Record<string, Sound> = {
   kuntilanak: Array.from({ length: 7 }, (_, i) => tone("triangle", [1500 - i * 95, 1180 - i * 95], 0.09, 0.34, { at: i * 0.1 })),
   fenrir: [tone("sawtooth", [90, 150], 0.6, 0.5, { soft: 700, attack: 0.1, wobble: [26, 0.1] }), ...[0.1, 0.2, 0.32].flatMap((at) => bell(1900, 0.12, 0.2, at))],
   einherji: [...bell(1250, 0.4, 0.35), ...bell(1610, 0.3, 0.25, 0.12), thud(130, 0.2, 0.8, 0.1)],
-  surtr: [thud(60, 0.9, 1), noise([200, 1400], 1, 0.9, { attack: 0.3, q: 0.6 }), ...Array.from({ length: 9 }, (_, i) => noise(2600 + (i % 3) * 700, 0.04, 0.5, { at: 0.2 + i * 0.09, q: 4 }))],
   sleipnir: Array.from({ length: 8 }, (_, i) => noise(700 + (i % 2) * 250, 0.045, 0.7, { at: i * 0.07 })),
   hel: [tone("sine", [330, 300], 0.8, 0.35, { attack: 0.15, wobble: [5, 0.03] }), tone("sine", [392, 350], 0.8, 0.25, { attack: 0.2, wobble: [5.5, 0.03] }), ...bell(147, 0.9, 0.35)],
   babayaga: [tone("square", [620, 1000], 0.1, 0.24, { soft: 2400 }), tone("square", [700, 520], 0.08, 0.2, { soft: 2400, at: 0.14 })],
@@ -129,6 +174,16 @@ export function soundOf(e: GameEvent): Sound | undefined {
       if (e.ability === "medusa") return [noise([2600, 500], 0.4, 0.7, { q: 1.5 }), ...[0, 0.09, 0.17, 0.24].map((at) => noise(1100, 0.05, 0.8, { at, q: 3 })), thud(130, 0.25, 1, 0.34)];
       return [tone("sine", [420, 1150], 0.18, 0.36), tone("sine", [1150, 190], 0.3, 0.36, { at: 0.18 }), thud(150, 0.16, 0.9, 0.47), noise(900, 0.12, 0.6, { at: 0.47 }), ...bell(1480, 0.3, 0.14, 0.55), ...bell(1720, 0.3, 0.12, 0.66)];
     case "skipped":
+      if (e.value) {
+        // A choir from below, a drum as he lands, and a bell for the +2.
+        return [
+          ...[110, 165, 220, 262].map((f, i) => tone("sawtooth", [f * 0.94, f], 1.7, 0.2, { at: 0.05 + i * 0.09, attack: 0.7, soft: 900, wobble: [5, 0.012] })),
+          noise([250, 2200], 1.4, 0.45, { at: 0.1, attack: 1, q: 1.2 }),
+          ...later(1, [...bell(880, 0.7, 0.26), ...bell(1319, 0.8, 0.26, 0.1)]),
+          thud(75, 0.5, 1, 1.6),
+          noise(400, 0.25, 0.7, { at: 1.6, q: 0.7 }),
+        ];
+      }
       return e.ability === "hare" ? [0, 0.45].map((at) => tone("sawtooth", [95, 130], 0.4, 0.4, { at, soft: 600, attack: 0.12, wobble: [22, 0.1] })) : [tone("triangle", [420, 700], 0.18, 0.6), noise(1100, 0.05, 0.5, { at: 0.12 })];
     case "ability":
       return e.racerId ? ability(e.racerId) : undefined;
@@ -166,15 +221,15 @@ export function soundOf(e: GameEvent): Sound | undefined {
       return [tone("sine", 2500, 0.4, 0.3, { wobble: [30, 0.05] }), ...fanfare([[784, 0.1, 0.5], [1047, 0.1, 0.5]], 0.22), thud(120, 0.3, 0.8, 0.1)];
     case "raceEnded":
       return fanfare([[523, 0, 0.14], [659, 0.15, 0.14], [784, 0.3, 0.14], [1047, 0.45, 0.22], [784, 0.7, 0.12], [1047, 0.84, 0.8]]);
-    case "matchEnded":
-      return [...later(0.2, fanfare([[523, 0.9, 1.4], [659, 0.9, 1.4], [1047, 0.9, 1.4]])), ...[1047, 1319, 1568, 2093, 2637].flatMap((f, i) => bell(f, 0.6, 0.2, 1.2 + i * 0.09))];
+    // "matchEnded" is quiet: the podium tells who won (REVEALS), and when.
   }
 }
 
 /** Events worth turning the music down for, and for how many seconds. */
 export function duckFor(e: GameEvent): number {
+  if (e.type === "ability" && e.racerId === "surtr") return 4.8;
+  if (e.type === "skipped" && e.value) return 1.8;
   if (e.type === "ability") return isOnce(e.racerId) ? 2.6 : 0.9;
-  if (e.type === "matchEnded") return 3;
   if (e.type === "raceEnded") return 1.6;
   return e.type === "finished" || e.type === "pickStarted" || e.type === "raceStarted" ? 1 : 0;
 }

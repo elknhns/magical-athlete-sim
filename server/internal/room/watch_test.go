@@ -29,6 +29,7 @@ func TestWatch(t *testing.T) {
 	}
 
 	// Follows the game, but not what was picked in secret.
+	ready(t, r, guest)
 	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart}); err != nil {
 		t.Fatal(err)
 	}

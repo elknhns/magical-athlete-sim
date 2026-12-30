@@ -21,12 +21,15 @@ Climbing vines, and a giant who kicks you out. Length 36.
 
 | Space | Tile |
 |---|---|
-| 10 | Vine up to 22 |
+| 10 | Vine to 18 |
+| 15 | **Giant's boot**: down to 4 |
 | 20 | Vine up to 32 |
-| 25 | **Giant's boot**: back to the start |
+| 25 | **Giant's boot**: down to the start |
 | 35 | Laurel |
 
-A pawn needs 10.5 turns on average, against 10.8 on a plain track of 36, but the spread is more than twice as wide (4.3 turns against 1.6). About 1 pawn in 5 is kicked back to the start. In the real game (bots, 2,000 matches) the Tortoise is kicked in 35% of his races, the others in 18%. The track is bent so that 22 lies above 10, 32 above 20 and the boot above the start: two upright vines that don't touch, and one straight fall. With the first vine from 5 to 15 he was kicked in only 5%; layouts nearer to 50% cost him too many points.
+The second boot came later. In the real game (bots, 120,000 races on this board) somebody is kicked in 76% of the races, against 53% with the boot on 25 alone. The boot on 15 is hit 0.91 times a race, and 83% of those before anyone has finished, so there is still a race to run. Both boots follow one rule: straight down, to the first space below. For that the track got a new shape, 9 × 9, in which 4 lies below 15. On the old shape only 30 would have fitted, and that sends the Tortoise round for ever. Pegasus (45 to 86) and the Tortoise (79 to 121) do better on the new shape.
+
+What follows was measured on the first shape, with vines from 10 to 22 and from 20 to 32. A pawn needs 10.5 turns on average, against 10.8 on a plain track of 36, but the spread is more than twice as wide (4.3 turns against 1.6). About 1 pawn in 5 is kicked back to the start. In the real game (bots, 2,000 matches) the Tortoise is kicked in 35% of his races, the others in 18%. The track is bent so that 22 lies above 10, 32 above 20 and the boot above the start: two upright vines that don't touch, and one straight fall. With the first vine from 5 to 15 he was kicked in only 5%; layouts nearer to 50% cost him too many points.
 
 ### Fairy Rings (two-way warps)
 
@@ -61,21 +64,21 @@ Twelve, the size of the Nusantara pack. The first ten are new figures from every
 | **Davy Jones** | Once per race, at the start of my turn, I may drag one racer on my space or up to 3 ahead to the start with me. Its player loses 2 points. | Shared disaster |
 | **Spring-heeled Jack** | I don't count corners when I move, and never stop on one. | Skips spaces |
 | **Cinderella** | Whenever any racer rolls a 1, the clock strikes. At the 5th strike the race ends at once, and the racers furthest ahead take the places still open. | Ends the race |
-| **Don Quixote** | Whenever I trip or something moves me back, I score 1 point. | Harvests points |
+| **Don Quixote** | Whenever I trip, I score 1 point. | Harvests points |
 | **Batara Kala** | When a racer passes me, I take the next turn, and play goes on from me. Once per round. | Turn order |
-| **Tuyul** | The first time in a race that I end my move on another racer's space, I steal 1 point from its player. | Harvests points |
+| **Tuyul** | Whenever I end my move on another racer's space, I steal 1 point from its player. | Harvests points |
 
 ### What the simulations say
 
 - **Sisyphus.** With 6 points he makes 4.4 to 4.7 a race, about 3 times the average, without ever needing to finish. With 3 he makes 1.5 to 1.8, about average.
 - **Spring-heeled Jack.** Skipping occupied spaces as well was much too strong: skipping only those doubled his points (2.9). Corners alone give 2.0 on Meadow Run and 2.8 on Temple of Gongs, which has 6 corners. He may need a catch on such boards.
 - **Pegasus.** He gains 1.1 turns on Meadow Run and loses 0.6 on Temple of Gongs, so he is a pick for the right board.
-- **Tuyul.** One point a race already takes a plain pawn from about 1.5 to 2.3. More would be too much.
+- **Tuyul.** One point a race already takes a plain pawn from about 1.5 to 2.3. Since version 1.2.1 he steals every time, which makes him the strongest racer: 160 where the average is 100, against 113 with one theft a race. Once a race from each player would give 135.
 - **Cinderella.** The 5th strike comes before the normal end in about 6 or 7 races out of 10 with 4 players. With the 3rd it was 9 out of 10.
-- **Don Quixote**, measured in the real game with all current racers (bots, 150,000 matches). Without a cap he makes 2.8 points a race, 1.6 of them from bad luck, where an average racer makes 1.8 and Icarus, the strongest, 2.4. A cap of 3 gives 2.4. We start without a cap and tune after playtests. The rare extremes (8 or more in 2% of races, once 26) are what to watch, probably racers that push back every turn, like Nyi Roro Kidul.
+- **Don Quixote** scores only for trips since version 1.2.1. That makes him average (100, from 164) and evens out the boards: 1.2 points a race on Meadow Run to 2.5 in the Hidden City, against 2.1 to 3.4. Scoring only for being moved back would leave him at 132, and strongest on Crossroads. Earlier, measured in the real game with all current racers (bots, 150,000 matches). Without a cap he makes 2.8 points a race, 1.6 of them from bad luck, where an average racer makes 1.8 and Icarus, the strongest, 2.4. A cap of 3 gives 2.4. We start without a cap and tune after playtests. The rare extremes (8 or more in 2% of races, once 26) are what to watch, probably racers that push back every turn, like Nyi Roro Kidul.
 - **Not simulated:** Proteus, Kitsune, Orpheus, Janus, Batara Kala.
 
-The five that are built, in the real game (bots, 180,000 matches with all racers and boards, average racer = 100): **Don Quixote 140**, the strongest of all 43, though he wins the race less often than most; **Sisyphus 102**; **Tuyul 97**; **Pegasus 82**; **Davy Jones 66**. Davy Jones is there to spread chaos and stop a runaway leader, not to win, so he scores little himself. Counting the points his victim loses, he ranks about 39th of 43. With a reach of 1 he would be the weakest, and with 3 points lost about 32nd. Earlier versions gave him the points instead: 1 point made 113 and 2 made 160.
+The five that are built, before version 1.2.1, in the real game (bots, 180,000 matches with all racers and boards, average racer = 100): **Don Quixote 140**, the strongest of all 43, though he wins the race less often than most; **Sisyphus 102**; **Tuyul 97**; **Pegasus 82**; **Davy Jones 66**. Davy Jones is there to spread chaos and stop a runaway leader, not to win, so he scores little himself. Counting the points his victim loses, he ranks about 39th of 43. With a reach of 1 he would be the weakest, and with 3 points lost about 32nd. Earlier versions gave him the points instead: 1 point made 113 and 2 made 160.
 
 ### Rulings to settle
 
@@ -110,7 +113,7 @@ They play into each other: the Einherji's falls feed Hel and bring Ragnarök clo
 
 ### Strength
 
-Measured in the real game: bots, all 55 racers, all boards, 3 to 5 racers, 900,000 races. The average racer is 100. The older 43 run from 66 (Davy Jones) to 165 (Don Quixote).
+Measured in the real game: bots, all 55 racers, all boards, 3 to 5 racers, 900,000 races. The average racer is 100. The older 43 run from 66 (Davy Jones) to 160 (Tuyul, since version 1.2.1).
 
 | Racer | Index | Racer | Index |
 |---|---|---|---|

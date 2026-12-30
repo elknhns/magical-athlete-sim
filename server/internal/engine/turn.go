@@ -94,8 +94,7 @@ func (s *State) startTurn() {
 		// costs her the next one.
 		spent := s.has(a, "echo") && a.Echoed
 		if a.Tripped && !spent {
-			a.Tripped = false
-			s.emit(event(EvSkipped, a))
+			s.getUp(a)
 		} else if spent || s.has(a, "hare") && s.soleFirst(a) {
 			e := event(EvSkipped, a)
 			e.Ability = a.RacerID
@@ -112,12 +111,21 @@ func (s *State) startTurn() {
 	// Pandora's box may have tripped her or taken her over the finish.
 	down := a.Tripped && a.racing() && !s.raceOver()
 	if down {
-		a.Tripped = false
-		s.emit(event(EvSkipped, a))
+		s.getUp(a)
 	}
 	if down || !a.racing() || s.raceOver() || s.replaceRoll(a) {
 		s.endTurn()
 	}
+}
+
+// getUp: a lost its turn to a trip, and stands again.
+func (s *State) getUp(a *Runner) {
+	a.Tripped = false
+	e := event(EvSkipped, a)
+	if a.Rising {
+		a.Rising, e.Value = false, einherjiGain
+	}
+	s.emit(e)
 }
 
 // endTurn ends the race, or starts the next racer's turn as a new step.
@@ -581,9 +589,6 @@ func (s *State) put(r *Runner, to int, h how) {
 	r.Pos = to
 	s.emit(e)
 	s.turnSun(r)
-	if to < e.From {
-		s.suffer(r)
-	}
 }
 
 // turnSun keeps Phaethon's direction in step with his space, whatever moved
@@ -640,10 +645,7 @@ func (s *State) tile(r *Runner, from int) (moved bool) {
 	case content.TileTrip:
 		s.emit(e)
 		s.tumble(r, t.Kind)
-	case content.TileBoot:
-		s.emit(e)
-		return s.place(r, 0, how{tile: t.Kind, leap: true})
-	case content.TileVine, content.TileRing:
+	case content.TileVine, content.TileRing, content.TileBoot:
 		e.To = t.To
 		s.emit(e)
 		return s.place(r, t.To, how{tile: t.Kind, leap: true})

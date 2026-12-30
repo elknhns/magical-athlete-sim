@@ -93,7 +93,7 @@ export function describe(e: GameEvent, l: Lookup): string | null {
         case "ring":
           return `${name} steps through a fairy ring to space ${e.to}`;
         case "boot":
-          return `The giant kicks ${name} back to the start`;
+          return e.to ? `The giant kicks ${name} down to space ${e.to}` : `The giant kicks ${name} back to the start`;
         case "light":
           return e.value ? `The light turns red: the traffic hits ${name} and knocks it ${spaces(e.value)} ahead` : `${name} waits at the red light`;
         default:
@@ -104,7 +104,7 @@ export function describe(e: GameEvent, l: Lookup): string | null {
     case "flipped":
       return `${name} is now ${e.value ? "Rising" : "Falling"}`;
     case "tripped":
-      if (e.racerId === "einherji" && e.ability === "einherji") return "The Einherji fights and trips: +2 from now on";
+      if (e.racerId === "einherji" && e.ability === "einherji") return "The Einherji fights and trips: he will rise stronger";
       return `${name} trips${e.ability && e.ability !== e.racerId ? ` (${l.racer(e.ability).name})` : ""} and will skip a turn`;
     case "skipped":
       switch (e.ability) {
@@ -113,7 +113,7 @@ export function describe(e: GameEvent, l: Lookup): string | null {
         case "echo":
           return "Echo has already moved this round";
         default:
-          return `${name} gets back up (turn skipped)`;
+          return e.value ? `The Einherji rises again: +${e.value} from now on` : `${name} gets back up (turn skipped)`;
       }
     case "declined":
       return `${player} didn't decide in time`;

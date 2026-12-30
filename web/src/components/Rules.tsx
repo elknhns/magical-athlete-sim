@@ -14,7 +14,7 @@ const TILES: { kind: TileKind; n: number; to?: number; green?: boolean; name: st
   { kind: "trip", n: 0, name: "Trip", does: "The racer trips." },
   { kind: "vine", n: 0, to: 22, name: "Beanstalk", does: "The racer climbs the vine, up to the space where it ends." },
   { kind: "ring", n: 0, to: 20, name: "Fairy ring", does: "The racer comes out of the other ring with the same colour and sign, further on or further back." },
-  { kind: "boot", n: 0, name: "Giant's boot", does: "Kicks the racer all the way back to the start, every time." },
+  { kind: "boot", n: 0, name: "Giant's boot", does: "Kicks the racer straight down to the first space below it, or to the start." },
   { kind: "light", n: 1, green: true, name: "Traffic light", does: "Where the track crosses itself, a light says who may go. See below." },
 ];
 

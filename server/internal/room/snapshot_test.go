@@ -22,6 +22,7 @@ func TestRoomsSurviveARestart(t *testing.T) {
 	hc, gc := &fakeConn{}, &fakeConn{}
 	r.Attach(host.Token, hc)
 	r.Attach(guest.Token, gc)
+	ready(t, r, guest)
 	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart}); err != nil {
 		t.Fatal(err)
 	}

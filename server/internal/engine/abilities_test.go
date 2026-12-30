@@ -1382,13 +1382,16 @@ func TestQuixote(t *testing.T) {
 		}
 	}
 	s := race(t, []int{4}, at{"quixote", 0}, at{"kraken", 3})
-	roll(t, s) // dragged back
-	coins(s, 1)
+	roll(t, s) // dragged back, which is no trip
+	coins(s, 0)
 	s = race(t, []int{3}, at{"quixote", 0}, at{"horseman", 3})
 	roll(t, s) // trips
 	coins(s, 1)
 	s = raceOn(t, "beanstalk", []int{4}, nil, at{"quixote", 21}, at{plain, 0})
 	roll(t, s) // kicked to the start
+	coins(s, 0)
+	s = raceOn(t, "serpent-path", []int{4}, nil, at{"quixote", 21}, at{plain, 0})
+	roll(t, s) // a trip tile
 	coins(s, 1)
 	s = race(t, []int{4}, at{"quixote", 0}, at{plain, 3})
 	roll(t, s)
@@ -1402,16 +1405,17 @@ func TestTuyul(t *testing.T) {
 	if s.runner("tuyul").Coins != 1 || s.runner(plain2).Coins != -1 || s.runner(plain).Coins != 0 {
 		t.Fatalf("he robs the richest: %+v", s.Race.Runners)
 	}
+	// And again, every time.
+	s.runner("tuyul").Pos, s.runner(plain2).Pos = 0, 9
+	s.Race.Active, s.dice = 0, []int{4}
 	roll(t, s)
-	roll(t, s)
-	roll(t, s)
-	if s.runner("tuyul").Coins != 1 {
-		t.Fatal("once a race")
+	if s.runner("tuyul").Coins != 2 || s.runner(plain).Coins != -1 {
+		t.Fatalf("he robs every time: %+v", s.Race.Runners)
 	}
-	// Someone without points can't be robbed, and he may try again.
+	// Someone without points can't be robbed.
 	s = race(t, []int{4}, at{"tuyul", 0}, at{plain, 4})
 	roll(t, s)
-	if s.runner("tuyul").UsedOnce || s.runner(plain).Coins != 0 {
+	if s.runner("tuyul").Coins != 0 || s.runner(plain).Coins != 0 {
 		t.Fatalf("%+v", s.Race.Runners)
 	}
 }
@@ -1436,7 +1440,13 @@ func TestCoinsScore(t *testing.T) {
 func TestJumpTiles(t *testing.T) {
 	s := raceOn(t, "beanstalk", []int{5}, nil, at{plain, 5}, at{plain2, 0})
 	roll(t, s)
-	wantPos(t, s, map[string]int{plain: 22}) // up the vine
+	wantPos(t, s, map[string]int{plain: 18}) // up the vine
+	s = raceOn(t, "beanstalk", []int{4}, nil, at{plain, 11}, at{"horseman", 4})
+	roll(t, s) // kicked down to the first space below, where the Horseman waits
+	wantPos(t, s, map[string]int{plain: 4})
+	if !s.runner(plain).Tripped {
+		t.Fatal("a kick lands like any other move")
+	}
 	// The giant's boot kicks as often as you step on it.
 	s = raceOn(t, "beanstalk", []int{5, 1}, nil, at{plain, 20}, at{plain2, 0})
 	for range 2 {

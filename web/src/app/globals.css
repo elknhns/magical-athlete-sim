@@ -93,6 +93,20 @@
   to { transform: none; opacity: 1; }
 }
 
+@keyframes pop-in {
+  from { transform: scale(0.8); }
+  60% { transform: scale(1.08); }
+  to { transform: none; }
+}
+
+/* A row of the leaderboard slides to its new place. */
+.leader {
+  transition: transform 0.85s cubic-bezier(0.35, 1.25, 0.5, 1), background-color 0.4s;
+}
+.leader.climbs {
+  z-index: 1;
+}
+
 /* The timer bar drains from --from (a fraction) to empty. */
 @keyframes drain {
   from { transform: scaleX(var(--from)); }
@@ -148,37 +162,96 @@ html[data-scene="meru"] body {
   --ground: #8fd0b4;
   --scene: url("/board/meru.svg");
 }
-body:has(.race[data-art="meadow"]) {
+body:has(.race[data-art="meadow"]),
+.track-card[data-art="meadow"] {
   --ground: #8fd36b;
   --scene: url("/board/meadow/ground.svg");
 }
-body:has(.race[data-art="ruins"]) {
+body:has(.race[data-art="ruins"]),
+.track-card[data-art="ruins"] {
   --ground: #f0d08a;
   --scene: url("/board/ruins/ground.svg");
 }
-body:has(.race[data-art="crossing"]) {
+body:has(.race[data-art="crossing"]),
+.track-card[data-art="crossing"] {
   --ground: #8f8be0;
   --scene: url("/board/crossing/ground.svg");
 }
-body:has(.race[data-art="temple"]) {
+body:has(.race[data-art="temple"]),
+.track-card[data-art="temple"] {
   --ground: #b7b1a8;
   --scene: url("/board/temple/ground.svg");
 }
-body:has(.race[data-art="beanstalk"]) {
+body:has(.race[data-art="beanstalk"]),
+.track-card[data-art="beanstalk"] {
   --ground: #a5def8;
   --scene: url("/board/beanstalk/ground.svg");
 }
-body:has(.race[data-art="fairy"]) {
+body:has(.race[data-art="fairy"]),
+.track-card[data-art="fairy"] {
   --ground: #3f8f86;
   --scene: url("/board/fairy/ground.svg");
 }
-body:has(.race[data-art="city"]) {
+body:has(.race[data-art="city"]),
+.track-card[data-art="city"] {
   --ground: #4b3f7a;
   --scene: url("/board/city/ground.svg");
 }
-body:has(.race[data-art="meru"]) {
+body:has(.race[data-art="meru"]),
+.track-card[data-art="meru"] {
   --ground: #8fd0b4;
   --scene: url("/board/meru/ground.svg");
+}
+
+/* The end of a match: a party instead of a board, with every track in its own colour. */
+html body:has(.finale) {
+  --ground: #8b5cf6;
+}
+body:has(.finale)::before {
+  background: radial-gradient(circle at 50% 210px, #fff6b8 0, #ffe27a 170px, #ff9fc6 420px, #8b5cf6 900px);
+}
+.track-card {
+  background: var(--ground);
+  box-shadow: 0 5px 0 #141414;
+}
+/* The camera of the ceremony (FinalStandings) moves the whole podium. Its foot is cut off, as the steps come up from below it. */
+.podium {
+  transform-origin: 0 0;
+  transition: transform 0.9s cubic-bezier(0.5, 0, 0.2, 1);
+  clip-path: inset(-100vh -100vw 0);
+}
+.podium-step {
+  transition: opacity 0.3s;
+}
+html:has(.ceremony) {
+  overflow: hidden;
+}
+.spotlight {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 15vmin, rgb(35 12 80 / 0.82) 75vmin);
+  transition: opacity 0.9s;
+}
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti span {
+  position: absolute;
+  width: 9px;
+  height: 15px;
+  border: 1.5px solid #141414;
+  border-radius: 2px;
+  animation: flutter 6s linear infinite;
+}
+@keyframes flutter {
+  from { transform: translateY(-100vh); }
+  to { transform: translateY(100vh) rotate(720deg); }
 }
 
 /* Big cartoon lettering over the background: white fill, thick ink outline. */
@@ -597,8 +670,8 @@ body:has(.race[data-art="meru"]) {
   100% { scale: 4; opacity: 0; }
 }
 
-/* Kicked by the giant: flattened, then whirling through the sky down to the
-   start, and on for a while there. KICKED_MS in usePlayback. */
+/* Kicked by the giant: flattened, then whirling through the sky straight
+   down, and on for a while there. KICKED_MS in usePlayback. */
 .token.stomped .disc {
   animation: stomped 1.3s linear;
 }
@@ -851,6 +924,213 @@ body:has(.race[data-art="meru"]) {
   60% { opacity: 0.7; scale: 0.92; }
   100% { filter: grayscale(1); opacity: 0; scale: 0.5; }
 }
+/* Ragnarök (BoardEffects): the fire spreads from Surtr and stays until the race is over. */
+.board-art {
+  transition: filter 1.6s 0.7s;
+}
+.board-art.burnt {
+  filter: grayscale(0.75) brightness(0.42);
+}
+/* Colours all that can be seen, wherever it is. Drawn small and blown up, as a layer that large would cost a phone too much memory. */
+.fx-sky {
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  translate: -50% -50%;
+  scale: 6;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+/* Not a page to scroll through. */
+.race:has(.fx-sky) {
+  overflow: clip;
+}
+.fx-sky.blaze {
+  border-radius: 50%;
+  background: radial-gradient(#ff8f2b, #ff4d00 40%);
+  animation: fx-blaze ease-in forwards;
+}
+@keyframes fx-blaze {
+  from { transform: scale(0); opacity: 0.6; }
+  to { transform: none; opacity: 0.6; }
+}
+.fx-fire {
+  position: absolute;
+  translate: -50% -68%;
+  transform-origin: 50% 90%;
+  opacity: 0;
+  animation: fx-ignite 0.35s ease-out forwards;
+}
+.fx-fire > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 95%;
+  animation: fx-flicker ease-in-out infinite alternate;
+}
+@keyframes fx-ignite {
+  from { transform: scale(0.1); opacity: 0; }
+  60% { transform: scale(1.3); }
+  to { transform: none; opacity: 1; }
+}
+@keyframes fx-flicker {
+  from { transform: scale(1.05, 0.88) skewX(-5deg); }
+  to { transform: scale(0.9, 1.14) skewX(5deg); }
+}
+.fx-laugher {
+  position: absolute;
+  translate: -50% -50%;
+  opacity: 0;
+  animation: fx-ignite 0.35s ease-out forwards;
+}
+.fx-crown {
+  position: absolute;
+  bottom: 34%;
+  width: 90%;
+  height: 90%;
+  translate: -50% 0;
+}
+.fx-crown > * {
+  transform-origin: 50% 95%;
+  animation: fx-flicker 0.24s ease-in-out infinite alternate;
+}
+.fx-laugh-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 5px solid #141414;
+  border-radius: 50%;
+  background: #ffe7a3;
+  box-shadow: 0 0 0 5px #ff6a2b;
+  animation: fx-laugh 0.5s ease-out, fx-laugh 0.5s ease-out, fx-laugh 0.8s ease-out;
+}
+@keyframes fx-laugh {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(-9%) scale(1.14) rotate(-5deg); }
+  55% { transform: translateY(4%) scale(0.98) rotate(4deg); }
+}
+.fx-ha {
+  position: absolute;
+  translate: -50% -50%;
+  font-family: var(--font-title);
+  line-height: 1;
+  white-space: nowrap;
+  color: #ffd23f;
+  opacity: 0;
+  animation: fx-ha 0.3s ease-out forwards;
+}
+@keyframes fx-ha {
+  from { transform: scale(0.2); opacity: 0; }
+  60% { transform: scale(1.45); opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+/* Jörmungandr goes round, his head in front of what is drawn of him, and shuts the circle. */
+.fx-slither {
+  opacity: 0;
+  stroke-dasharray: 1 1;
+  animation: fx-slither ease-in-out forwards;
+}
+@keyframes fx-slither {
+  from { stroke-dashoffset: 1; opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+.fx-head {
+  opacity: 0;
+  transform-origin: 0 0;
+  animation: fx-head ease-in-out forwards;
+}
+@keyframes fx-head {
+  from { transform: rotate(0deg); opacity: 1; }
+  to { transform: rotate(360deg); opacity: 1; }
+}
+.fx-shut {
+  transform-origin: 0 0;
+  animation: fx-shut 0.88s ease-out;
+}
+@keyframes fx-shut {
+  0% { transform: none; }
+  18% { transform: scale(1.22); }
+  34% { transform: scale(0.96); }
+  46%, 85% { transform: none; opacity: 1; }
+  100% { opacity: 0; }
+}
+.fx-fin, .fx-scales {
+  opacity: 0;
+  transform-origin: 0 0;
+  animation: fx-fin 0.2s ease-out forwards;
+}
+.fx-scales {
+  animation-name: fx-scales;
+}
+@keyframes fx-fin {
+  from { transform: scale(0); opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes fx-scales {
+  to { opacity: 1; }
+}
+/* An Einherji rises out of the underworld. RISE_MS in usePlayback. */
+.fx-sky.gloom {
+  animation: fx-gloom 2.2s ease-in-out;
+}
+@keyframes fx-gloom {
+  0%, 100% { opacity: 0; }
+  20%, 78% { opacity: 1; }
+}
+.fx-gate {
+  position: absolute;
+  translate: -50% -50%;
+  border: 5px solid;
+  border-radius: 50%;
+  background: radial-gradient(#0b0420, #3b1a70);
+  box-shadow: 0 0 0 3px #141414, 0 0 26px 8px #5dffb0aa;
+  opacity: 0;
+  animation: fx-gate 1.9s ease-out;
+}
+@keyframes fx-gate {
+  0% { transform: scale(0); opacity: 1; }
+  14% { transform: scale(1.15, 1); }
+  20%, 82% { transform: none; opacity: 1; }
+  100% { transform: scale(1, 0); opacity: 0; }
+}
+.fx-column {
+  position: absolute;
+  translate: -50% -100%;
+  background: linear-gradient(to top, #5dffb0cc, #5dffb000);
+  clip-path: polygon(18% 100%, 82% 100%, 100% 0, 0 0);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  animation: fx-column 1.7s 0.1s ease-out;
+}
+@keyframes fx-column {
+  0% { transform: scaleY(0); opacity: 1; }
+  25%, 75% { transform: none; opacity: 1; }
+  50% { transform: scaleX(0.85); opacity: 0.8; }
+  100% { transform: scaleX(0.1); opacity: 0; }
+}
+.fx-gain {
+  position: absolute;
+  translate: -50% -50%;
+  font-family: var(--font-title);
+  line-height: 1;
+  opacity: 0;
+  animation: fx-pop 1.2s 0.95s ease-out;
+}
+.token.rising {
+  z-index: 60 !important;
+}
+.token.rising .disc {
+  animation: rising 2s ease-in-out;
+}
+@keyframes rising {
+  0%, 10% { translate: 0; scale: 1; }
+  30% { translate: 0 -55%; scale: 1.2; box-shadow: 0 0 0 4px #5dffb0, 0 0 30px 12px #5dffb0; }
+  38%, 50%, 62% { translate: -4% -72%; scale: 1.3; }
+  44%, 56%, 68% { translate: 4% -72%; scale: 1.3; box-shadow: 0 0 0 5px #5dffb0, 0 0 40px 18px #5dffb0; }
+  80% { translate: 0; scale: 1.35 0.8; }
+  90% { scale: 0.95 1.12; }
+  100% { translate: 0; scale: 1; }
+}
 .fx-word {
   font: 400 clamp(26px, 6vw, 44px) / 1 var(--font-title);
   white-space: nowrap;
@@ -892,6 +1172,10 @@ body:has(.race[data-art="meru"]) {
   translate: -50% 0;
   pointer-events: none;
   animation: caption 0.25s ease-out;
+}
+/* Surtr's makes way for his laugh. */
+.ability-caption[data-racer="surtr"] {
+  animation: caption 0.25s ease-out, caption 0.25s 1.55s ease-in reverse forwards;
 }
 @keyframes caption {
   from { scale: 0.7; opacity: 0; }

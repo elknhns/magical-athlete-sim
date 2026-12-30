@@ -106,7 +106,9 @@ func TestLobbyOverWebSocket(t *testing.T) {
 	wsjson.Write(context.Background(), gc, protocol.ClientMessage{Type: protocol.MsgStart})
 	readUntil(t, gc, func(m protocol.ServerMessage) bool { return m.Type == protocol.MsgError })
 
-	// Host starts; both move to the draft phase.
+	// The guest is ready and the host starts; both move to the draft phase.
+	wsjson.Write(context.Background(), gc, protocol.ClientMessage{Type: protocol.MsgReady, Ready: true})
+	readUntil(t, hc, func(m protocol.ServerMessage) bool { return m.Type == protocol.MsgState && m.Room.Players[1].Ready })
 	wsjson.Write(context.Background(), hc, protocol.ClientMessage{Type: protocol.MsgStart})
 	for _, c := range []*websocket.Conn{hc, gc} {
 		readUntil(t, c, func(m protocol.ServerMessage) bool {

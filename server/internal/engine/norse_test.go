@@ -121,7 +121,6 @@ func TestRatatoskr(t *testing.T) {
 		t.Fatalf("his number is %d", n)
 	}
 	roll(t, s)
-	decide(t, s, DecideGossip, true, "")
 	wantPos(t, s, map[string]int{"ratatoskr": 12, plain2: 9}) // swapped to 5, then 4
 	roll(t, s)
 	noPrompt(t, s) // Hermes can't be moved back
@@ -136,7 +135,6 @@ func TestRatatoskr(t *testing.T) {
 	s = race(t, []int{4, 4}, at{"ratatoskr", 1}, at{"kumbakarna", 12})
 	roll(t, s)
 	roll(t, s)
-	decide(t, s, DecideGossip, true, "")
 	wantPos(t, s, map[string]int{"ratatoskr": 12, "kumbakarna": 9})
 }
 
@@ -148,7 +146,10 @@ func TestEinherji(t *testing.T) {
 	if s.runner("einherji").Tokens != 2 || count(ev, EvTripped, "einherji") != 1 {
 		t.Fatalf("%+v", ev)
 	}
-	roll(t, s) // the Einherji skips a turn, so the other goes again
+	ev = roll(t, s) // the Einherji skips a turn, so the other goes again
+	if i := slices.IndexFunc(ev, func(e Event) bool { return e.Type == EvSkipped }); i < 0 || ev[i].Value != 2 || s.runner("einherji").Rising {
+		t.Fatalf("he should rise with +2: %+v", ev)
+	}
 	roll(t, s)
 	roll(t, s) // 1 and 2 more
 	wantPos(t, s, map[string]int{"einherji": 9, plain: 9})

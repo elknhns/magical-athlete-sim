@@ -41,7 +41,7 @@ Rules for every board:
 | **Trip** | A racer that ends a move here trips. |
 | **Beanstalk** | A racer that ends a move here climbs to the space where the vine ends, always further on and in the same column or row, so the vine is straight. |
 | **Fairy ring** | Rings come in pairs. A racer that ends a move on one comes out of the other, forwards or backwards. |
-| **Giant's boot** | A racer that ends a move here goes back to the start, every time. It stands in the same column or row as the start, so the racer falls straight down. No marker to keep, so it works in print. The boot must stand where the Tortoise, who always moves 3 or 5, can't go round for ever; a test checks that. |
+| **Giant's boot** | A racer that ends a move here is kicked straight down to the first space below it, every time. If that is the start, the racer begins again. No marker to keep, so it works in print. The boot must stand where the Tortoise, who always moves 3 or 5, can't go round for ever; a test checks that. |
 | **Traffic light** | Stands where the track crosses itself, so one space has two numbers. Green: walk past or onto it. Red: a move along the track stops in front of it, and nobody can walk or be pushed onto it. A racer that stands there when it turns red is knocked 1 space ahead and trips. See below. |
 
 How tiles resolve:
@@ -117,7 +117,7 @@ A tile's art fills its whole space and is cropped by the space's edges. The blac
 | **Trip** | A yellow comic burst on orange, larger than the space and cropped by it, tilted 30° counter-clockwise. A big red "TRIP!" may break out of the burst. |
 | **Beanstalk** | A green vine with leaves on light green, without a number. The vine itself hangs behind the track, from the tile to where it ends. |
 | **Fairy ring** | Six toadstools in a ring, without a number. The two of a pair share their colours and a sign in the middle: pink caps on purple with a star, yellow caps on teal with a moon. |
-| **Giant's boot** | A brown boot on light brown, with a red "KICK!". No arrow to the start: the kick shows it. A giant's leg comes down on the racer, which whirls through the sky, straight down onto the start, and goes on whirling there for a while. So a board with a boot always stands upright on the screen. |
+| **Giant's boot** | A brown boot on light brown, with a red "KICK!". No arrow: the kick shows where to. A giant's leg comes down on the racer, which whirls through the sky, straight down onto the first space below, and goes on whirling there for a while. So a board with a boot always stands upright on the screen. |
 | **Traffic light** | A light on a zebra crossing: on red ground with the top lamp lit, or on green ground with the bottom one. It changes during the race. |
 
 ## 4. Board catalogue
@@ -128,7 +128,7 @@ A tile's art fills its whole space and is cropped by the space's edges. The blac
 | **Serpent Path** | S, three legs | 11 × 7 | 34 | 4 | Tailwind +2 on 5 and +3 on 30, pitfall −2 on 15, laurel on 20, trip on the corner at 25 | More corners, so corner racers shine. |
 | **Crossroads** | Path that crosses over itself once | 12 × 12 | 32 | 3 | Pitfall −2 on 5, 25 and 30, laurel on 20. Spaces 3 and 27 share the crossing | Tight racing around the crossing, where the pitfalls are. |
 | **Temple of Gongs** (Nusantara, id `sungai` from its old name) | Steps that zigzag up, in a stone yard with gongs and stupas | 7 × 9 | 36 | 6 | Tailwind +2 on 5 and +3 on 25, pitfall −2 on 30, trip on 15, laurels on 10, 20 and 35 | Busy and swingy. The home board for the Nusantara pack. |
-| **Beanstalk** | Up in steps, in the clouds | 11 × 12 | 36 | 7 | Beanstalks from 10 to 22 and from 20 to 32, the giant's boot on 25, right above the start, laurel on 35 | Shortcuts up, and one long way down. |
+| **Beanstalk** | Up in steps, in the clouds | 9 × 9 | 36 | 8 | Beanstalks from 10 to 18 and from 20 to 32, giant's boots on 15 (down to 4) and on 25 (down to the start), laurel on 35 | Shortcuts up, and two ways down: an early one and a cruel one. |
 | **Fairy Rings** | A spiral in a dark wood | 11 × 9 | 36 | 4 | Rings 5 ↔ 25 and 10 ↔ 30, laurels on 15 and 20 between them, trip on 35 | Rings help some and throw others back, past two laurels to collect again. |
 | **Hidden City** (`night-market`, its first name) | Two loops that cross themselves, in a city that only shows itself at night | 10 × 8 | 32 | 7 | Traffic lights on 5 = 15 (green at first) and 20 = 30 (red at first), laurel on 10, tailwind +2 on 25 | Timing and traffic jams. Everyone bunches up at red, right where Kumbakarna sleeps. |
 | **Mountain Pass** (`mount-meru`, its first name) | A fork: over the mountain (14 to 25) or along the river (8 to 25), the same shape on the left as on the right | 12 × 10 | 33 by the river, 27 over the mountain | 14 on either road | Tailwind +2 on 5. Mountain: roll checks 2+ on 14 and 5+ on 19, pitfall −3 on 15, trip on 25. River: laurels on 10 and 20, tailwinds +2 on 15 and +1 on 25, the last one to where the roads meet | Luck and nerve: a short road that may hold you up, or a long one with points on it. A 6 from the summit lands on the trip tile. |

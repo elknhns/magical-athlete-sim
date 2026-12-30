@@ -125,7 +125,7 @@ NUSANTARA = [
      "Any other racer whose own move goes through or onto a corner moves 1 less (at least 1).",
      "#ffd9e6", "#8fc9c4", "#17633a", "#ffc52e", "#ff9d86", "#124d2d"),
     (39, "Tuyul", "Jari Gaib",
-     "The first time in a race that I end my move on another racer's space, I steal 1 point from its player.",
+     "Whenever I end my move on another racer's space, I steal 1 point from its player.",
      "#ffd6c2", "#8fb8a8", "#243b6b", "#e8463a", "#ffd84f", "#1d3058"),
 ]
 
@@ -142,7 +142,7 @@ TALES = [
      "Once per race, at the start of my turn, I may drag one racer on my space or up to 3 ahead to the start with me. Its player loses 2 points.",
      "#ffc9b0", "#8fb4d9", "#0f3d4a", "#d8a02b", "#9fe0d0", "#0c333e"),
     (43, "Don Quixote", "Glorious Defeat",
-     "Whenever I trip or something moves me back, I score 1 point.",
+     "Whenever I trip, I score 1 point.",
      "#bfe6dc", "#e8c27a", "#8a3b12", "#ffb52e", "#ffdf9e", "#6e2e0d"),
 ]
 
@@ -162,7 +162,7 @@ NORSE = [
      "At the start of my turn, I choose: every other racer moves 1 ahead, or 1 back.",
      "#ffe9a8", "#8fd0c8", "#1f3f7a", "#ff6b57", "#ffe27a", "#1a3566"),
     (48, "Ratatoskr", "Gossip",
-     "When another racer ahead of me rolls the same number as my last roll, I may swap places with it before it moves.",
+     "When another racer ahead of me rolls the same number as my last roll, I swap places with it before it moves.",
      "#ffe08c", "#a7d3a0", "#7a2a18", "#6cc04a", "#ffd98a", "#672313"),
     (49, "Einherji", "Rise Again",
      "When I end my move on another racer's space, or it on mine, we fight and I trip. Every time I trip, I move +2 more for the rest of the race.",

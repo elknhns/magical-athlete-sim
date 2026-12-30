@@ -95,12 +95,12 @@ export const TileLaurel = "laurel"; // +1 point
 export const TileTrip = "trip";
 export const TileVine = "vine"; // up to space To
 export const TileRing = "ring"; // to its twin on space To, which leads back here
-export const TileBoot = "boot"; // back to the start
+export const TileBoot = "boot"; // straight down, to space To or the start
 export const TileLight = "light"; // a traffic light where the track crosses itself, at space To; whoever stands here when it turns red goes N ahead and trips
 export interface Tile {
   kind: TileKind;
   n?: number /* int */;
-  to?: number /* int */; // where a vine or a ring leads, or the crossing's other number
+  to?: number /* int */; // where a vine, a ring or a boot leads, or the crossing's other number
   green?: boolean; // the light is green when the race starts
 }
 /**

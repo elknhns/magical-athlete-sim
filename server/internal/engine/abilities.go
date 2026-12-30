@@ -162,9 +162,6 @@ func (s *State) swap(by *Runner, moves []Move) {
 	s.emit(e)
 	for _, m := range moves {
 		s.turnSun(s.runner(m.RacerID))
-		if m.To < m.From {
-			s.suffer(s.runner(m.RacerID))
-		}
 	}
 }
 
@@ -273,17 +270,15 @@ func (s *State) repeat(a *Runner, die int) {
 	}
 }
 
-// gossip: a has rolled this die. If it is Ratatoskr's number, he may swap
+// gossip: a has rolled this die. If it is Ratatoskr's number, he swaps
 // places with a before it moves, if a is ahead of him.
 func (s *State) gossip(a *Runner, die int) {
 	r := s.owner("ratatoskr", a)
 	if r == nil || r.Tokens != die || a.Pos <= r.Pos || s.raceOver() || s.sheltered(a) || s.has(a, "hermes") || s.has(a, "gatotkaca") {
 		return
 	}
-	if s.ask(prompt(r, DecideGossip, Decision{Roll: die, Targets: []string{a.RacerID}, To: a.Pos})).Use {
-		s.emit(ability(r, a, die))
-		s.trade(r, a)
-	}
+	s.emit(ability(r, a, die))
+	s.trade(r, a)
 }
 
 // hut: Baba Yaga moves 2 when another racer rolls a 6, unless she is tripped.
@@ -500,9 +495,8 @@ func (s *State) afterMove(x *Runner) {
 				s.shift(r, -2, x)
 			}
 		}
-	case s.has(x, "tuyul") && !x.UsedOnce && x.Pos > 0:
+	case s.has(x, "tuyul") && x.Pos > 0:
 		if t := s.richest(s.touchable(x, s.within(x, 0, 0))); t != nil {
-			x.UsedOnce = true
 			t.Coins--
 			x.Coins++
 			s.emit(ability(x, t, 1))
@@ -548,14 +542,21 @@ func (s *State) settle() {
 // helSteps is how far Hel moves for every other racer that trips.
 const helSteps = 3
 
+// einherjiGain is what every trip adds to an Einherji's moves.
+const einherjiGain = 2
+
 // ragnarok is how many trips Surtr waits for.
 const ragnarok = 5
 
 // fell: r just tripped, whatever the cause.
 func (s *State) fell(r *Runner) {
-	s.suffer(r)
+	if s.has(r, "quixote") {
+		r.Coins++
+		s.emit(ability(r, nil, 1))
+	}
 	if s.has(r, "einherji") {
-		r.Tokens += 2
+		r.Tokens += einherjiGain
+		r.Rising = true
 	}
 	if h := s.owner("hel", r); h != nil {
 		s.Race.Fallen++
@@ -687,14 +688,6 @@ func (s *State) fall(r, by *Runner) {
 	e.Ability = by.RacerID
 	s.emit(e)
 	s.fell(r)
-}
-
-// suffer: r tripped or was moved back, which is how Don Quixote earns points.
-func (s *State) suffer(r *Runner) {
-	if s.has(r, "quixote") {
-		r.Coins++
-		s.emit(ability(r, nil, 1))
-	}
 }
 
 // pointsOf is what r's player has to lose: earlier races, and this one so far.

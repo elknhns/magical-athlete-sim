@@ -79,13 +79,21 @@ test("the points that Davy Jones sinks are lost only when he drags the racer dow
   expect(coins()).toEqual([0, -2]);
 });
 
-test("a trip counts for the Einherji and Surtr once it has been shown", () => {
+test("a trip counts for Surtr once it has been shown, and for the Einherji once he gets up", () => {
   const before = [runner("einherji", 5), runner("surtr", 2, { playerId: "b", tokens: 1 })];
   const { result, rerender } = play([], before);
   const log = logged({ type: "rolled", racerId: "einherji", value: 3 }, { type: "tripped", racerId: "einherji", ability: "einherji" });
-  rerender({ log, runners: [runner("einherji", 5, { tripped: true, tokens: 2 }), runner("surtr", 2, { playerId: "b", tokens: 2 })] });
+  const after = runner("surtr", 2, { playerId: "b", tokens: 2 });
+  rerender({ log, runners: [runner("einherji", 5, { tripped: true, rising: true, tokens: 2 }), after] });
   wait(0);
   expect(result.current.runners.map((r) => r.tokens)).toEqual([0, 1]);
   wait(1200);
-  expect(result.current.runners.map((r) => r.tokens)).toEqual([2, 2]);
+  expect(result.current.runners.map((r) => r.tokens)).toEqual([0, 2]);
+  wait(900);
+  const up = { seq: 3, event: { type: "skipped" as const, racerId: "einherji", value: 2 } };
+  rerender({ log: [...log, up], runners: [runner("einherji", 5, { tokens: 2 }), after] });
+  expect(result.current.runners[0]).toMatchObject({ tokens: 0, tripped: true });
+  wait(0);
+  expect(result.current.runners[0]).toMatchObject({ tokens: 2 });
+  expect(result.current.runners[0].tripped).toBeFalsy();
 });

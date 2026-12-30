@@ -49,7 +49,7 @@ const (
 	EvLights       EventType = "lights"   // the traffic lights change; Value is 1 if they are now the other way round than at the start
 	EvFlipped      EventType = "flipped"  // Phaethon turned; Value is 1 for Rising, 0 for Falling
 	EvTripped      EventType = "tripped"  // RacerID will skip its next turn; Ability or Tile says why
-	EvSkipped      EventType = "skipped"  // RacerID's turn was skipped; Ability says why, empty after a trip
+	EvSkipped      EventType = "skipped"  // RacerID's turn was skipped; Ability says why, empty after a trip; Value is what an Einherji gained by it
 	EvDeclined     EventType = "declined" // an ability prompt ran out of time
 	EvRaceEnded    EventType = "raceEnded"
 	EvMatchEnded   EventType = "matchEnded"
@@ -142,7 +142,6 @@ const (
 	DecideCarve   DecisionKind = "carve"   // Skuld: make Targets[0] roll again, after a Roll
 	DecideStrain  DecisionKind = "strain"  // Fenrir: roll for 4 more, and out on a 1; declining just rolls
 	DecideWind    DecisionKind = "wind"    // Njord: blow Targets back 1; declining blows them ahead 1
-	DecideGossip  DecisionKind = "gossip"  // Ratatoskr: swap places with Targets[0], who rolled his number, Roll
 	DecideRoad    DecisionKind = "road"    // any racer at a fork: take the high road; declining takes the low one
 )
 
@@ -176,6 +175,7 @@ type Runner struct {
 	Falling  bool   `json:"falling,omitempty"`  // Phaethon
 	Echoed   bool   `json:"echoed,omitempty"`   // Echo has moved, or Skuld has carved, this round
 	Resting  bool   `json:"resting,omitempty"`  // Arjuna shot last turn, so he must roll now
+	Rising   bool   `json:"rising,omitempty"`   // an Einherji that tripped: his Tokens count already, and clients show it when he gets up
 	Tokens   int    `json:"tokens,omitempty"`   // what Si Kabayan adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted
 	Ring     bool   `json:"ring,omitempty"`     // bears Andvari's ring
 	Laurels  int    `json:"laurels,omitempty"`  // points picked up on the track

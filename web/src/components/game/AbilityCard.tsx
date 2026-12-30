@@ -14,6 +14,7 @@ export function AbilityCaption({ caption, l, low }: { caption: Logged; l: Lookup
     <div
       key={caption.seq}
       aria-hidden
+      data-racer={caption.event.racerId}
       className={`ability-caption ${low ? "bottom-0" : "top-0"}`}
       style={{ "--frame": art?.frame ?? "#7c3aed", "--inner": art?.inner ?? "#ffd23f" } as CSSProperties}
     >

@@ -21,7 +21,7 @@ const LEGEND: Record<TileKind, string> = {
   trip: "Trip: skip a turn",
   vine: "Beanstalk: up the vine",
   ring: "Fairy ring: to its twin",
-  boot: "Giant's boot: to the start",
+  boot: "Giant's boot: kicked down",
   light: "Traffic light: stop at red",
 };
 

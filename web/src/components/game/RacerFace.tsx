@@ -1,8 +1,8 @@
 import type { Racer } from "@/lib/protocol";
 import { RACER_ART } from "@/lib/racerArt";
 
-/** A racer's face. Fills its box; a racer without art shows its emoji. Decorative: name the racer next to it. */
-export function RacerFace({ racer, className = "" }: { racer: Racer; className?: string }) {
+/** A racer's face, or its whole picture. Fills its box; a racer without art shows its emoji. Decorative: name the racer next to it. */
+export function RacerFace({ racer, whole = false, className = "" }: { racer: Racer; whole?: boolean; className?: string }) {
   const art = RACER_ART[racer.id];
   if (!art) {
     return (
@@ -13,7 +13,7 @@ export function RacerFace({ racer, className = "" }: { racer: Racer; className?:
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- the image optimizer isn't available in a static export
-    <img src={`/racers/${racer.id}-face.jpg`} alt="" draggable={false} className={`object-cover ${className}`} style={{ background: art.sky }} />
+    <img src={`/racers/${racer.id}${whole ? "" : "-face"}.jpg`} alt="" draggable={false} className={`object-cover ${className}`} style={{ background: art.sky }} />
   );
 }
 

@@ -13,10 +13,12 @@ export interface Layer {
   at?: number;
   /** Seconds to fade in. A few milliseconds unless given, so nothing clicks. */
   attack?: number;
-  /** Noise: how narrow the band is. Tones: ignored. */
+  /** How narrow the band is, of noise or a mouth. */
   q?: number;
   /** Tones: take the edge off above this many Hz. */
   soft?: number;
+  /** Tones: only what is near this many Hz comes through, as with a mouth held in one shape. How near: q. */
+  mouth?: number;
   /** Tones: wobble, as [times a second, share of the pitch]. */
   wobble?: [number, number];
 }
@@ -80,7 +82,13 @@ export function play(ctx: BaseAudioContext, out: AudioNode, sound: Sound, when: 
         lfo.start(start);
         lfo.stop(end);
       }
-      if (l.soft) {
+      if (l.mouth) {
+        const mouth = ctx.createBiquadFilter();
+        mouth.type = "bandpass";
+        mouth.frequency.value = l.mouth;
+        mouth.Q.value = l.q ?? 4;
+        osc.connect(mouth).connect(env);
+      } else if (l.soft) {
         const low = ctx.createBiquadFilter();
         low.type = "lowpass";
         low.frequency.value = l.soft;

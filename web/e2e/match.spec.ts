@@ -65,6 +65,9 @@ test("two friends draft and race while a third watches", async ({ browser }) => 
   await expect(cat.getByRole("link", { name: "Stop watching" })).toBeVisible();
   await expect(ann.getByText("1 watching")).toBeVisible();
 
+  // The host waits until Ben is ready.
+  await expect(ann.getByRole("button", { name: "Waiting for Ben to be ready" })).toBeDisabled();
+  await ben.getByRole("button", { name: "I’m ready" }).click();
   await ann.getByRole("button", { name: "Start the draft" }).click();
   await expect(cat.getByRole("heading", { name: "Snake draft" })).toBeVisible();
   await Promise.all([draft(ann), draft(ben)]);

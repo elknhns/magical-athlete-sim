@@ -62,3 +62,12 @@ test("every board says which special tiles it has", () => {
     expect(screen.getByRole("button", { name })).toBeTruthy();
   }
 });
+
+test("everyone has to be ready before the host can start", async () => {
+  const room = (youId: "a" | "b") => ({ ...roomFor(youId), players: roomFor(youId).players.map((p) => ({ ...p, ready: p.id === "a" })) });
+  open(room("a"));
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Waiting for Ben to be ready" }).disabled).toBe(true);
+  const { send } = open(room("b"));
+  await userEvent.click(screen.getByRole("button", { name: "I’m ready" }));
+  expect(send).toHaveBeenCalledWith({ type: "ready", ready: true });
+});

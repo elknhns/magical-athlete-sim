@@ -22,8 +22,15 @@ export const SOUL_MS = 2000;
 
 /** The giant's leg comes down on a racer. */
 export const BOOT_MS = 1300;
-/** The racer flies to the start, whirling, and goes on whirling there. */
+/** The racer flies down, whirling, and goes on whirling there. */
 export const KICKED_MS = 2800;
+
+/** The whole board burns, and Surtr laughs. */
+export const RAGNAROK_MS = 5000;
+/** Jörmungandr closes his circle, and stands like a wall. */
+export const SERPENT_MS = 2200;
+/** An Einherji rises, stronger than before. */
+export const RISE_MS = 2200;
 
 /** How long to linger on an event before showing the next one. The server's showTime (pace.go) follows this. */
 function pause(e: GameEvent): number {
@@ -38,6 +45,8 @@ function pause(e: GameEvent): number {
     case "rolled":
       return 1200; // the dice tumble, then lie still for a moment
     case "ability":
+      if (e.racerId === "surtr") return RAGNAROK_MS;
+      if (e.racerId === "jormungandr") return SERPENT_MS;
       return isOnce(e.racerId) ? 2750 : 1500; // what the card says, then the effect
     case "blocked":
       return 1500;
@@ -48,7 +57,7 @@ function pause(e: GameEvent): number {
     case "gate":
       return 1500; // its message is all there is to see
     case "skipped":
-      return e.ability === "hare" ? 1500 : 500;
+      return e.ability === "hare" ? 1500 : e.value ? RISE_MS : 500;
     case "drafted":
       return 1100; // the card flies to its player
     case "lights":
@@ -131,6 +140,9 @@ export function usePlayback(log: Logged[], runners: Runner[]): Playback {
   return { shown, pending, runners: undo(runners, pending), leaping, sliding, now: last && last.seq > done ? last : undefined };
 }
 
+/** What each trip adds to an Einherji's moves. */
+const RISE = 2;
+
 /** The runners as they were before these events. */
 function undo(runners: Runner[], events: GameEvent[]): Runner[] {
   const before = new Map(runners.map((r) => [r.racerId, { ...r }]));
@@ -168,12 +180,13 @@ function undo(runners: Runner[], events: GameEvent[]): Runner[] {
         break;
       case "tripped":
         r.tripped = false;
-        // What this trip has added to the counts on other cards, and his own.
-        if (r.racerId === "einherji") r.tokens = Math.max(0, (r.tokens ?? 0) - 2);
+        if (r.rising) [r.tokens, r.rising] = [(r.tokens ?? 0) - RISE, false];
+        // What this trip has added to Surtr's count.
         for (const x of before.values()) if (x.racerId === "surtr" && !x.place && !x.out) x.tokens = Math.max(0, (x.tokens ?? 0) - 1);
         break;
       case "skipped":
         if (!e.ability) r.tripped = true;
+        if (e.value) r.rising = true;
         break;
       case "flipped":
         r.falling = !!e.value;
@@ -183,5 +196,7 @@ function undo(runners: Runner[], events: GameEvent[]): Runner[] {
         break;
     }
   }
+  // An Einherji gets what a trip adds as he rises.
+  for (const r of before.values()) if (r.rising) r.tokens = (r.tokens ?? 0) - RISE;
   return runners.map((r) => before.get(r.racerId)!);
 }

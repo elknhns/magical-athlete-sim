@@ -15,7 +15,7 @@ func TestBoardsFollowTheRules(t *testing.T) {
 		"serpent-path": {34, 4, 1},
 		"crossroads":   {32, 3, 1},
 		"sungai":       {36, 6, 3},
-		"beanstalk":    {36, 7, 1},
+		"beanstalk":    {36, 8, 1},
 		"fairy-rings":  {36, 4, 2},
 		"night-market": {32, 7, 1},
 		"mount-meru":   {33, 14, 2},
@@ -60,10 +60,14 @@ func TestBadBoardsAreRefused(t *testing.T) {
 		"tile too big":  {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TileTailwind, N: 4} }, "bad tile"},
 		"deep pitfall":  {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TilePitfall, N: 3} }, "deeper"},
 		"vine down":     {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TileVine, To: 5} }, "bad tile"},
-		"crooked fall":  {func(b *Board) { b.Spaces[14].Tile = &Tile{Kind: TileBoot} }, "in line with the start"},
+		"crooked fall":  {func(b *Board) { b.Spaces[14].Tile = &Tile{Kind: TileBoot} }, "straight down"},
 		"crooked vine":  {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TileVine, To: 22} }, "in line"},
 		"lonely ring":   {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TileRing, To: 5} }, "bad tile"},
-		"laurel twice":  {func(b *Board) { b.Spaces[24].Tile = &Tile{Kind: TileBoot} }, "back past the laurel"},
+		"laurel twice": {func(b *Board) {
+			*b = *BoardByID("beanstalk")
+			b.Spaces = slices.Clone(b.Spaces)
+			b.Spaces[9].Tile = &Tile{Kind: TileLaurel}
+		}, "back past the laurel"},
 		"lone light":    {func(b *Board) { b.Spaces[9].Tile = &Tile{Kind: TileLight, N: 2, To: 20} }, "bad tile"},
 		"broken fork":   {func(b *Board) { b.Fork = &Fork{From: 9, To: 14, Low: "a", High: "b", Spaces: gated(b.Spaces[9:12])} }, "high road: the track jumps"},
 		"nameless fork": {func(b *Board) { b.Fork = &Fork{From: 9, To: 14, Spaces: gated(b.Spaces[8:12])} }, "incomplete"},

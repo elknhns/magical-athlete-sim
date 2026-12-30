@@ -44,7 +44,7 @@ There are **55 racers** (26 in the base set, 13 from Indonesian folklore in the 
 
 - **Rooms** for 2–5 players with a 4-letter code or an invite link, bots for empty seats, and up to 20 spectators.
 - **A dice throw you can feel:** hold to shake, let go to throw. How you throw changes the result, but nobody can aim for a number.
-- **Boards with tiles** that push racers forward or back, trip them or give a point, and two with shortcuts: beanstalks to climb, fairy rings that work both ways, and a giant who kicks you back to the start. The host picks one board, a rotation or random ones, without repeats.
+- **Boards with tiles** that push racers forward or back, trip them or give a point, and two with shortcuts: beanstalks to climb, fairy rings that work both ways, and a giant who kicks you down. The host picks one board, a rotation or random ones, without repeats.
 - **Every move is shown:** tokens walk space by space, ability cards pop up with their text, drafted cards and trophies fly to their player. With reduced motion turned on, tokens jump straight to their space.
 - **Sound without audio files:** the music, a footstep for every racer and the effects are all synthesised in the browser with Web Audio.
 - **Nobody can stall a game:** every decision has a timer, and the server plays on for people who are gone.

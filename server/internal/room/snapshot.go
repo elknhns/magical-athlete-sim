@@ -45,6 +45,7 @@ type playerSnapshot struct {
 	Token string `json:"token"`
 	Name  string `json:"name"`
 	Bot   bool   `json:"bot,omitempty"`
+	Ready bool   `json:"ready,omitempty"`
 }
 
 func (r *Room) snapshot() (roomSnapshot, bool) {
@@ -56,7 +57,7 @@ func (r *Room) snapshot() (roomSnapshot, bool) {
 	settings := r.settings
 	s := roomSnapshot{Code: r.code, HostID: r.hostID, Settings: &settings, Match: r.match, LastSeen: r.lastSeen}
 	for _, p := range r.players {
-		s.Players = append(s.Players, playerSnapshot{ID: p.id, Token: p.token, Name: p.name, Bot: p.bot})
+		s.Players = append(s.Players, playerSnapshot{ID: p.id, Token: p.token, Name: p.name, Bot: p.bot, Ready: p.ready})
 	}
 	return s, true
 }
@@ -147,7 +148,7 @@ func (r *Room) restore(s roomSnapshot, now time.Time) {
 	r.lastSeen = now
 	r.graceUntil = now.Add(RestoreGrace)
 	for _, p := range s.Players {
-		r.players = append(r.players, &player{id: p.ID, token: p.Token, name: p.Name, bot: p.Bot})
+		r.players = append(r.players, &player{id: p.ID, token: p.Token, name: p.Name, bot: p.Bot, ready: p.Ready})
 	}
 	for _, p := range r.players {
 		r.scheduleDropLocked(p)

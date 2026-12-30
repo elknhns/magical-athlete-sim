@@ -1,5 +1,35 @@
 [
   {
+    "id": "2026-12-31-quixote-tuyul",
+    "version": "1.2.1",
+    "date": "2026-12-31",
+    "title": "3 racers rebalanced, and a second kick on Beanstalk",
+    "changes": [
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "quixote",
+        "before": "Whenever I trip or something moves me back, I score 1 point.",
+        "after": "Whenever I trip, I score 1 point."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "tuyul",
+        "before": "The first time in a race that I end my move on another racer's space, I steal 1 point from its player.",
+        "after": "Whenever I end my move on another racer's space, I steal 1 point from its player."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "ratatoskr",
+        "before": "When another racer ahead of me rolls the same number as my last roll, I may swap places with it before it moves.",
+        "after": "When another racer ahead of me rolls the same number as my last roll, I swap places with it before it moves."
+      },
+      { "kind": "changed", "about": "board", "id": "beanstalk", "note": "A new shape with a second giant's boot. It kicks you down from space 15 to space 4, early in the race." }
+    ]
+  },
+  {
     "id": "2026-12-29-norse-pack",
     "version": "1.2",
     "date": "2026-12-29",

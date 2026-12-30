@@ -25,6 +25,8 @@ export function Lobby({ room, send, onSit }: { room: RoomView; send: (m: ClientM
   const isHost = room.youId === room.hostId;
   const watching = !room.youId;
   const enough = room.players.length >= room.minPlayers;
+  const waiting = room.players.filter((p) => !p.ready);
+  const ready = room.players.some((p) => p.id === room.youId && p.ready);
   const change = isHost ? (s: Partial<Settings>) => send({ type: "settings", settings: { ...room.settings, ...s } }) : undefined;
 
   return (
@@ -37,11 +39,15 @@ export function Lobby({ room, send, onSit }: { room: RoomView; send: (m: ClientM
       {/* The boards take more than a screen, so the start stays in reach. */}
       <div className="sticky bottom-3 z-10 mt-auto flex flex-col pt-1">
         {isHost ? (
-          <Button onClick={() => send({ type: "start" })} disabled={!enough} className="min-h-14 text-lg">
-            {enough ? "Start the draft" : `Waiting for at least ${room.minPlayers} players`}
+          <Button onClick={() => send({ type: "start" })} disabled={!enough || waiting.length > 0} className="min-h-14 text-lg">
+            {!enough ? `Waiting for at least ${room.minPlayers} players` : waiting.length ? `Waiting for ${waiting.length === 1 ? waiting[0].name : `${waiting.length} players`} to be ready` : "Start the draft"}
           </Button>
-        ) : (
+        ) : watching ? (
           <Card className="text-center font-extrabold">Waiting for the host to start</Card>
+        ) : (
+          <Button onClick={() => send({ type: "ready", ready: !ready })} aria-pressed={ready} className={`min-h-14 text-lg ${ready ? "bg-[#9be3c2]! text-ink!" : ""}`}>
+            {ready ? "You’re ready! Tap to undo" : "I’m ready"}
+          </Button>
         )}
       </div>
       <div className="flex flex-wrap justify-center gap-2">
@@ -110,6 +116,7 @@ function Players({ room, isHost, send }: { room: RoomView; isHost: boolean; send
             {!p.connected && <span className="text-xs text-[#8a3a12]">offline</span>}
             {p.id === room.hostId && <span className="chip bg-gold">Host</span>}
             {p.bot && <span className="chip bg-lilac">Bot</span>}
+            {!p.bot && p.id !== room.hostId && <span className={`chip ${p.ready ? "bg-[#9be3c2]" : "bg-white"}`}>{p.ready ? "Ready" : "Not ready"}</span>}
             {isHost && p.id !== room.youId && (
               <button
                 type="button"

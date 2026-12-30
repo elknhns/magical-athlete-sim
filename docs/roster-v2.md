@@ -74,7 +74,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 36 | **Roro Jonggrang** | *Fajar Palsu.* Once per race, when another racer would cross the finish line, I may stop it on the last space before the finish. | decision, others' finish, once per race |
 | 37 | **Arjuna** | *Hujan Panah.* Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I move 2. Not two turns in a row. | decision, roll replacement |
 | 38 | **Naga Basuki** | *Melingkar.* Any other racer whose own move goes through or onto a corner moves 1 less (at least 1). | passive, others' move, board shape |
-| 39 | **Tuyul** | *Jari Gaib.* The first time in a race that I end my move on another racer's space, I steal 1 point from its player. | own landing, points |
+| 39 | **Tuyul** | *Jari Gaib.* Whenever I end my move on another racer's space, I steal 1 point from its player. | own landing, points |
 
 ## Tall Tales pack (40–43)
 
@@ -83,7 +83,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 40 | **Sisyphus** | *Uphill Struggle.* I start each race with 3 points on my card. Whenever I roll a 6, I roll back to the start and lose 1 of them. I keep what is left. | own move, points |
 | 41 | **Pegasus** | *Flying Start.* I start the race on the first corner. I move my roll −1 (at least 1). | race start, own move |
 | 42 | **Davy Jones** | *Down We Go.* Once per race, at the start of my turn, I may drag one racer on my space or up to 3 ahead to the start with me. Its player loses 2 points. | decision, turn start, once per race |
-| 43 | **Don Quixote** | *Glorious Defeat.* Whenever I trip or something moves me back, I score 1 point. | trip and moved back, points |
+| 43 | **Don Quixote** | *Glorious Defeat.* Whenever I trip, I score 1 point. | trip, points |
 
 ## Norse pack (44–55)
 
@@ -93,7 +93,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 45 | **Fenrir** | *Strain the Chain.* Before I roll, I may strain at my chain: I move my roll +4, but on a 1 the chain holds and I'm out of the race. | decision, own roll, elimination |
 | 46 | **Vidar** | *Silent Survivor.* If I haven't finished when the race ends, and nobody still racing is ahead of me, I score 3 points. | race end, points |
 | 47 | **Njord** | *Fair or Foul Wind.* At the start of my turn, I choose: every other racer moves 1 ahead, or 1 back. | decision, turn start |
-| 48 | **Ratatoskr** | *Gossip.* When another racer ahead of me rolls the same number as my last roll, I may swap places with it before it moves. | decision, others' rolls, swap |
+| 48 | **Ratatoskr** | *Gossip.* When another racer ahead of me rolls the same number as my last roll, I swap places with it before it moves. | others' rolls, swap |
 | 49 | **Einherji** | *Rise Again.* When I end my move on another racer's space, or it on mine, we fight and I trip. Every time I trip, I move +2 more for the rest of the race. | landing, trips, own move |
 | 50 | **Surtr** | *Ragnarök.* When racers have tripped 5 times in a race, the world burns: the race ends at once, nobody gets the prizes still open, and I score 3 points. | trips, race end, points |
 | 51 | **Valkyrie** | *Chosen for Valhalla.* The prizes for 1st and 2nd place are swapped. If another racer finishes 1st, I score 1 point. | race end, points |
@@ -144,7 +144,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 | Component | Used by | How |
 |---|---|---|
 | **Trip marker** (shared) | Medusa, Headless Horseman, Pandora, Achilles, Morpheus, Kumbakarna, Kuntilanak, Arjuna, Trip tiles | Put it on a tripped racer; remove it when that racer's skipped turn ends. |
-| **Flipped racer card** | Eris, Hanuman, Roro Jonggrang, Davy Jones, Tuyul | Turn the card face down once the once-per-race ability is used. |
+| **Flipped racer card** | Eris, Hanuman, Roro Jonggrang, Davy Jones | Turn the card face down once the once-per-race ability is used. |
 | **Two-sided racer card** | Phaethon | Rising on one side, Falling on the other; flip it each time he reaches a corner or is moved back over one. If in doubt, count the corners from the start: even is Rising, odd is Falling. |
 | **Curse token** | Cassandra | Put it on the named racer; take it back at the start of her next turn. |
 | **Echo token** | Echo | Flip it to "used" when she moves; flip it back when the turn after hers starts. |
@@ -219,11 +219,11 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Cassandra's curse** also ends when she finishes or leaves the race.
 - **Arjuna** can't shoot two turns in a row. The 2 spaces he moves are a move of his own: he passes, lands and sets off tiles, and Naga Basuki slows him.
 - **Points on a card** (Sisyphus, Don Quixote, Tuyul) count at the end of the race. A racer that is taken out of the race loses them, as it does its laurels, but what its player lost to Tuyul or Davy Jones stays gone. Nobody's total goes below 0.
-- **Tuyul** robs a player that has a point, from this race or an earlier one. If nobody on the space has one, he keeps his theft. With several racers there he robs the player with the most points.
+- **Tuyul** robs a player that has a point, from this race or an earlier one. If nobody on the space has one, he gets nothing. He does it every time his own move ends there, and with several racers there he robs the player with the most points.
 - **Sisyphus** doesn't move his 6: he goes back instead. If the Sphinx stops the roll or Cassandra has cursed him, nothing happens to his boulder.
 - **Pegasus** is placed on the corner before anyone moves. Neither its tile nor other racers' abilities react to that.
 - **Davy Jones** can't choose a racer that is protected (Hermes, Gatotkaca, Barong's space), and nobody can be dragged from the start. He still rolls on that turn. The 2 points come from this race or an earlier one and go to nobody; a player with fewer loses what there is.
-- **Don Quixote** has no limit. Being moved back and tripped at once is worth 2, and tiles count.
+- **Don Quixote** has no limit, and it doesn't matter what trips him. Being moved back is worth nothing.
 - **Trips** count from whatever caused them: tiles, red lights and abilities. A racer that is down already can't trip again. Hel, Surtr and the Einherji all go by this.
 - **No racer that gains from tripping may trip by choice**: falling on the first turn would always be best. The Einherji only trips through a fight or something else.
 - **Hel** moves once the move, or the start of a turn, that made racers trip is over: 3 for each of them. She doesn't while she is down or cursed.
@@ -233,7 +233,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Valkyrie.** The prizes are swapped from the start to the end, even if she is cursed or out of the race. With one finisher, that one gets the prize for 2nd.
 - **Skuld and Leprechaun.** His own reroll comes first, then hers. Everything that looks at a roll sees only the last one. Her round is like Echo's: it runs until the end of her own turn.
 - **Fenrir's 1** is the die itself, after Skuld's reroll. He leaves the race like Charon's passenger does, and loses his laurels.
-- **Ratatoskr** swaps only with a racer ahead of him that can be moved back. Like Loki's, the swap sets off tiles and landing abilities, and then the other racer moves its roll, unless it finished, left the race or the race is over. Echo's repeat isn't a roll. Where only one die counts, it's the one the Sphinx looks at.
+- **Ratatoskr** has no choice about it. He swaps only with a racer ahead of him that can be moved back. Like Loki's, the swap sets off tiles and landing abilities, and then the other racer moves its roll, unless it finished, left the race or the race is over. Echo's repeat isn't a roll. Where only one die counts, it's the one the Sphinx looks at.
 - **Andvari's ring** goes to a racer that ends any move on its bearer, except on the start space or Barong's. A bearer that ends its own move on somebody keeps it. If the bearer leaves the race, it goes back to Andvari, or is lost if he has left too. While he is cursed it does nothing and doesn't change hands. A bearer that finishes keeps the ring and the loss.
 - **Sleipnir** looks at the die, before anything is added.
 - **Jörmungandr** works like the roll check on Mountain Pass, only he moves. A racer on his space needs the roll to leave it ahead. The Tortoise never rolls, so it never walks past; that can't last for ever, as he keeps moving himself. He doesn't block on the start, leaps go over him, Hermes walks past, and pushes and tiles don't ask for a roll.

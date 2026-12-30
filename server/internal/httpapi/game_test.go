@@ -42,6 +42,8 @@ func TestDraftPickAndRollOverWebSocket(t *testing.T) {
 		}
 	}
 
+	wsjson.Write(ctx, conns[guest.PlayerID], protocol.ClientMessage{Type: protocol.MsgReady, Ready: true})
+	readUntil(t, conns[host.PlayerID], func(m protocol.ServerMessage) bool { return m.Type == protocol.MsgState && m.Room.Players[1].Ready })
 	views := send(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
 	for views[host.PlayerID].Room.Phase != protocol.PhaseRacing {
 		m := views[host.PlayerID].Room.Match

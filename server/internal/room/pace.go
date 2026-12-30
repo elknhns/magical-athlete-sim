@@ -38,9 +38,14 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 		case engine.EvRolled:
 			d += step * 24 / 10
 		case engine.EvAbility:
-			if engine.OncePerRace(e.RacerID) {
+			switch {
+			case engine.OncePerRace(e.RacerID):
 				d += step * 55 / 10
-			} else {
+			case e.RacerID == "surtr": // the board burns while he laughs
+				d += step * 10
+			case e.RacerID == "jormungandr": // he closes his circle
+				d += step * 44 / 10
+			default:
 				d += step * 3
 			}
 		case engine.EvBlocked, engine.EvGate:
@@ -48,6 +53,8 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 		case engine.EvSkipped:
 			if e.Ability == "hare" {
 				d += step * 3
+			} else if e.Value > 0 { // an Einherji rises, stronger
+				d += step * 44 / 10
 			} else {
 				d += step
 			}

@@ -22,7 +22,7 @@ All numbers live in one rules config so they are easy to tune.
 **Room settings (host, in the lobby).** Which boards to race on (one, a rotation, or drawn at random), and which racer packs (Nusantara, Tall Tales, Norse) join the draft.
 
 **Match flow**
-1. **Lobby.** The host starts the game once at least 2 players have joined.
+1. **Lobby.** The host starts the game once at least 2 players have joined and everyone is ready.
 2. **Snake draft.** Seat order is randomized. There are two deals. Each puts 2 racers per player face up, and everyone drafts 2 of them: picks go 1→N, then N→1. The second deal starts one seat further on. The last racer of a deal goes to its player without a choice. Each pick has a 45 s timer; on timeout a random racer is picked.
 3. **Each race**
    1. **Secret pick.** Every player chooses one racer they haven't used yet. All picks are revealed at once.

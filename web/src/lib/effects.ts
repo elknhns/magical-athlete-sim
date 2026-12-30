@@ -14,8 +14,13 @@ import type { GameEvent } from "./protocol";
  * - wave: water sweeps the board
  * - dawn: the sun comes up over the board
  * - coil: the glyphs circle the target
+ * - inferno: the whole board burns, and the racer laughs
+ * - wall: a serpent closes a circle round its space
  */
-export type Motion = "burst" | "cast" | "steal" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "dawn" | "coil";
+export type Motion = "burst" | "cast" | "steal" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "dawn" | "coil" | "inferno" | "wall";
+
+/** When Surtr goes "Ha!", in seconds after the board catches fire. */
+export const LAUGHS = [2, 2.65, 3.3];
 
 export interface Effect {
   motion: Motion;
@@ -77,11 +82,11 @@ const EFFECTS: Record<string, Effect> = {
   njord: { motion: "wave", glyph: "cloud", tone: "#8fdcf0" },
   ratatoskr: { motion: "coil", glyph: "leaf", tone: "#ff9a4d", word: "PSST!" },
   einherji: { motion: "burst", glyph: "star", tone: "#ffb648", word: "SKÅL!" },
-  surtr: { motion: "burst", glyph: "flame", tone: "#ff6a2b", word: "RAGNARÖK!", shake: true },
+  surtr: { motion: "inferno", glyph: "flame", tone: "#ff6a2b", word: "RAGNARÖK!", shake: true },
   valkyrie: { motion: "steal", glyph: "feather", tone: "#ffffff" },
   andvari: { motion: "cast", glyph: "ring", tone: "#ffc21a" },
   sleipnir: { motion: "burst", glyph: "dash", tone: "#a9d8ff", word: "NEIGH!" },
-  jormungandr: { motion: "coil", glyph: "drop", tone: "#2fb8a8" },
+  jormungandr: { motion: "wall", glyph: "drop", tone: "#2fb8a8" },
   hel: { motion: "burst", glyph: "skull", tone: "#e9f3ff" },
   naga: { motion: "coil", glyph: "leaf", tone: "#3fbf5a" },
 };
@@ -92,7 +97,7 @@ export const effectOf = (racerId: string | undefined): Effect => EFFECTS[racerId
 export const lying = (e: GameEvent) => (e.racerId === "wukong" && !e.ability ? (e.dice?.length ?? 1) - 1 : 0);
 
 /** Whether an ability is about to do something, rather than wear off: then its card's words show. */
-export const showsCard = (e: GameEvent) => e.type === "ability" || e.type === "blocked" || (e.type === "skipped" && e.ability === "hare");
+export const showsCard = (e: GameEvent) => e.type === "ability" || e.type === "blocked" || (e.type === "skipped" && (e.ability === "hare" || !!e.value));
 
 /** The racers an ability is about to hit: its target, or everyone it moves or trips next. */
 export function targetsOf(e: GameEvent, pending: GameEvent[]): string[] {

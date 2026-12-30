@@ -51,8 +51,8 @@ var botRank = map[string]int{
 	"tortoise":    11,
 	"arjuna":      10,
 	"kabayan":     11,
-	"quixote":     20,
-	"tuyul":       14,
+	"quixote":     13,
+	"tuyul":       20,
 	"sisyphus":    13,
 	"pegasus":     13,
 	"davyjones":   9,
@@ -145,7 +145,7 @@ func (s *State) botAnswer(d *Decision) (use bool, target string) {
 		// Out in one of six: only worth it to catch up.
 		lead := s.leader(me)
 		return lead != nil && lead.Pos > me.Pos, ""
-	case DecideWind, DecideGossip:
+	case DecideWind:
 		return true, ""
 	case DecideRoad:
 		return s.botRoad(me, d), ""

@@ -30,6 +30,7 @@ export function focusOf({ now, pending }: Playback, match: MatchView, decision?:
     case "swapped":
       return (e.moves ?? []).map((m) => m.racerId);
     case "ability":
+      if (e.racerId === "surtr") return []; // it all burns
       return [e.racerId ?? "", ...targetsOf(e, pending)];
     case "blocked":
       return [e.racerId ?? "", e.target ?? ""];

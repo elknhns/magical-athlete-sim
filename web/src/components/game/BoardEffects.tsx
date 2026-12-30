@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Point } from "@/lib/board";
 import { isOnce, RACERS } from "@/lib/content";
-import { effectOf, targetsOf } from "@/lib/effects";
+import { effectOf, LAUGHS, targetsOf } from "@/lib/effects";
 import type { GameEvent } from "@/lib/protocol";
 import { Glyph } from "./Glyph";
 import { RacerFace } from "./RacerFace";
@@ -11,7 +11,7 @@ const INK = "#141414";
 const DELAY = 0.5;
 const DELAY_ONCE = 1.7;
 
-/** When the giant's foot hits, and when the racer lands on the start. As fx-leg-kick and kicked in globals.css. Seconds. */
+/** When the giant's foot hits, and when the racer lands. As fx-leg-kick and kicked in globals.css. Seconds. */
 const KICK_HITS = 0.9;
 const KICK_LANDS = 1.5;
 
@@ -106,8 +106,112 @@ function GiantLeg({ at, turn, size, away }: { at: Point; turn: number; size: num
   );
 }
 
+/** Seconds until the fire has spread over the whole board. */
+const SPREAD = 1.2;
+
+/** Fire runs along the track from Surtr, until all of it burns and he stands laughing in the middle. */
+function Inferno({ racerId, from, track, cell, width, height, delay }: { racerId: string; from: Point; track: Point[]; cell: number; width: number; height: number; delay: number }) {
+  const racer = RACERS.find((r) => r.id === racerId);
+  const away = track.map((p) => Math.hypot(p.x - from.x, p.y - from.y));
+  const furthest = Math.max(1, ...away);
+  const face = Math.min(width, height) * 0.44;
+  return (
+    <>
+      <span className="fx-sky blaze" style={{ left: from.x, top: from.y, animationDelay: `${delay}s`, animationDuration: `${SPREAD}s` }} />
+      {track.map((p, i) => (
+        <span key={i} className="fx-fire" style={{ left: p.x, top: p.y, width: cell * 1.5, height: cell * 1.5, animationDelay: `${delay + (away[i] / furthest) * SPREAD}s` }}>
+          <span style={{ animationDuration: `${0.26 + (i % 5) * 0.04}s`, animationDelay: `${(i % 7) * -0.09}s` }}>
+            <Glyph name="flame" tone={["#ff6a2b", "#ff4a1c", "#ff8f2b"][i % 3]} />
+          </span>
+        </span>
+      ))}
+      <span className="fx-laugher" style={{ left: width / 2, top: height / 2, width: face, height: face, animationDelay: `${LAUGHS[0] - 0.35}s` }}>
+        {[-1, 1, 0].map((side) => (
+          <span key={side} className="fx-crown" style={{ left: `${50 + side * 34}%`, scale: side ? "0.8" : "1.15" }}>
+            <Glyph name="flame" tone="#ff4a1c" />
+          </span>
+        ))}
+        {racer && (
+          <span className="fx-laugh-face" style={{ animationDelay: LAUGHS.map((at) => `${at}s`).join() }}>
+            <RacerFace racer={racer} className="size-full" />
+          </span>
+        )}
+      </span>
+      {LAUGHS.map((at, i) => (
+        <span key={at} className="fx-ha sign-text" style={{ left: width / 2 + (i - 1) * face * 0.72, top: height / 2 + (i === 1 ? -0.68 : -0.42) * face, rotate: `${(i - 1) * 14}deg`, fontSize: face * (0.27 + i * 0.03), animationDelay: `${at}s` }}>
+          HA!
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** Seconds Jörmungandr needs to go round. As fx-slither in globals.css. */
+const CIRCLE = 0.8;
+
+/** Jörmungandr goes round his space, bites his own tail, and stands there as a wall. */
+function SerpentWall({ at, cell, delay, tone }: { at: Point; cell: number; delay: number; tone: string }) {
+  const r = cell * 1.05;
+  const thick = cell * 0.46;
+  const body = `M0 ${-r}A${r} ${r} 0 1 1 -0.01 ${-r}`;
+  const draws = { animationDelay: `${delay}s`, animationDuration: `${CIRCLE}s` };
+  const shut = { animationDelay: `${delay + CIRCLE}s` };
+  return (
+    <svg className="absolute inset-0 size-full overflow-visible" fill="none" strokeLinejoin="round">
+      <g transform={`translate(${at.x} ${at.y})`}>
+        <g className="fx-shut" style={shut}>
+          {Array.from({ length: 14 }, (_, i) => (
+            <g key={i} transform={`rotate(${(i + 0.5) * (360 / 14)}) translate(0 ${-r - thick * 0.42})`}>
+              <path className="fx-fin" style={shut} d={`M${-thick * 0.34} 0L0 ${-thick * 0.75}L${thick * 0.34} 0Z`} fill="#ff5c4d" stroke={INK} strokeWidth={2.5} />
+            </g>
+          ))}
+          <path className="fx-slither" style={draws} d={body} pathLength={1} stroke={INK} strokeWidth={thick} />
+          <path className="fx-slither" style={draws} d={body} pathLength={1} stroke={tone} strokeWidth={thick - 6} />
+          <path className="fx-scales" style={shut} d={body} pathLength={28} strokeDasharray="0.55 0.45" stroke="#ffe08a" strokeWidth={thick * 0.3} />
+          <g className="fx-head" style={draws}>
+            <g transform={`translate(0 ${-r}) scale(${cell / 50})`} stroke={INK} strokeWidth={2.5}>
+              <path d="M17 0H28L32 -4M28 0L32 4" stroke="#ff3b4e" strokeLinecap="round" />
+              <path d="M-12 -12C-2 -19 14 -15 21 -5C23 -2 23 2 21 5C14 15 -2 19 -12 12Z" fill={tone} />
+              <circle cx={6} cy={-8} r={4.2} fill="#ffe14d" />
+              <circle cx={6} cy={8} r={4.2} fill="#ffe14d" />
+              <path d="M7 -10.5V-5.5M7 5.5V10.5" />
+            </g>
+          </g>
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+const SPIRIT = "#5dffb0";
+
+/** An Einherji rises: the underworld opens below him, and its fire lifts him up. As .token.rising in globals.css. */
+function Rising({ at, gain, cell, width }: { at: Point; gain: number; cell: number; width: number }) {
+  const lands = 1.6;
+  const gate = { x: at.x, y: at.y + cell * 0.42 };
+  return (
+    <>
+      <span className="fx-sky gloom" style={{ left: at.x, top: at.y, background: `radial-gradient(#140a2e55 ${cell / 6}px, #140a2ed9 ${(cell * 4) / 6}px)` }} />
+      <span className="fx-gate" style={{ left: gate.x, top: gate.y, width: cell * 2.5, height: cell * 0.95, borderColor: SPIRIT }} />
+      <span className="fx-column" style={{ left: gate.x, top: gate.y, width: cell * 1.7, height: cell * 3.2 }} />
+      {Array.from({ length: 10 }, (_, i) => {
+        const x = gate.x + (((i * 7) % 10) / 9 - 0.5) * cell * 2.1;
+        return (
+          <Flying key={i} from={{ x, y: gate.y }} to={{ x: x + (i % 2 ? 1 : -1) * cell * 0.3, y: gate.y - cell * (2 + (i % 3) * 0.5) }} size={cell * (i % 4 ? 0.55 : 0.7)} delay={0.15 + i * 0.11} time={0.8}>
+            <Glyph name={i % 4 ? "flame" : "skull"} tone={i % 4 ? SPIRIT : "#e2fff0"} />
+          </Flying>
+        );
+      })}
+      <Ring at={at} size={cell * 3.6} tone={SPIRIT} delay={lands} />
+      <span className="fx-gain sign-text" style={{ left: Math.min(Math.max(at.x + cell * 1.5, 50), width - 40), top: Math.max(28, at.y - cell * 0.9), color: SPIRIT, fontSize: Math.max(44, cell * 1.3) }}>
+        +{gain}
+      </span>
+    </>
+  );
+}
+
 /** What an event looks like on the board, in pixels of the board's box. Purely decorative: the card's words and the log say it too. */
-export function BoardEffects({ event, pending, at, cell, kick, width, height }: { event: GameEvent; pending: GameEvent[]; at: (racerId: string | undefined) => Point | undefined; cell: number; /** From the giant's boot to the start. */ kick?: { from: Point; to: Point }; width: number; height: number }) {
+export function BoardEffects({ event, pending, at, cell, kick, width, height, track }: { event: GameEvent; pending: GameEvent[]; at: (racerId: string | undefined) => Point | undefined; cell: number; /** From the giant's boot to the start. */ kick?: { from: Point; to: Point }; width: number; height: number; /** The middle of every space, where they all matter. */ track: Point[] }) {
   const from = at(event.racerId);
   if (!from) return null;
   const big = Math.max(34, cell * 1.05);
@@ -133,7 +237,7 @@ export function BoardEffects({ event, pending, at, cell, kick, width, height }: 
   if (kick) {
     const turn = angle(kick.from, kick.to) - 90;
     const hit = event.type === "tile";
-    const { from: tile, to: start } = kick;
+    const { from: tile, to: landing } = kick;
     return (
       <div aria-hidden className="fx">
         {hit ? (
@@ -147,14 +251,14 @@ export function BoardEffects({ event, pending, at, cell, kick, width, height }: 
           </>
         ) : (
           <>
-            <Ring at={start} size={cell * 3} tone="#ffffff" delay={KICK_LANDS} />
+            <Ring at={landing} size={cell * 3} tone="#ffffff" delay={KICK_LANDS} />
             {Array.from({ length: 6 }, (_, i) => (
-              <Flying key={i} from={start} to={around(start, i * 60 + 30, cell * 1.4)} size={big * 0.5} delay={KICK_LANDS} time={0.45}>
+              <Flying key={i} from={landing} to={around(landing, i * 60 + 30, cell * 1.4)} size={big * 0.5} delay={KICK_LANDS} time={0.45}>
                 <Glyph name="star" tone="#ffffff" />
               </Flying>
             ))}
             {[0, 1, 2].map((i) => (
-              <span key={i} className="fx-dizzy" style={{ left: start.x, top: start.y - cell * 0.62, width: cell * 1.5, height: cell * 0.5, "--n": i, animationDelay: `${KICK_LANDS + 0.1}s` } as CSSProperties}>
+              <span key={i} className="fx-dizzy" style={{ left: landing.x, top: landing.y - cell * 0.62, width: cell * 1.5, height: cell * 0.5, "--n": i, animationDelay: `${KICK_LANDS + 0.1}s` } as CSSProperties}>
                 <span style={{ width: big * 0.42, height: big * 0.42 }}>
                   <Glyph name="star" tone="#ffd23f" />
                 </span>
@@ -209,6 +313,13 @@ export function BoardEffects({ event, pending, at, cell, kick, width, height }: 
             <Glyph name="zzz" tone="#a9b8ff" />
           </Flying>
         ))}
+      </div>
+    );
+  }
+  if (event.type === "skipped" && event.value) {
+    return (
+      <div aria-hidden className="fx">
+        <Rising at={from} gain={event.value} cell={cell} width={width} />
       </div>
     );
   }
@@ -321,6 +432,12 @@ export function BoardEffects({ event, pending, at, cell, kick, width, height }: 
           </span>
         )),
       );
+      break;
+    case "inferno":
+      art = <Inferno racerId={event.racerId!} from={from} track={track} cell={cell} width={width} height={height} delay={start} />;
+      break;
+    case "wall":
+      art = <SerpentWall at={from} cell={cell} delay={start} tone={fx.tone} />;
       break;
     case "wave":
       art = (

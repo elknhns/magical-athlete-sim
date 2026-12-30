@@ -1,12 +1,13 @@
+import { useState } from "react";
 import { boardById, sizeOf } from "@/lib/content";
 import type { ClientMessage, Placing, RoomView, Settings } from "@/lib/protocol";
 import { ordinal, type Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
 import type { Timer } from "@/lib/useRoom";
 import { Button, Card, TimerBar } from "../ui";
+import { Leaderboard } from "./Leaderboard";
 import { Portrait } from "./Portrait";
 import { Prizes } from "./Prizes";
-import { Standings } from "./Standings";
 
 /** The board of a race that hasn't started, if it's known. */
 function nextBoard(s: Settings, race: number): string {
@@ -48,70 +49,52 @@ export function RaceResults({
   timer: Timer | null;
   send: (m: ClientMessage) => void;
 }) {
+  const [shown, setShown] = useState(false);
   const match = room.match!;
   const result = match.results.at(-1);
   if (!result) return null;
   const podium = result.placings.filter((p) => p.place > 0);
-  const others = result.placings.filter((p) => p.place === 0);
-  // Points for something else than a place: laurels, and what abilities earned or stole.
-  const extras = result.placings.flatMap((p) => ((p.laurels ?? 0) + (p.coins ?? 0) ? [{ ...p, extra: (p.laurels ?? 0) + (p.coins ?? 0) }] : []));
+  const you = room.players.find((p) => p.id === room.youId);
+  const waiting = room.players.filter((p) => !p.ready && p.id !== room.youId).map((p) => p.name);
+  const waitingFor = waiting.length > 0 && `Waiting for ${new Intl.ListFormat("en").format(waiting)}`;
 
   return (
     <>
       <header className="text-center">
-        <p className="inline-block rounded-full border-2 border-ink bg-white px-3 py-0.5 text-[13px] font-extrabold">
+        {/* Beside the buttons in the corner. */}
+        <p className="mt-2 mb-3 block w-fit rounded-full border-2 border-ink bg-white px-3 py-0.5 text-[13px] font-extrabold">
           Race {result.number} of {match.totalRaces} · {boardById(result.board).name}
         </p>
-        <h1 className="sign-text mt-2 font-title text-4xl leading-tight">{podium[0] ? `${l.racer(podium[0].racerId).name} wins!` : "Nobody finished!"}</h1>
+        <h1 className="sign-text font-title text-4xl leading-tight">{podium[0] ? `${l.racer(podium[0].racerId).name} wins!` : "Nobody finished!"}</h1>
       </header>
 
-      <div>
-        <ol className="flex items-end justify-center gap-3.5" aria-label="Podium">
-          {podium.map((p) => (
-            <Step key={p.racerId} room={room} l={l} placing={p} height={p.place === 1 ? "h-25" : "h-18"} />
-          ))}
-        </ol>
-        {others.length > 0 && (
-          <Card className="px-3! py-2!">
-            <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1.5">
-              {others.map((p) => (
-                <li key={p.racerId} className="flex items-center gap-1.5 text-xs font-extrabold">
-                  <Portrait racer={l.racer(p.racerId)} className="size-8" />
-                  {l.shortPlayer(p.playerId)}
-                  {p.out && <span className="chip bg-[#d5dbe6]">Out</span>}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-      </div>
-
-      {extras.length > 0 && (
-        <Card>
-          <h2 className="mb-1.5 font-title text-lg">Extra points this race</h2>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-bold">
-            {extras.map((p) => (
-              <li key={p.racerId} className="flex items-center gap-1.5">
-                <Portrait racer={l.racer(p.racerId)} className="size-8" />
-                {l.player(p.playerId)} <b>{p.extra > 0 ? `+${p.extra}` : `−${-p.extra}`}</b>
-              </li>
+      {podium.length > 0 && (
+        // Folds away in the end, to leave room for everyone's row and the button. The rows say it all too.
+        <div className={`grid transition-[grid-template-rows,opacity,margin] duration-500 ${shown ? "-mb-4 grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]"}`}>
+          <ol className="flex min-h-0 items-end justify-center gap-3.5 overflow-hidden pt-1" aria-label="Podium">
+            {podium.map((p) => (
+              <Step key={p.racerId} room={room} l={l} placing={p} height={p.place === 1 ? "h-25" : "h-18"} />
             ))}
-          </ul>
-        </Card>
+          </ol>
+        </div>
       )}
 
-      <Card className="px-2.5!">
-        <Standings room={room} l={l} caption="Match standings" />
+      <Card className="px-2.5! pb-1.5!">
+        <h2 className="mb-2 px-1 font-title text-lg">Leaderboard</h2>
+        <Leaderboard room={room} l={l} result={result} onDone={() => setShown(true)} />
       </Card>
 
-      <Card className="mt-auto flex flex-col gap-2.5">
+      {/* It has its place from the start, so that nothing jumps when it shows. */}
+      <Card className={`sticky bottom-3 z-10 mt-auto flex flex-col gap-2.5 ${shown ? "animate-[pop-in_0.3s_ease-out]" : "invisible"}`}>
         <p className="text-center text-[13px] font-extrabold">Next is race {match.race + 1} on {nextBoard(room.settings, match.race + 1)}</p>
         <Prizes match={match} race={match.race + 1} className="justify-center" />
-        {room.youId === room.hostId ? (
-          <Button onClick={() => send({ type: "nextRace" })} className="min-h-14 text-lg">
-            On to race {match.race + 1}
+        {you ? (
+          <Button onClick={() => send({ type: "ready", ready: true })} disabled={you.ready} className={`min-h-14 text-lg ${you.ready ? "bg-[#9be3c2]! text-ink!" : ""}`}>
+            {you.ready ? waitingFor || "Here we go!" : `Ready for race ${match.race + 1}`}
           </Button>
-        ) : null}
+        ) : (
+          <p className="text-center text-sm font-bold">{waitingFor || "Here we go!"}</p>
+        )}
         <TimerBar timer={timer} secondsLeft={secondsLeft} label={`then race ${match.race + 1}`} />
       </Card>
     </>

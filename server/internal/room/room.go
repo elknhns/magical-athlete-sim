@@ -32,6 +32,7 @@ var (
 	ErrBadToken     = errors.New("invalid seat token")
 	ErrNotHost      = errors.New("only the host can do that")
 	ErrNotEnough    = errors.New("need at least 2 players to start")
+	ErrNotReady     = errors.New("not everyone is ready yet")
 	ErrNoSuchPlayer = errors.New("no such player")
 	ErrNotInLobby   = errors.New("only possible in the lobby")
 	ErrRoomClosed   = errors.New("room is closed")
@@ -54,6 +55,7 @@ type player struct {
 	connID    uint64
 	dropTimer *time.Timer
 	bot       bool // a computer player: never connects, the server moves for it
+	ready     bool // said so, for the match or the next race: see readyLocked
 }
 
 // Room is safe for concurrent use. All state changes happen under mu, and
@@ -265,12 +267,60 @@ func (r *Room) detach(playerID string, connID uint64) {
 	r.broadcastLocked(nil)
 }
 
+// readyLocked: p doesn't hold up the start of the match or the next race.
+// In the lobby that takes being there, and the host is ready by starting.
+func (r *Room) readyLocked(p *player) bool {
+	if p.bot || r.inLobbyLocked() && p.id == r.hostID {
+		return true
+	}
+	return p.ready && (p.conn != nil || !r.inLobbyLocked())
+}
+
+func (r *Room) allReadyLocked() bool {
+	for _, p := range r.players {
+		if !r.readyLocked(p) {
+			return false
+		}
+	}
+	return true
+}
+
+func (r *Room) clearReadyLocked() {
+	for _, p := range r.players {
+		p.ready = false
+	}
+}
+
+// waitingLocked is who the game waits for: whoever has to move, or whoever
+// isn't ready for the next race.
+func (r *Room) waitingLocked() []string {
+	if r.match == nil {
+		return nil
+	}
+	if r.match.Phase != engine.PhaseRaceEnd {
+		return r.match.WaitingOn()
+	}
+	var ids []string
+	for _, p := range r.players {
+		if !r.readyLocked(p) {
+			ids = append(ids, p.id)
+		}
+	}
+	return ids
+}
+
+// nextRaceLocked leaves the results screen.
+func (r *Room) nextRaceLocked() ([]engine.Event, error) {
+	events, err := r.match.NextRace()
+	if err == nil {
+		r.clearReadyLocked()
+	}
+	return events, err
+}
+
 // waitingOnLocked reports whether the game is waiting for playerID.
 func (r *Room) waitingOnLocked(playerID string) bool {
-	if r.match == nil {
-		return false
-	}
-	for _, id := range r.match.WaitingOn() {
+	for _, id := range r.waitingLocked() {
 		if id == playerID {
 			return true
 		}
@@ -280,7 +330,7 @@ func (r *Room) waitingOnLocked(playerID string) bool {
 
 // allWaitingOfflineLocked: everyone the game waits on is disconnected.
 func (r *Room) allWaitingOfflineLocked() bool {
-	for _, id := range r.match.WaitingOn() {
+	for _, id := range r.waitingLocked() {
 		if p := r.playerLocked(id); p != nil && (p.conn != nil || p.bot) {
 			return false
 		}
@@ -348,7 +398,8 @@ func (r *Room) removeLocked(i int) {
 
 // scheduleLocked (re)arms the game timer for the current state: the
 // server drafts, picks or rolls for whoever is taking too long (much
-// sooner if they're all offline), and moves on from the results screen.
+// sooner if they're all offline), and moves on from the results screen
+// if somebody never says they are ready.
 func (r *Room) scheduleLocked() {
 	r.stopBotLocked()
 	r.timerGen++
@@ -380,7 +431,7 @@ func (r *Room) scheduleLocked() {
 	}
 	if left := time.Until(r.graceUntil); left > 0 {
 		d = max(d, left)
-	} else if r.match.Phase != engine.PhaseRaceEnd && r.allWaitingOfflineLocked() {
+	} else if r.allWaitingOfflineLocked() {
 		d, r.offlineTimer = r.cfg.OfflineTurnTimeout, true
 	}
 	gen := r.timerGen
@@ -409,7 +460,7 @@ func (r *Room) autoActLocked() {
 	case engine.PhaseRacing:
 		events, err = r.match.AutoAct()
 	case engine.PhaseRaceEnd:
-		events, err = r.match.NextRace()
+		events, err = r.nextRaceLocked()
 	}
 	if err != nil {
 		return
@@ -450,6 +501,9 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		if len(r.players) < MinPlayers {
 			return ErrNotEnough
 		}
+		if !r.allReadyLocked() {
+			return ErrNotReady
+		}
 		ids := make([]string, len(r.players))
 		for k, p := range r.players {
 			ids[k] = p.id
@@ -463,6 +517,7 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 			return err
 		}
 		r.match = m
+		r.clearReadyLocked()
 		r.scheduleLocked()
 		r.broadcastLocked(events)
 		return nil
@@ -497,14 +552,20 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		r.broadcastLocked(events)
 		return nil
 
-	case protocol.MsgNextRace:
-		if !isHost {
-			return ErrNotHost
+	case protocol.MsgReady:
+		if r.match != nil && r.match.Phase != engine.PhaseRaceEnd {
+			return engine.ErrWrongPhase
 		}
-		if r.match == nil {
-			return ErrNoMatch
+		r.players[i].ready = msg.Ready
+		if r.match == nil || !r.allReadyLocked() {
+			// Whoever is left may all be offline: don't sit out a full timer.
+			if r.match != nil && r.offlineTimer != r.allWaitingOfflineLocked() {
+				r.scheduleLocked()
+			}
+			r.broadcastLocked(nil)
+			return nil
 		}
-		events, err := r.match.NextRace()
+		events, err := r.nextRaceLocked()
 		if err != nil {
 			return err
 		}
@@ -618,7 +679,7 @@ func (r *Room) viewLocked(youID string) *protocol.RoomView {
 		Match:      r.matchViewLocked(youID),
 	}
 	for _, p := range r.players {
-		v.Players = append(v.Players, protocol.PlayerView{ID: p.id, Name: p.name, Connected: p.conn != nil || p.bot, Bot: p.bot})
+		v.Players = append(v.Players, protocol.PlayerView{ID: p.id, Name: p.name, Connected: p.conn != nil || p.bot, Bot: p.bot, Ready: r.readyLocked(p)})
 	}
 	return v
 }

@@ -42,14 +42,14 @@ const (
 	TileTrip     TileKind = "trip"
 	TileVine     TileKind = "vine"  // up to space To
 	TileRing     TileKind = "ring"  // to its twin on space To, which leads back here
-	TileBoot     TileKind = "boot"  // back to the start
+	TileBoot     TileKind = "boot"  // straight down, to space To or the start
 	TileLight    TileKind = "light" // a traffic light where the track crosses itself, at space To; whoever stands here when it turns red goes N ahead and trips
 )
 
 type Tile struct {
 	Kind  TileKind `json:"kind"`
 	N     int      `json:"n,omitempty"`
-	To    int      `json:"to,omitempty"`    // where a vine or a ring leads, or the crossing's other number
+	To    int      `json:"to,omitempty"`    // where a vine, a ring or a boot leads, or the crossing's other number
 	Green bool     `json:"green,omitempty"` // the light is green when the race starts
 }
 

@@ -188,6 +188,25 @@ func (b *Board) checkRoad(spaces []Space, high bool) error {
 	return nil
 }
 
+// below is the first space straight below space n: where a racer lands that
+// the giant kicks.
+func (b *Board) below(n int, high bool) (to int, ok bool) {
+	from := b.At(n, high).Cell
+	nearest := MaxSide
+	look := func(space int, c Cell) {
+		if c[0] == from[0] && c[1] > from[1] && c[1] < nearest {
+			to, ok, nearest = space, true, c[1]
+		}
+	}
+	for _, c := range b.Start {
+		look(0, c)
+	}
+	for i, s := range b.Spaces {
+		look(i+1, s.Cell)
+	}
+	return to, ok
+}
+
 // checkTile checks that a tile says where it leads, and no more than that.
 func (b *Board) checkTile(n int, high bool, t Tile) error {
 	good := false
@@ -197,11 +216,9 @@ func (b *Board) checkTile(n int, high bool, t Tile) error {
 	case TileLaurel, TileTrip:
 		good = t.N == 0 && t.To == 0
 	case TileBoot:
-		good = t.N == 0 && t.To == 0
-		// The kick sends a racer straight down onto it.
-		at := b.At(n, high).Cell
-		if s := b.Start; at[0] != s[0][0] && at[0] != s[1][0] && at[1] != s[0][1] && at[1] != s[1][1] {
-			return fmt.Errorf("the boot on space %d isn't in line with the start", n)
+		good = t.N == 0
+		if to, ok := b.below(n, high); !ok || to != t.To {
+			return fmt.Errorf("the boot on space %d doesn't kick racers straight down to the first space below it", n)
 		}
 	case TileVine:
 		good = t.N == 0 && t.To > n && t.To < b.Length

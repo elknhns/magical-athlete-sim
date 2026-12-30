@@ -19,7 +19,18 @@ func twoPlayerRoom(t *testing.T, cfg Config) (*Room, protocol.SeatResponse, prot
 	hc, gc := &fakeConn{}, &fakeConn{}
 	r.Attach(host.Token, hc)
 	r.Attach(guest.Token, gc)
+	ready(t, r, guest)
 	return r, host, guest, hc, gc
+}
+
+// ready: these players are, which the host needs before starting.
+func ready(t *testing.T, r *Room, seats ...protocol.SeatResponse) {
+	t.Helper()
+	for _, s := range seats {
+		if err := r.Handle(s.PlayerID, protocol.ClientMessage{Type: protocol.MsgReady, Ready: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 // slowCfg: no timer fires during a test unless the test shortens it.
@@ -65,7 +76,7 @@ func move(t *testing.T, r *Room, host string) {
 			who, msg = d.PlayerID, protocol.ClientMessage{Type: protocol.MsgDecide, Use: true, RacerID: append(d.Targets, "")[0]}
 		}
 	case engine.PhaseRaceEnd:
-		who, msg = host, protocol.ClientMessage{Type: protocol.MsgNextRace}
+		who, msg = r.waitingLocked()[0], protocol.ClientMessage{Type: protocol.MsgReady, Ready: true}
 	}
 	r.mu.Unlock()
 	if err := r.Handle(who, msg); err != nil {
@@ -228,11 +239,14 @@ func TestMatchPlaysOutWhenEveryoneIsOffline(t *testing.T) {
 	cfg.RaceEndDelay = time.Millisecond
 	m := NewManager(cfg)
 	host, _ := m.Create("Host")
-	m.Join(host.Code, "Guest") // never connects
+	guest, _ := m.Join(host.Code, "Guest")
 	r, _ := m.Get(host.Code)
 	_, detach, _ := r.Attach(host.Token, &fakeConn{})
+	_, detachGuest, _ := r.Attach(guest.Token, &fakeConn{})
+	ready(t, r, guest)
 	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
-	detach() // host's wifi drops during the draft
+	detach() // everyone's wifi drops during the draft
+	detachGuest()
 
 	waitFor(t, "the match to finish on its own", func() bool { return phase(r) == protocol.PhaseMatchEnd })
 
@@ -255,15 +269,14 @@ func TestRaceEndNextRaceAndBackToLobby(t *testing.T) {
 	if v := hc.lastState(t); len(v.Match.Results) != 1 || v.Match.TimeLeftMs <= 0 {
 		t.Fatalf("results screen should show race 1 and a countdown: %+v", v.Match)
 	}
-	if err := r.Handle(guest.PlayerID, protocol.ClientMessage{Type: protocol.MsgNextRace}); err != ErrNotHost {
-		t.Fatalf("guest next race: got %v", err)
-	}
 	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgBackToLobby}); err == nil {
 		t.Fatal("can't go back to the lobby mid-match")
 	}
-	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgNextRace}); err != nil {
-		t.Fatal(err)
+	ready(t, r, host)
+	if v := hc.lastState(t); v.Phase != protocol.PhaseRaceEnd || !v.Players[0].Ready || v.Players[1].Ready {
+		t.Fatalf("the next race should wait for the guest: %s %+v", v.Phase, v.Players)
 	}
+	ready(t, r, guest)
 	if v := hc.lastState(t); v.Phase != protocol.PhaseSecretPick || v.Match.Race != 2 {
 		t.Fatalf("next race should open picks for race 2: %s race %d", v.Phase, v.Match.Race)
 	}
@@ -282,6 +295,10 @@ func TestRaceEndNextRaceAndBackToLobby(t *testing.T) {
 	if v := hc.lastState(t); v.Phase != protocol.PhaseLobby || v.Match != nil || len(v.Players) != 2 {
 		t.Fatalf("should be back in the lobby with the same players: %+v", v)
 	}
+	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart}); err != ErrNotReady {
+		t.Fatalf("a rematch needs everyone ready again: got %v", err)
+	}
+	ready(t, r, guest)
 	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart}); err != nil {
 		t.Fatalf("rematch should start: %v", err)
 	}
@@ -296,6 +313,7 @@ func TestReconnectingPlayerGetsFullTimer(t *testing.T) {
 	r, _ := m.Get(host.Code)
 	_, detachHost, _ := r.Attach(host.Token, &fakeConn{})
 	_, detachGuest, _ := r.Attach(guest.Token, &fakeConn{})
+	ready(t, r, guest)
 	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
 
 	drafter := waitingOn(r)[0]
@@ -368,4 +386,26 @@ func TestPromptsOnSomeoneElsesTurnAreShort(t *testing.T) {
 	}
 	check(other, 30*time.Minute)
 	check(active, time.Hour)
+}
+
+// Somebody who left doesn't hold up the next race for long.
+func TestNextRaceDoesNotWaitForWhoeverLeft(t *testing.T) {
+	cfg := slowCfg()
+	cfg.OfflineTurnTimeout = 5 * time.Millisecond
+	m := NewManager(cfg)
+	host, _ := m.Create("Host")
+	guest, _ := m.Join(host.Code, "Guest")
+	r, _ := m.Get(host.Code)
+	r.Attach(host.Token, &fakeConn{})
+	_, detach, _ := r.Attach(guest.Token, &fakeConn{})
+	ready(t, r, guest)
+	r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart})
+	playUntil(t, r, host.PlayerID, protocol.PhaseRaceEnd)
+	detach()
+	time.Sleep(20 * time.Millisecond)
+	if phase(r) != protocol.PhaseRaceEnd {
+		t.Fatal("the host is still looking at the results")
+	}
+	ready(t, r, host)
+	waitFor(t, "the next race", func() bool { return phase(r) != protocol.PhaseRaceEnd })
 }

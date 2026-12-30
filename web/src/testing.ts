@@ -17,8 +17,8 @@ export function roomFor(youId: "a" | "b" | "", match?: Partial<MatchView>): Room
     hostId: "a",
     youId,
     players: [
-      { id: "a", name: "Ann", connected: true },
-      { id: "b", name: "Ben", connected: true },
+      { id: "a", name: "Ann", connected: true, ready: true },
+      { id: "b", name: "Ben", connected: true, ready: true },
     ],
     minPlayers: 2,
     maxPlayers: 5,

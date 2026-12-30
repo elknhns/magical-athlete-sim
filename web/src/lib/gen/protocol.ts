@@ -64,7 +64,7 @@ export type ClientMessageType =
   | typeof MsgSecretPick
   | typeof MsgRoll
   | typeof MsgDecide
-  | typeof MsgNextRace
+  | typeof MsgReady
   | typeof MsgBackToLobby;
 export const MsgStart = "start";
 export const MsgKick = "kick";
@@ -75,7 +75,7 @@ export const MsgDraftPick = "draftPick"; // racerId from the pool
 export const MsgSecretPick = "secretPick"; // racerId from your unused racers
 export const MsgRoll = "roll";
 export const MsgDecide = "decide"; // answer an ability prompt: use, and racerId if it asks for one
-export const MsgNextRace = "nextRace"; // host, on the results screen
+export const MsgReady = "ready"; // ready, or not after all: in the lobby, and for the next race on the results screen
 export const MsgBackToLobby = "backToLobby"; // host, after the match
 export interface ClientMessage {
   type: ClientMessageType;
@@ -84,6 +84,7 @@ export interface ClientMessage {
   use?: boolean; // for decide: false declines
   throw?: number /* int */; // for roll, and decide when it leads to a roll: any number, from how the player threw the die
   settings?: engine.Settings; // for settings
+  ready?: boolean; // for ready
 }
 export type ServerMessageType =
   | typeof MsgState
@@ -109,6 +110,7 @@ export interface PlayerView {
   name: string;
   connected: boolean;
   bot?: boolean; // a computer player
+  ready?: boolean; // in the lobby, and for the next race on the results screen
 }
 /**
  * RoomView is what one player, or a spectator, is allowed to see of a room.

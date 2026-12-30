@@ -168,12 +168,16 @@ export function Track({
         return "leaving";
       case "tile":
         return event.tile === "boot" ? "stomped" : "";
+      case "skipped":
+        return event.value ? "rising" : "";
       case "moved":
         if (event.tile === "boot") return "kicked";
         return sliding.has(racerId) ? ((event.to ?? 0) > (event.from ?? 0) ? "boosted" : "pushed") : "";
     }
     return "";
   };
+  // Once Surtr has burned the board, it stays black until the race is over.
+  const burnt = shown.findLast((x) => x.event.type === "raceStarted" || (x.event.type === "ability" && x.event.racerId === "surtr"))?.event.type === "ability";
   // As the traffic lights are at this point of the playback.
   const nextSwitch = pending.find((e) => e.type === "lights");
   const switched = nextSwitch ? !nextSwitch.value : !!match.switched;
@@ -190,6 +194,7 @@ export function Track({
   const checkShape = check && shapeAt(layout, event?.to ?? 0, 0, true);
   // Where the giant kicks a racer from, and to.
   const bootAt = event?.tile === "boot" ? (event.type === "tile" ? runners.find((r) => r.racerId === event.racerId)?.pos : event.from) : undefined;
+  const kickedTo = event?.type === "tile" ? (bootAt && board.spaces[bootAt - 1].tile?.to) || 0 : (event?.to ?? 0);
   const middleOf = (space: number) => {
     const s = shapeAt(layout, space, 0);
     return { x: px(s.x + s.w / 2), y: px(s.y + s.h / 2) };
@@ -289,7 +294,7 @@ export function Track({
         <div className="shot relative shrink-0 select-none" style={shot}>
           {close && <span aria-hidden className="scene" />}
           {close && around && <Scenery page={around.page} standing={standing.inShot} x={-left} y={-top} />}
-          <BoardArt board={board} layout={layout} switched={switched} className="absolute inset-0 h-full w-full" />
+          <BoardArt board={board} layout={layout} switched={switched} className={`board-art absolute inset-0 h-full w-full ${burnt ? "burnt" : ""}`} />
           {/* Tokens are drawn in the racers' own order, so that a move is a transition and not a new element. */}
           {unit > 0 &&
             runners.map((run) => {
@@ -320,7 +325,7 @@ export function Track({
             // Its trophy or medal flies off to the player: see PrizeFlight.
             <span data-won aria-hidden className="absolute" style={{ left: px(prizeAt.x + CELL / 2), top: px(prizeAt.y + CELL / 2) }} />
           )}
-          {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} kick={bootAt ? { from: middleOf(bootAt), to: middleOf(0) } : undefined} width={width} height={height} />}
+          {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} kick={bootAt ? { from: middleOf(bootAt), to: middleOf(kickedTo) } : undefined} width={width} height={height} track={event.racerId === "surtr" ? [layout.start, ...layout.spaces, ...layout.high, layout.second, layout.first].map((s) => ({ x: px(s.x + s.w / 2), y: px(s.y + s.h / 2) })) : []} />}
         </div>
       </div>
       {event?.type === "rolled" && (

@@ -74,7 +74,7 @@ export const EvTile = "tile"; // RacerID set off a tile, or waits at the red lig
 export const EvLights = "lights"; // the traffic lights change; Value is 1 if they are now the other way round than at the start
 export const EvFlipped = "flipped"; // Phaethon turned; Value is 1 for Rising, 0 for Falling
 export const EvTripped = "tripped"; // RacerID will skip its next turn; Ability or Tile says why
-export const EvSkipped = "skipped"; // RacerID's turn was skipped; Ability says why, empty after a trip
+export const EvSkipped = "skipped"; // RacerID's turn was skipped; Ability says why, empty after a trip; Value is what an Einherji gained by it
 export const EvDeclined = "declined"; // an ability prompt ran out of time
 export const EvRaceEnded = "raceEnded";
 export const EvMatchEnded = "matchEnded";
@@ -167,7 +167,6 @@ export type DecisionKind =
   | typeof DecideCarve
   | typeof DecideStrain
   | typeof DecideWind
-  | typeof DecideGossip
   | typeof DecideRoad;
 export const DecideStone = "stone"; // Medusa: trip one of Targets
 export const DecideBat = "bat"; // Dracula: fly to To instead of moving Roll
@@ -187,7 +186,6 @@ export const DecideDrag = "drag"; // Davy Jones: take one of Targets down to the
 export const DecideCarve = "carve"; // Skuld: make Targets[0] roll again, after a Roll
 export const DecideStrain = "strain"; // Fenrir: roll for 4 more, and out on a 1; declining just rolls
 export const DecideWind = "wind"; // Njord: blow Targets back 1; declining blows them ahead 1
-export const DecideGossip = "gossip"; // Ratatoskr: swap places with Targets[0], who rolled his number, Roll
 export const DecideRoad = "road"; // any racer at a fork: take the high road; declining takes the low one
 /**
  * Decision is an open ability prompt. It can be for a player whose turn it
@@ -222,6 +220,7 @@ export interface Runner {
   falling?: boolean; // Phaethon
   echoed?: boolean; // Echo has moved, or Skuld has carved, this round
   resting?: boolean; // Arjuna shot last turn, so he must roll now
+  rising?: boolean; // an Einherji that tripped: his Tokens count already, and clients show it when he gets up
   tokens?: number /* int */; // what Si Kabayan adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted
   ring?: boolean; // bears Andvari's ring
   laurels?: number /* int */; // points picked up on the track

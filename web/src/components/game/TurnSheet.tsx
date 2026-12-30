@@ -72,8 +72,6 @@ function question(d: Decision, l: Lookup, runners: Runner[], board: Board): Ques
       return { text: "Strain at your chain? You move your roll +4, but on a 1 you're out of the race.", yes: "Strain", no: "Just roll", rolls: "both" };
     case "wind":
       return { text: "Which way does the wind blow every other racer?", title: ["Fair or foul wind?", "is choosing the wind"], yes: "1 back", no: "1 ahead" };
-    case "gossip":
-      return { text: `${target} rolled ${d.roll}, your number. Swap places before it moves? You go to space ${d.to}.`, yes: "Swap", no: "Stay here" };
     case "road":
       return {
         text: `With a ${d.roll} you may climb. ${board.fork?.low}: ${landing(board, d.to)}. ${board.fork?.high}: ${landing(board, d.toHigh, true)}.`,
@@ -99,7 +97,7 @@ function stateNote(run: Runner | undefined): string | null {
     case "sisyphus":
       return run.coins ? `${run.coins} ${run.coins === 1 ? "point" : "points"} on your card. A 6 rolls you back to the start and costs you 1.` : "No points left on your card, but a 6 still rolls you back to the start.";
     case "ratatoskr":
-      return run.tokens ? `Your number is ${run.tokens}. This roll will be your new one.` : "This roll will be your number: you may swap with whoever rolls it next.";
+      return run.tokens ? `Your number is ${run.tokens}. This roll will be your new one.` : "This roll will be your number: you swap with whoever ahead of you rolls it next.";
     case "einherji":
       return run.tokens ? `You move your roll +${run.tokens}, for all the times you tripped.` : null;
     case "surtr":

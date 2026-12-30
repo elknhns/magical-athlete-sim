@@ -65,7 +65,7 @@ const (
 	MsgSecretPick  ClientMessageType = "secretPick" // racerId from your unused racers
 	MsgRoll        ClientMessageType = "roll"
 	MsgDecide      ClientMessageType = "decide"      // answer an ability prompt: use, and racerId if it asks for one
-	MsgNextRace    ClientMessageType = "nextRace"    // host, on the results screen
+	MsgReady       ClientMessageType = "ready"       // ready, or not after all: in the lobby, and for the next race on the results screen
 	MsgBackToLobby ClientMessageType = "backToLobby" // host, after the match
 )
 
@@ -76,6 +76,7 @@ type ClientMessage struct {
 	Use      bool              `json:"use,omitempty"`      // for decide: false declines
 	Throw    int               `json:"throw,omitempty"`    // for roll, and decide when it leads to a roll: any number, from how the player threw the die
 	Settings *engine.Settings  `json:"settings,omitempty"` // for settings
+	Ready    bool              `json:"ready,omitempty"`    // for ready
 }
 
 // ---- WebSocket: server -> client ----
@@ -102,7 +103,8 @@ type PlayerView struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Connected bool   `json:"connected"`
-	Bot       bool   `json:"bot,omitempty"` // a computer player
+	Bot       bool   `json:"bot,omitempty"`   // a computer player
+	Ready     bool   `json:"ready,omitempty"` // in the lobby, and for the next race on the results screen
 }
 
 // RoomView is what one player, or a spectator, is allowed to see of a room.

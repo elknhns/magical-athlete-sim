@@ -129,6 +129,25 @@ func TestStartRules(t *testing.T) {
 	if err := r.Handle(guest.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart}); err != ErrNotHost {
 		t.Fatalf("guest start: got %v", err)
 	}
+	start := func() error { return r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart}) }
+	if err := start(); err != ErrNotReady {
+		t.Fatalf("start before the guest is ready: got %v", err)
+	}
+	ready(t, r, guest)
+	if err := start(); err != ErrNotReady {
+		t.Fatalf("ready, but not there: got %v", err)
+	}
+	_, detach, _ := r.Attach(guest.Token, &fakeConn{})
+	detach()
+	if err := start(); err != ErrNotReady {
+		t.Fatalf("ready, then gone: got %v", err)
+	}
+	r.Attach(guest.Token, &fakeConn{})
+	r.Handle(guest.PlayerID, protocol.ClientMessage{Type: protocol.MsgReady})
+	if err := start(); err != ErrNotReady {
+		t.Fatalf("not ready after all: got %v", err)
+	}
+	ready(t, r, guest)
 	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart}); err != nil {
 		t.Fatal(err)
 	}

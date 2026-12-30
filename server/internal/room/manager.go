@@ -33,7 +33,8 @@ type Config struct {
 	// OfflineTurnTimeout replaces the timers above when everyone the game
 	// is waiting on is disconnected.
 	OfflineTurnTimeout time.Duration
-	// RaceEndDelay is how long the results screen shows before the next race.
+	// RaceEndDelay is how long the results screen waits for everyone to be
+	// ready before the next race starts anyway.
 	RaceEndDelay time.Duration
 	// BotDelay is how long a bot "thinks" before each move.
 	BotDelay time.Duration
@@ -54,7 +55,7 @@ func DefaultConfig() Config {
 		TurnTimeout:        20 * time.Second,
 		AsideTimeout:       8 * time.Second,
 		OfflineTurnTimeout: 2 * time.Second,
-		RaceEndDelay:       15 * time.Second,
+		RaceEndDelay:       60 * time.Second,
 		BotDelay:           1200 * time.Millisecond,
 		StepTime:           500 * time.Millisecond,
 		Engine:             engine.DefaultConfig(),
