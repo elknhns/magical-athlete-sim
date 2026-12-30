@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { boardById, isOnce } from "@/lib/content";
-import { effectOf, showsCard } from "@/lib/effects";
+import { effectOf, isDrag, showsCard } from "@/lib/effects";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import { pointsNow } from "@/lib/seats";
@@ -69,7 +69,9 @@ export function RaceScreen({
   const landed = now?.event.type === "rolled" ? shown.filter((x) => x !== now) : shown;
   // The words of the last ability stay up while it plays out.
   const latest = !now ? undefined : shown.findLast((x) => showsCard(x.event) || ["rolled", "skipped", "pickStarted"].includes(x.event.type));
-  const caption = latest && showsCard(latest.event) ? latest : undefined;
+  // But not once Davy Jones drags a racer down: up close they would cover it.
+  const dragged = shown.some((x) => x.seq > (latest?.seq ?? 0) && isDrag(x.event));
+  const caption = latest && showsCard(latest.event) && !dragged ? latest : undefined;
   const kick = now?.event.type === "tile" && now.event.tile === "boot";
   const shake = kick || (now?.event.type === "ability" && effectOf(now.event.racerId).shake);
   const thrower = match.runners.find((r) => r.racerId === now?.event.racerId)?.playerId;

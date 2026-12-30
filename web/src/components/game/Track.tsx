@@ -5,9 +5,9 @@ import { CELL, layoutBoard, shapeAt, standAt, type Point } from "@/lib/board";
 import { focusOf, frame } from "@/lib/camera";
 import { boardById, isOnce, nextSpace, spaceAt, splits, stepsTo } from "@/lib/content";
 import type { Decision, MatchView, Runner } from "@/lib/protocol";
-import type { Playback } from "@/lib/usePlayback";
+import { type Playback, UNDER_MS } from "@/lib/usePlayback";
 import type { Logged } from "@/lib/useRoom";
-import { lying } from "@/lib/effects";
+import { isDrag, isDragger, lying } from "@/lib/effects";
 import { ordinal, type Lookup } from "@/lib/names";
 import { setScenery, type Rect } from "@/lib/scenery";
 import { seatColor } from "@/lib/seats";
@@ -158,6 +158,7 @@ export function Track({
   const event = now?.event;
   const count = stepCount(shown, now, pos, sliding, landed, (from, to) => stepsTo(board, from, to, viaHigh));
   const doing = (racerId: string): string => {
+    if (isDrag(event) && leaping.has(racerId)) return "dragged";
     if (event?.racerId !== racerId) return "";
     switch (event.type) {
       case "ability":
@@ -165,13 +166,14 @@ export function Track({
       case "tripped":
         return event.ability === "medusa" ? "petrifying" : "spinning";
       case "ferried":
-        return "leaving";
+        return event.ability === "fenrir" ? "hauled" : "leaving";
       case "tile":
-        return event.tile === "boot" ? "stomped" : "";
+        return event.tile === "boot" ? "stomped" : event.tile === "ring" ? "warping" : "";
       case "skipped":
         return event.value ? "rising" : "";
       case "moved":
         if (event.tile === "boot") return "kicked";
+        if (event.tile === "ring") return "warped";
         return sliding.has(racerId) ? ((event.to ?? 0) > (event.from ?? 0) ? "boosted" : "pushed") : "";
     }
     return "";
@@ -195,10 +197,14 @@ export function Track({
   // Where the giant kicks a racer from, and to.
   const bootAt = event?.tile === "boot" ? (event.type === "tile" ? runners.find((r) => r.racerId === event.racerId)?.pos : event.from) : undefined;
   const kickedTo = event?.type === "tile" ? (bootAt && board.spaces[bootAt - 1].tile?.to) || 0 : (event?.to ?? 0);
-  const middleOf = (space: number) => {
-    const s = shapeAt(layout, space, 0);
+  const middleOf = (space: number, high = false) => {
+    const s = shapeAt(layout, space, 0, high);
     return { x: px(s.x + s.w / 2), y: px(s.y + s.h / 2) };
   };
+  // From where to where racers go without crossing the board.
+  const jumps = [event, isDrag(event) ? pending.find(isDragger) : undefined].flatMap((e) =>
+    e?.type === "moved" && e.leap ? [{ from: middleOf(e.from ?? 0, e.fromHigh), to: pixels(e.racerId) ?? middleOf(e.to ?? 0, e.high) }] : [],
+  );
   const prizeAt = event?.place === 2 ? layout.second : layout.first;
   const speaker = pixels(caption?.event.target ?? caption?.event.racerId) ?? pixels(caption?.event.racerId);
 
@@ -214,6 +220,8 @@ export function Track({
     transform: `translate(${camera.x - left}px, ${camera.y - top}px) scale(${camera.scale})`,
     // In step with a token that moves, slower on its way to another racer.
     transitionDuration: event?.type === "moved" ? (event.tile === "boot" ? "1.5s" : "0.45s") : "0.8s",
+    // It stays with a racer that Davy Jones takes until that is under the ground.
+    transitionDelay: isDrag(event) ? `${UNDER_MS - 350}ms` : undefined,
   };
 
   const token = (run: Runner, x: number, y: number, scale: number, ghost?: number) => {
@@ -226,7 +234,7 @@ export function Track({
       active && "active",
       target && "target",
       walking.has(run.racerId) && "walking",
-      leaping.has(run.racerId) && "leaping",
+      leaping.has(run.racerId) && event?.tile !== "ring" && !isDrag(event) && "leaping",
       stoned(run) ? "stone" : run.tripped && "tripped",
       ghost !== undefined ? "ghost" : doing(run.racerId),
     ];
@@ -260,6 +268,7 @@ export function Track({
         aria-label={`${choose ? "Choose " : ""}${racer.name} (${l.player(run.playerId)}), ${where}${run.tripped ? ", tripped" : ""}`}
       >
         {face}
+        {event?.type === "ferried" && event.ability === "fenrir" && event.racerId === run.racerId && <Chains />}
         {event?.type === "moved" && sliding.has(run.racerId) && event.racerId === run.racerId && <Trail forward={(event.to ?? 0) > (event.from ?? 0)} dir={shapeAt(layout, at, run.place, onHigh(run, at)).dir} />}
         {count?.racerId === run.racerId && (
           // Keyed by the number too, so that it pops at every step.
@@ -302,7 +311,7 @@ export function Track({
               return p && token(run, p.x, p.y, p.scale);
             })}
           {unit > 0 && decider && ghosts.map((g, i) => token(decider, g.x, g.y, g.scale * 0.9, i))}
-          {tile && tileShape && tile.kind !== "boot" && (tile.kind === "laurel" ? (
+          {tile && tileShape && tile.kind !== "boot" && tile.kind !== "ring" && (tile.kind === "laurel" ? (
             // Its star flies off to the player: see PrizeFlight.
             <span data-star aria-hidden className="absolute" style={{ left: px(tileShape.x + CELL / 2), top: px(tileShape.y + CELL / 2) }} />
           ) : (
@@ -325,7 +334,7 @@ export function Track({
             // Its trophy or medal flies off to the player: see PrizeFlight.
             <span data-won aria-hidden className="absolute" style={{ left: px(prizeAt.x + CELL / 2), top: px(prizeAt.y + CELL / 2) }} />
           )}
-          {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} kick={bootAt ? { from: middleOf(bootAt), to: middleOf(kickedTo) } : undefined} width={width} height={height} track={event.racerId === "surtr" ? [layout.start, ...layout.spaces, ...layout.high, layout.second, layout.first].map((s) => ({ x: px(s.x + s.w / 2), y: px(s.y + s.h / 2) })) : []} />}
+          {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} kick={bootAt ? { from: middleOf(bootAt), to: middleOf(kickedTo) } : undefined} jumps={jumps} width={width} height={height} track={event.racerId === "surtr" ? [layout.start, ...layout.spaces, ...layout.high, layout.second, layout.first].map((s) => ({ x: px(s.x + s.w / 2), y: px(s.y + s.h / 2) })) : []} />}
         </div>
       </div>
       {event?.type === "rolled" && (
@@ -335,6 +344,22 @@ export function Track({
       )}
       {caption && <AbilityCaption key={caption.seq} caption={caption} l={l} low={!speaker || speaker.y * camera.scale + camera.y < size.h / 2} />}
     </section>
+  );
+}
+
+/** Fenrir's chain holds: two of them drop from the sky, wrap him up and haul him away. */
+function Chains() {
+  return (
+    <>
+      <span aria-hidden className="chains">
+        <i className="rope left" />
+        <i className="rope right" />
+      </span>
+      <span aria-hidden className="binds">
+        <i className="wrap" style={{ rotate: "58deg" }} />
+        <i className="wrap" style={{ rotate: "-58deg" }} />
+      </span>
+    </>
   );
 }
 

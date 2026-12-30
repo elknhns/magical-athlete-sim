@@ -704,6 +704,136 @@ html:has(.ceremony) {
   to { rotate: 3240deg; }
 }
 
+/* A fairy ring: the racer whirls away into it, and out of its twin. It is on its
+   way for no time at all, so nothing crosses the board. */
+.token.warping {
+  z-index: 60 !important;
+}
+.token.warping .disc {
+  animation: warp-in 0.9s ease-in both;
+}
+@keyframes warp-in {
+  0% { scale: 1; rotate: 0deg; }
+  25% { scale: 1.25; rotate: -40deg; }
+  85%, 100% { scale: 0; rotate: 900deg; filter: hue-rotate(120deg) brightness(1.6); }
+}
+.token.warped {
+  z-index: 60 !important;
+  transition: none;
+}
+.token.warped .disc {
+  animation: warp-out 0.8s ease-out both;
+}
+@keyframes warp-out {
+  0%, 12% { scale: 0; rotate: -900deg; filter: hue-rotate(120deg) brightness(1.6); }
+  70% { scale: 1.3; rotate: 0deg; filter: none; }
+  100% { scale: 1; rotate: 0deg; }
+}
+/* Davy Jones takes a racer down into the ground, and both come up at the start.
+   The token itself jumps there while it is under. UNDER_MS in usePlayback. */
+.token.dragged {
+  z-index: 60 !important;
+}
+.token.dragged::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 100%;
+  width: 1.55em;
+  height: 0.5em;
+  translate: -50% -50%;
+  scale: 0;
+  border: 0.05em solid #141414;
+  border-radius: 50%;
+  background: radial-gradient(#0e0a14 45%, #5b3a22 48%);
+}
+.token.dragged {
+  transition: translate 0s 0.68s;
+}
+.token.dragged::before {
+  animation: hole 0.68s ease-out both, hole 0.8s 0.7s ease-out forwards;
+}
+.token.dragged .disc {
+  animation: sink 0.66s ease-in both, surface 0.65s 0.75s ease-out forwards;
+}
+@keyframes hole {
+  0% { scale: 0; }
+  18%, 78% { scale: 1; }
+  100% { scale: 0; }
+}
+/* As far as it is down, so much is cut off below. */
+@keyframes sink {
+  0%, 12% { translate: 0 0; clip-path: inset(-60% -60% 0 -60%); }
+  24% { translate: 0 -14%; clip-path: inset(-60% -60% -14% -60%); }
+  100% { translate: 0 112%; clip-path: inset(-60% -60% 112% -60%); }
+}
+@keyframes surface {
+  0% { translate: 0 112%; clip-path: inset(-60% -60% 112% -60%); }
+  70% { translate: 0 -22%; clip-path: inset(-60% -60% -22% -60%); }
+  100% { translate: 0 0; clip-path: inset(-60% -60% 0 -60%); }
+}
+/* Fenrir's chain holds. SOUL_MS in usePlayback. */
+.token.hauled {
+  z-index: 60 !important;
+  pointer-events: none;
+}
+.token.hauled .disc {
+  animation: hauled 2s linear both;
+}
+@keyframes hauled {
+  0%, 21% { translate: 0 0; animation-timing-function: ease-out; }
+  25% { translate: 0 14%; rotate: 0deg; }
+  32%, 44%, 56% { translate: -7% -8%; rotate: -13deg; }
+  38%, 50% { translate: 7% -8%; rotate: 13deg; }
+  64% { translate: 0 20%; rotate: 0deg; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  100% { translate: 0 -120vh; }
+}
+.chains, .binds, .chains > i, .binds > i {
+  position: absolute;
+  pointer-events: none;
+}
+.chains {
+  inset: 0;
+  animation: chains 2s linear both;
+}
+@keyframes chains {
+  0%, 60% { translate: 0 0; }
+  64% { translate: 0 0.2em; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  100% { translate: 0 -120vh; }
+}
+.chains > i, .binds > i {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 40'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Crect x='4.5' y='-7' width='11' height='23' rx='5.5' stroke='%23141414' stroke-width='6.5'/%3E%3Crect x='4.5' y='-7' width='11' height='23' rx='5.5' stroke='%23c9d3e6' stroke-width='3'/%3E%3Crect x='4.5' y='33' width='11' height='23' rx='5.5' stroke='%23141414' stroke-width='6.5'/%3E%3Crect x='4.5' y='33' width='11' height='23' rx='5.5' stroke='%23c9d3e6' stroke-width='3'/%3E%3Cpath d='M10 12V37' stroke='%23141414' stroke-width='7'/%3E%3Cpath d='M10 12V37' stroke='%238f97a8' stroke-width='3.4'/%3E%3C/g%3E%3C/svg%3E") center bottom / 100% auto repeat-y;
+}
+.chains .rope {
+  bottom: 82%;
+  width: 0.32em;
+  height: 125vh;
+  animation: rope 0.4s ease-in both;
+}
+.chains .left { left: 0.02em; }
+.chains .right { right: 0.02em; animation-delay: 0.08s; }
+@keyframes rope {
+  from { transform: translateY(-125vh); }
+}
+/* Crossed over his belly, and struggling along with him. */
+.binds {
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  animation: hauled 2s linear both;
+}
+.binds .wrap {
+  left: calc(50% - 0.11em);
+  top: -0.15em;
+  width: 0.22em;
+  height: 1.3em;
+  animation: wrap 0.18s 0.42s ease-out both;
+}
+@keyframes wrap {
+  from { transform: scale(1.4, 0); }
+}
+
 /* Ability effects (BoardEffects): everything is invisible except while it moves. */
 .fx {
   position: absolute;
@@ -783,6 +913,129 @@ html:has(.ceremony) {
   0% { scale: 0; opacity: 1; }
   25% { scale: 1.3; }
   45%, 100% { scale: 1; opacity: 1; }
+}
+.fx-rays {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(currentColor 0 14deg, transparent 14deg 30deg);
+  mask: radial-gradient(#000 25%, transparent 68%);
+  opacity: 0;
+  animation: fx-rays 0.95s linear;
+}
+@keyframes fx-rays {
+  0% { transform: scale(0.2); opacity: 0; }
+  25%, 75% { opacity: 0.85; }
+  100% { transform: scale(1.1) rotate(70deg); opacity: 0; }
+}
+.fx-sails {
+  transform-origin: 0 -3px;
+  animation: fx-sails 0.7s linear infinite;
+}
+@keyframes fx-sails {
+  to { transform: rotate(360deg); }
+}
+.fx-beat {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 80%;
+  animation: fx-beat 0.24s ease-in-out infinite alternate;
+}
+@keyframes fx-beat {
+  from { transform: rotate(-22deg); }
+  to { transform: rotate(26deg) scaleY(0.85); }
+}
+.fx-jaw {
+  position: absolute;
+  translate: -50% -100%;
+  transform-origin: 50% 100%;
+  opacity: 0;
+  animation: fx-jaw 0.95s ease-in;
+}
+@keyframes fx-jaw {
+  0% { transform: scaleY(var(--side)) translateY(-30%); opacity: 0; }
+  14% { transform: scaleY(var(--side)) translateY(-75%); opacity: 1; }
+  32% { transform: scaleY(var(--side)) translateY(12%); }
+  42% { transform: scaleY(var(--side)) translateY(-6%); }
+  52%, 82% { transform: scaleY(var(--side)) translateY(8%); opacity: 1; }
+  100% { transform: scaleY(var(--side)) translateY(-40%); opacity: 0; }
+}
+/* The anchor's chain stays on its racer until the ground opens. */
+.fx-link, .fx-hook {
+  position: absolute;
+  opacity: 0;
+}
+.fx-link {
+  translate: -50% -50%;
+  animation: fx-link 0.12s ease-out forwards;
+}
+@keyframes fx-link {
+  from { transform: scale(0.3); opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+.fx-hook {
+  left: 0;
+  top: 0;
+  offset-rotate: 0deg;
+  offset-anchor: 50% 50%;
+  animation: fx-hook ease-in-out forwards;
+}
+@keyframes fx-hook {
+  from { offset-distance: 0%; opacity: 1; }
+  to { offset-distance: 100%; opacity: 1; }
+}
+.fx-clod, .fx-spark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 2px solid #141414;
+}
+.fx-clod {
+  border-radius: 40% 55% 45% 60%;
+  background: #7a4e2c;
+}
+.fx-spark {
+  border-radius: 50%;
+}
+.fx-gust {
+  position: absolute;
+  left: 0;
+  translate: 0 -50%;
+  opacity: 0;
+  animation: fx-gust 0.6s ease-in-out;
+}
+@keyframes fx-gust {
+  0% { transform: translateX(var(--a)); opacity: 1; }
+  100% { transform: translateX(var(--b)); opacity: 1; }
+}
+.fx-portal {
+  position: absolute;
+  translate: -50% -50%;
+  opacity: 0;
+  animation: fx-portal 0.9s ease-in-out both;
+}
+.fx-portal.out {
+  animation-duration: 0.8s;
+  animation-direction: reverse;
+}
+@keyframes fx-portal {
+  0% { transform: scale(0) rotate(0deg); opacity: 0; }
+  25% { transform: scale(1.1) rotate(200deg); opacity: 0.9; }
+  75% { transform: scale(1) rotate(560deg); opacity: 0.9; }
+  100% { transform: scale(0) rotate(800deg); opacity: 0; }
+}
+.fx-temple {
+  position: absolute;
+  bottom: 0;
+  translate: -50% 0;
+  opacity: 0;
+  animation: fx-temple 1.2s ease-out;
+}
+@keyframes fx-temple {
+  0% { transform: translateY(100%); opacity: 1; }
+  40%, 85% { transform: none; opacity: 1; }
+  100% { opacity: 0; }
 }
 /* The giant's leg: it hangs over the tile, draws back and comes down on it. */
 .fx-leg {

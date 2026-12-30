@@ -24,6 +24,9 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 			switch {
 			case e.Tile == content.TileBoot: // it whirls through the sky, and on the ground
 				d += step * 56 / 10
+			case e.Leap && e.Ability == "davyjones" && e.RacerID != "davyjones": // into the ground, and up at the start
+				d += step * 3
+			case e.Leap && e.Ability == "davyjones": // he came up along with it
 			case e.Leap:
 				d += step * 17 / 10
 			case e.Tile != "" || e.Ability != "" && e.To < e.From: // it slides

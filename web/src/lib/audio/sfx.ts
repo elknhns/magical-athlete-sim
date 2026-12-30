@@ -1,7 +1,8 @@
 // What the rest of the game sounds like: dice, tiles, abilities and jingles.
 import { isOnce } from "../content";
-import { effectOf, LAUGHS, lying, type Motion } from "../effects";
+import { effectOf, isDrag, isDragger, LAUGHS, lying, type Motion } from "../effects";
 import type { GameEvent } from "../protocol";
+import { UNDER_MS } from "../usePlayback";
 import { stepOf } from "./steps";
 import { bell, later, noise, thud, tone, type Sound } from "./synth";
 
@@ -56,6 +57,18 @@ function ha(at: number, hz: number, length: number): Sound {
 /** How each kind of ability sounds. High is 1 for most racers, and a little more or less to tell them apart. */
 const MOTIONS: Record<Motion, (high: number) => Sound> = {
   burst: (h) => [noise([700, 3200], 0.22, 0.5, { attack: 0.05 }), ...[0, 0.06, 0.12, 0.18].map((at, i) => tone("triangle", 523 * h * [1, 1.25, 1.5, 2][i], 0.16, 0.32, { at }))],
+  fountain: (h) => [tone("sine", [300 * h, 1100 * h], 0.22, 0.4, { attack: 0.03 }), ...Array.from({ length: 7 }, (_, i) => tone("triangle", [(700 + (i % 3) * 170) * h, (460 + (i % 3) * 110) * h], 0.07, 0.34, { at: 0.42 + i * 0.07 }))],
+  drift: (h) => [noise([2400, 900], 0.8, 0.3, { attack: 0.25 }), ...[1047, 880, 784, 659].map((f, i) => tone("sine", f * h, 0.3, 0.22, { at: i * 0.16, attack: 0.05 }))],
+  streak: (h) => [0, 0.09, 0.18, 0.27, 0.36].flatMap((at) => [noise([800 * h, 3600 * h], 0.14, 0.45, { at, attack: 0.04 }), tone("sine", [500 * h, 950 * h], 0.1, 0.2, { at })]),
+  rise: (h) => [tone("sine", [110 * h, 260 * h], 0.8, 0.45, { attack: 0.3, wobble: [6, 0.05] }), noise([300, 1300], 0.7, 0.4, { attack: 0.4, q: 1.4 })],
+  strike: () => [0, 0.14, 0.28].flatMap((at) => [noise([6000, 1200], 0.12, 0.7, { at: at + 0.2 }), thud(110, 0.25, 0.8, at + 0.26)]),
+  tumble: () => [noise([180, 320], 0.95, 0.8, { attack: 0.2, q: 0.8 })],
+  emblem: (h) => [523, 784, 1047].flatMap((f, i) => bell(f * h, 0.6, 0.24, i * 0.05)).concat(noise([900, 4200], 0.35, 0.3, { attack: 0.12 })),
+  wings: () => [0, 0.24, 0.48].flatMap((at) => [noise([260, 900], 0.2, 0.9, { at, attack: 0.08, q: 0.7 })]).concat(tone("sawtooth", [1500, 900], 0.4, 0.2, { at: 0.1, soft: 2600, attack: 0.04 })),
+  chomp: () => [noise([400, 1200], 0.24, 0.4, { attack: 0.18 }), thud(140, 0.16, 1, 0.3), noise(2000, 0.05, 0.9, { at: 0.3 })],
+  swap: (h) => [tone("sine", [400 * h, 1200 * h], 0.7, 0.34, { attack: 0.05, wobble: [10, 0.04] }), tone("sine", [1200 * h, 400 * h], 0.7, 0.34, { attack: 0.05, wobble: [10, 0.04] })],
+  chain: () => [...Array.from({ length: 11 }, (_, i) => bell(1500 + (i % 3) * 330, 0.07, 0.2, i * 0.045)).flat(), noise([700, 2400], 0.5, 0.35, { attack: 0.2 }), ...bell(330, 0.5, 0.5, 0.52), thud(90, 0.35, 1, 0.52)],
+  gale: () => [noise([300, 1500], 1, 0.9, { attack: 0.4, q: 1.2 }), tone("sine", [500, 820], 0.9, 0.14, { attack: 0.4, wobble: [4, 0.08] })],
   cast: (h) => [tone("sine", [420 * h, 1500 * h], 0.3, 0.4, { attack: 0.03 }), noise([900, 4200], 0.3, 0.3, { attack: 0.08 }), thud(240, 0.14, 0.7, 0.34), noise(1500, 0.08, 0.5, { at: 0.34 })],
   steal: (h) => [tone("sine", [1500 * h, 700 * h], 0.2, 0.3), noise([3000, 900], 0.3, 0.3, { attack: 0.08 }), ...bell(1760 * h, 0.3, 0.3, 0.7), ...bell(2350 * h, 0.35, 0.28, 0.8)],
   swarm: (h) => Array.from({ length: 8 }, (_, i) => tone("sine", [(2600 + (i % 3) * 500) * h, (3300 + (i % 2) * 600) * h], 0.05, 0.2, { at: i * 0.06 })).concat(noise(900, 0.5, 0.35, { attack: 0.15 })),
@@ -91,7 +104,7 @@ const SHOUTS: Record<string, Sound> = {
   icarus: [tone("sine", [1500, 260], 0.9, 0.4, { wobble: [9, 0.03] })],
   hanuman: [tone("triangle", [150, 900], 0.35, 0.6)],
   sisyphus: [0, 0.14, 0.27, 0.39, 0.5].flatMap((at, i) => [thud(150 - i * 12, 0.16, 0.9, at), noise(260, 0.12, 0.7, { at, q: 0.7 })]),
-  davyjones: [...bell(147, 0.9, 0.5), ...Array.from({ length: 6 }, (_, i) => tone("sine", [260 + i * 40, 520 + i * 60], 0.07, 0.3, { at: 0.35 + i * 0.09 })), thud(80, 0.4, 0.9, 0.34)],
+  davyjones: Array.from({ length: 6 }, (_, i) => tone("sine", [260 + i * 40, 520 + i * 60], 0.07, 0.3, { at: 0.55 + i * 0.07 })),
   quixote: [tone("square", [392, 380], 0.16, 0.16, { soft: 1800 }), tone("square", [523, 500], 0.4, 0.18, { soft: 1800, at: 0.17, wobble: [7, 0.02] })],
   butoijo: [0, 0.16, 0.32].flatMap((at) => [noise(800, 0.06, 0.8, { at }), thud(170, 0.08, 0.6, at)]),
   kumbakarna: [thud(70, 0.6, 1), noise(110, 0.5, 1, { q: 0.6 }), tone("sawtooth", [75, 60], 0.6, 0.45, { soft: 500, wobble: [22, 0.12] })],
@@ -135,6 +148,14 @@ export function soundOf(e: GameEvent): Sound | undefined {
           noise(500, 0.2, 0.8, { at: 1.5 }),
           ...[1.75, 1.95, 2.15, 2.4].flatMap((at, i) => bell(i % 2 ? 1976 : 2349, 0.22, 0.14, at)),
         ];
+      }
+      // Out of the other fairy ring, sparkling.
+      if (e.tile === "ring") return [tone("sine", [1800, 600], 0.3, 0.26, { wobble: [14, 0.06] }), ...[2637, 2093, 3136].flatMap((f, i) => bell(f, 0.35, 0.18, 0.2 + i * 0.07))];
+      if (isDragger(e)) return undefined;
+      if (isDrag(e)) {
+        // The ground swallows a racer, and lets it go again at the start.
+        const gulp = (at: number, up: boolean): Sound => [noise(up ? [160, 700] : [700, 160], 0.5, 0.9, { at, attack: 0.08, q: 0.8 }), tone("sine", up ? [70, 220] : [220, 60], 0.5, 0.5, { at, attack: 0.05 })];
+        return [...gulp(0.05, false), ...gulp(UNDER_MS / 1000, true)];
       }
       if (e.leap) return [...WHOOSH, ...later(0.55, e.racerId ? stepOf(e.racerId, 0) : [])];
       // Blown by a tile: it sounds as the racer goes, not as the tile lights up.
@@ -192,6 +213,17 @@ export function soundOf(e: GameEvent): Sound | undefined {
     case "flipped":
       return [tone("triangle", e.value ? [440, 880] : [880, 440], 0.24, 0.55)];
     case "ferried":
+      if (e.ability === "fenrir") {
+        // Chains rattle down, snap tight and haul him up, howling.
+        return [
+          ...Array.from({ length: 9 }, (_, i) => bell(1700 + (i % 3) * 300, 0.07, 0.2, i * 0.045)).flat(),
+          ...bell(392, 0.5, 0.5, 0.45),
+          thud(95, 0.3, 1, 0.45),
+          tone("sawtooth", [260, 560], 0.5, 0.3, { at: 0.65, soft: 1100, attack: 0.15, wobble: [6, 0.03] }),
+          tone("sawtooth", [560, 330], 0.7, 0.26, { at: 1.15, soft: 1000, wobble: [6, 0.03] }),
+          ...Array.from({ length: 12 }, (_, i) => bell(1500 + (i % 4) * 260, 0.06, 0.16, 1.2 + i * 0.06)).flat(),
+        ];
+      }
       // A bell tolls, and the soul wails on its way up.
       return [
         ...bell(196, 1.1, 0.6),

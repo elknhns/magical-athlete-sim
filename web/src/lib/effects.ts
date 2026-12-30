@@ -4,20 +4,32 @@ import type { GameEvent } from "./protocol";
 /**
  * How an ability looks on the board, between its racer and whoever it hits:
  * - burst: glyphs fly out of the racer
+ * - fountain: glyphs spout up and fall back down around it
+ * - drift: glyphs float down over it
+ * - streak: glyphs shoot past it
+ * - rise: glyphs come up out of the ground
+ * - strike: glyphs crash down on it
+ * - tumble: one big glyph rolls over it
+ * - emblem: one big glyph shines over it
+ * - wings: a pair of wings beats behind it
+ * - chomp: a mouth snaps shut
+ * - swap: the glyphs of the racer and its target change sides
+ * - chain: a chain hooks the target
+ * - gale: wind blows over the board
  * - cast: a glyph flies to each target
  * - steal: a glyph flies from each target to the racer
  * - swarm: a flock flies to the target
  * - rain: glyphs fall on each target
  * - beam: a cone of light from the racer to the target
  * - reach: an arm grabs the target
- * - rings: rings spread from the racer
+ * - rings: rings spread from the racer, with glyphs on them
  * - wave: water sweeps the board
  * - dawn: the sun comes up over the board
  * - coil: the glyphs circle the target
  * - inferno: the whole board burns, and the racer laughs
  * - wall: a serpent closes a circle round its space
  */
-export type Motion = "burst" | "cast" | "steal" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "dawn" | "coil" | "inferno" | "wall";
+export type Motion = "burst" | "fountain" | "drift" | "streak" | "rise" | "strike" | "tumble" | "emblem" | "wings" | "chomp" | "swap" | "chain" | "gale" | "cast" | "steal" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "dawn" | "coil" | "inferno" | "wall";
 
 /** When Surtr goes "Ha!", in seconds after the board catches fire. */
 export const LAUGHS = [2, 2.65, 3.3];
@@ -33,62 +45,63 @@ export interface Effect {
   shake?: boolean;
 }
 
-const EFFECTS: Record<string, Effect> = {
+/** Every racer has a prop of its own: a test checks that none is used twice. */
+export const EFFECTS: Record<string, Effect> = {
   medusa: { motion: "beam", glyph: "eye", tone: "#8ff06a" },
   wukong: { motion: "burst", glyph: "cloud", tone: "#ffffff" },
   dracula: { motion: "swarm", glyph: "bat", tone: "#5b2a7a" },
-  hare: { motion: "burst", glyph: "dash", tone: "#ffa9bd" },
-  tortoise: { motion: "burst", glyph: "leaf", tone: "#4fd68e" },
-  cyclops: { motion: "rings", glyph: "star", tone: "#ffb648", word: "STOMP!", shake: true },
+  hare: { motion: "streak", glyph: "carrot", tone: "#ff8a2b" },
+  tortoise: { motion: "emblem", glyph: "shell", tone: "#4fd68e" },
+  cyclops: { motion: "rings", glyph: "impact", tone: "#ffb648", word: "STOMP!", shake: true },
   robin: { motion: "cast", glyph: "arrow", tone: "#4fd68e" },
   piper: { motion: "burst", glyph: "note", tone: "#7fc4ff" },
   horseman: { motion: "cast", glyph: "pumpkin", tone: "#ff8a2b", word: "BOO!" },
-  kraken: { motion: "reach", glyph: "drop", tone: "#f04e6e" },
+  kraken: { motion: "reach", glyph: "ink", tone: "#f04e6e" },
   leprechaun: { motion: "burst", glyph: "clover", tone: "#3fbf5a" },
   babayaga: { motion: "burst", glyph: "foot", tone: "#ffb02e", word: "HOP!" },
-  loki: { motion: "coil", glyph: "swirl", tone: "#ff5c8a" },
-  echo: { motion: "rings", glyph: "note", tone: "#f6a6ff" },
-  icarus: { motion: "burst", glyph: "feather", tone: "#fff0a6", word: "AAAH!" },
-  cassandra: { motion: "beam", glyph: "eye", tone: "#b98bff" },
-  hermes: { motion: "burst", glyph: "feather", tone: "#ffffff" },
+  loki: { motion: "swap", glyph: "horns", tone: "#3fae5a" },
+  echo: { motion: "rings", glyph: "mouth", tone: "#f6a6ff" },
+  icarus: { motion: "drift", glyph: "feather", tone: "#fff0a6", word: "AAAH!" },
+  cassandra: { motion: "coil", glyph: "orb", tone: "#b98bff" },
+  hermes: { motion: "emblem", glyph: "sandal", tone: "#ffffff" },
   pandora: { motion: "cast", glyph: "box", tone: "#1fb5ad" },
-  achilles: { motion: "burst", glyph: "dash", tone: "#ffd23f" },
-  atalanta: { motion: "burst", glyph: "apple", tone: "#ffd23f" },
+  achilles: { motion: "streak", glyph: "spear", tone: "#ffd23f" },
+  atalanta: { motion: "fountain", glyph: "apple", tone: "#ffd23f" },
   sphinx: { motion: "cast", glyph: "question", tone: "#ffd23f" },
-  morpheus: { motion: "cast", glyph: "zzz", tone: "#a9b8ff" },
+  morpheus: { motion: "cast", glyph: "moon", tone: "#a9b8ff" },
   charon: { motion: "cast", glyph: "boat", tone: "#8a6a4a" },
-  eris: { motion: "cast", glyph: "apple", tone: "#ffc21a", shake: true },
+  eris: { motion: "cast", glyph: "chaos", tone: "#ffc21a", shake: true },
   phaethon: { motion: "burst", glyph: "sun", tone: "#ffb81f" },
-  hanuman: { motion: "burst", glyph: "cloud", tone: "#ffffff", word: "HUP!", shake: true },
-  kancil: { motion: "burst", glyph: "leaf", tone: "#7fcf5a" },
-  kidul: { motion: "wave", glyph: "drop", tone: "#2fb8a8" },
-  gatotkaca: { motion: "burst", glyph: "bolt", tone: "#ffe14d" },
-  butoijo: { motion: "burst", glyph: "bone", tone: "#ffffff", word: "NOM!" },
-  garuda: { motion: "burst", glyph: "feather", tone: "#ff7a4d" },
-  barong: { motion: "burst", glyph: "star", tone: "#ffcf3f" },
-  kabayan: { motion: "burst", glyph: "leaf", tone: "#a7e07a" },
+  hanuman: { motion: "emblem", glyph: "gada", tone: "#ffcf3f", word: "HUP!", shake: true },
+  kancil: { motion: "fountain", glyph: "cucumber", tone: "#4fb84a" },
+  kidul: { motion: "wave", glyph: "conch", tone: "#2fb8a8" },
+  gatotkaca: { motion: "strike", glyph: "bolt", tone: "#ffe14d" },
+  butoijo: { motion: "chomp", glyph: "bone", tone: "#ffffff", word: "NOM!" },
+  garuda: { motion: "wings", glyph: "wing", tone: "#ff7a4d" },
+  barong: { motion: "emblem", glyph: "mask", tone: "#ffcf3f" },
+  kabayan: { motion: "drift", glyph: "caping", tone: "#f0c878" },
   kumbakarna: { motion: "cast", glyph: "zzz", tone: "#ff8fb0", word: "GRR!", shake: true },
-  kuntilanak: { motion: "rings", glyph: "star", tone: "#d6eea0", word: "HIHIHI!" },
-  jonggrang: { motion: "dawn", glyph: "sun", tone: "#ffcb2f" },
-  arjuna: { motion: "rain", glyph: "arrow", tone: "#ffd65a" },
+  kuntilanak: { motion: "rings", glyph: "kamboja", tone: "#fffdf0", word: "HIHIHI!" },
+  jonggrang: { motion: "dawn", glyph: "candi", tone: "#a79a93" },
+  arjuna: { motion: "rain", glyph: "astra", tone: "#ffd65a" },
   tuyul: { motion: "steal", glyph: "coin", tone: "#ffc21a", word: "HIHI!" },
-  sisyphus: { motion: "burst", glyph: "rock", tone: "#b9bcc8", word: "NOT AGAIN!", shake: true },
-  pegasus: { motion: "burst", glyph: "feather", tone: "#ff9fc6", word: "WHEEE!" },
-  davyjones: { motion: "cast", glyph: "anchor", tone: "#8f97a8", word: "DOWN!", shake: true },
-  quixote: { motion: "burst", glyph: "coin", tone: "#ffc21a", word: "+1" },
+  sisyphus: { motion: "tumble", glyph: "rock", tone: "#b9bcc8", word: "NOT AGAIN!", shake: true },
+  pegasus: { motion: "emblem", glyph: "rainbow", tone: "#ff7fb6", word: "WHEEE!" },
+  davyjones: { motion: "chain", glyph: "anchor", tone: "#8f97a8", word: "DOWN!", shake: true },
+  quixote: { motion: "emblem", glyph: "windmill", tone: "#ffc21a", word: "+1" },
   skuld: { motion: "cast", glyph: "rune", tone: "#8fd3ff" },
-  fenrir: { motion: "burst", glyph: "bolt", tone: "#c9d3e6", word: "GRRR!", shake: true },
-  vidar: { motion: "burst", glyph: "coin", tone: "#ffc21a", word: "+3" },
-  njord: { motion: "wave", glyph: "cloud", tone: "#8fdcf0" },
-  ratatoskr: { motion: "coil", glyph: "leaf", tone: "#ff9a4d", word: "PSST!" },
-  einherji: { motion: "burst", glyph: "star", tone: "#ffb648", word: "SKÅL!" },
+  fenrir: { motion: "burst", glyph: "link", tone: "#c9d3e6", word: "GRRR!", shake: true },
+  vidar: { motion: "burst", glyph: "shoe", tone: "#a9b4cc", word: "+3" },
+  njord: { motion: "gale", glyph: "longship", tone: "#8fdcf0" },
+  ratatoskr: { motion: "coil", glyph: "acorn", tone: "#e09a4d", word: "PSST!" },
+  einherji: { motion: "fountain", glyph: "mug", tone: "#fff6da", word: "SKÅL!" },
   surtr: { motion: "inferno", glyph: "flame", tone: "#ff6a2b", word: "RAGNARÖK!", shake: true },
-  valkyrie: { motion: "steal", glyph: "feather", tone: "#ffffff" },
+  valkyrie: { motion: "steal", glyph: "helm", tone: "#c9d3e6" },
   andvari: { motion: "cast", glyph: "ring", tone: "#ffc21a" },
-  sleipnir: { motion: "burst", glyph: "dash", tone: "#a9d8ff", word: "NEIGH!" },
-  jormungandr: { motion: "wall", glyph: "drop", tone: "#2fb8a8" },
-  hel: { motion: "burst", glyph: "skull", tone: "#e9f3ff" },
-  naga: { motion: "coil", glyph: "leaf", tone: "#3fbf5a" },
+  sleipnir: { motion: "streak", glyph: "horseshoe", tone: "#a9d8ff", word: "NEIGH!" },
+  jormungandr: { motion: "wall", glyph: "fang", tone: "#2fb8a8" },
+  hel: { motion: "rise", glyph: "skull", tone: "#e9f3ff" },
+  naga: { motion: "coil", glyph: "snake", tone: "#3fbf5a" },
 };
 
 export const effectOf = (racerId: string | undefined): Effect => EFFECTS[racerId ?? ""] ?? { motion: "burst", glyph: "star", tone: "#ffd23f" };
@@ -98,6 +111,12 @@ export const lying = (e: GameEvent) => (e.racerId === "wukong" && !e.ability ? (
 
 /** Whether an ability is about to do something, rather than wear off: then its card's words show. */
 export const showsCard = (e: GameEvent) => e.type === "ability" || e.type === "blocked" || (e.type === "skipped" && (e.ability === "hare" || !!e.value));
+
+const byDavy = (e: GameEvent | undefined) => e?.type === "moved" && !!e.leap && e.ability === "davyjones";
+/** Davy Jones drags a racer to the start: they go under the ground, and come up there together. */
+export const isDrag = (e: GameEvent | undefined) => byDavy(e) && e?.racerId !== "davyjones";
+/** His own move there. It has been shown with the one before. */
+export const isDragger = (e: GameEvent | undefined) => byDavy(e) && e?.racerId === "davyjones";
 
 /** The racers an ability is about to hit: its target, or everyone it moves or trips next. */
 export function targetsOf(e: GameEvent, pending: GameEvent[]): string[] {

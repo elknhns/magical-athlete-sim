@@ -1,8 +1,9 @@
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { Point } from "@/lib/board";
 import { isOnce, RACERS } from "@/lib/content";
-import { effectOf, LAUGHS, targetsOf } from "@/lib/effects";
+import { effectOf, isDrag, LAUGHS, targetsOf } from "@/lib/effects";
 import type { GameEvent } from "@/lib/protocol";
+import { UNDER_MS } from "@/lib/usePlayback";
 import { Glyph } from "./Glyph";
 import { RacerFace } from "./RacerFace";
 
@@ -44,8 +45,8 @@ const around = (p: Point, degrees: number, r: number): Point => ({ x: p.x + r * 
 const REACH = 0.95;
 const GROWING = 0.55;
 
-/** Suction cups along the outer edge of an arm that bends from a over b to c, each with the moment the arm's tip gets there. */
-function cupsAlong(a: Point, b: Point, c: Point, arm: number) {
+/** Points along an arm that bends from a over b to c, this far apart, each with the way it goes there and the moment the arm's tip gets there. */
+function along(a: Point, b: Point, c: Point, gap: number) {
   const n = 60;
   const points = Array.from({ length: n + 1 }, (_, i): Point => {
     const [t, u] = [i / n, 1 - i / n];
@@ -53,13 +54,13 @@ function cupsAlong(a: Point, b: Point, c: Point, arm: number) {
   });
   const run = [0];
   for (let i = 1; i <= n; i++) run.push(run[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
-  const count = Math.max(3, Math.round(run[n] / (arm * 0.62)));
+  const count = Math.max(3, Math.round(run[n] / gap));
   return Array.from({ length: count }, (_, k) => {
     const part = (k + 0.5) / count;
     const i = Math.min(n - 1, Math.max(1, run.findIndex((r) => r >= part * run[n])));
     const turn = angle(points[i - 1], points[i + 1]);
     // The arm eases in and out, so its tip isn't at half the way at a quarter of the time.
-    return { ...around(points[i], turn - 90, arm * 0.4), turn, after: (REACH * GROWING * Math.acos(1 - 2 * part)) / Math.PI };
+    return { ...points[i], turn, after: (REACH * GROWING * Math.acos(1 - 2 * part)) / Math.PI };
   });
 }
 
@@ -85,6 +86,101 @@ function Soul({ racerId, at, size, rise }: { racerId: string; at: Point; size: n
         )}
       </span>
     </span>
+  );
+}
+
+/** Two rows of teeth that snap shut on a racer. */
+function Jaws({ at, cell, delay }: { at: Point; cell: number; delay: number }) {
+  return [1, -1].map((side) => (
+    <span key={side} className="fx-jaw" style={{ left: at.x, top: at.y, width: cell * 3, height: cell * 1.3, "--side": side, animationDelay: `${delay}s` } as CSSProperties}>
+      <svg viewBox="-30 -26 60 26" className="size-full overflow-visible" stroke={INK} strokeWidth={2.4} strokeLinejoin="round">
+        <path d="M-30 -8C-30 -32 30 -32 30 -8Z" fill="#e8364a" />
+        <path d="M-28 -9L-22 0L-15 -9L-7.5 2L0 -9L7.5 2L15 -9L22 0L28 -9Z" fill="#fff" />
+      </svg>
+    </span>
+  ));
+}
+
+/** Davy Jones throws his anchor: the chain runs out behind it link by link, and it hooks the target. */
+function AnchorChain({ from, to, cell, delay, tone }: { from: Point; to: Point; cell: number; delay: number; tone: string }) {
+  // On the same space there is hardly any distance, so the chain always goes over in an arc.
+  const bend = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - cell * 1.7 };
+  const links = along(from, bend, to, cell * 0.36);
+  const hook = cell * 1.15;
+  return (
+    <>
+      {links.map((at, k) => (
+        <span key={k} className="fx-link" style={{ left: at.x, top: at.y, width: cell * 0.5, height: cell * (k % 2 ? 0.26 : 0.5), rotate: `${at.turn}deg`, animationDelay: `${delay + at.after}s` }}>
+          <Glyph name="link" tone={k % 2 ? "#6d7588" : tone} />
+        </span>
+      ))}
+      <span className="fx-hook" style={{ width: hook, height: hook, offsetPath: `path("M${from.x} ${from.y}Q${bend.x} ${bend.y} ${to.x} ${to.y}")`, animationDelay: `${delay}s`, animationDuration: `${REACH * GROWING}s` }}>
+        <Glyph name="anchor" tone={tone} />
+      </span>
+      <Ring at={to} size={cell * 2.6} tone={tone} delay={delay + REACH * GROWING} />
+    </>
+  );
+}
+
+/** The ground breaks open where a racer goes under or comes up. */
+export function Clods({ at, cell, delay }: { at: Point; cell: number; delay: number }) {
+  return Array.from({ length: 8 }, (_, i) => {
+    const side = (i - 3.5) / 3.5;
+    return (
+      <Flying key={i} from={{ x: at.x, y: at.y + cell * 0.4 }} to={{ x: at.x + side * cell * 1.3, y: at.y + cell * 0.7 }} size={cell * (0.2 + (i % 3) * 0.07)} delay={delay + (i % 3) * 0.05} time={0.5} lift={cell * (1.4 - Math.abs(side) * 0.6)}>
+        <span className="fx-clod" />
+      </Flying>
+    );
+  });
+}
+
+/** Njord fills his sails: the wind sweeps over the board, ahead or back, and his ship runs before it. */
+function Gale({ from, cell, width, height, delay, tone, back, glyph }: { from: Point; cell: number; width: number; height: number; delay: number; tone: string; back: boolean; glyph: ReactNode }) {
+  const [a, b] = back ? [width + cell, -cell * 2] : [-cell * 2, width + cell];
+  return (
+    <>
+      {Array.from({ length: 9 }, (_, i) => (
+        <span key={i} className="fx-gust" style={{ top: ((i * 4) % 9 + 0.5) * (height / 9), width: cell * (3 + (i % 3)), height: cell * 0.7, "--a": `${a}px`, "--b": `${b}px`, animationDelay: `${delay + i * 0.045}s` } as CSSProperties}>
+          <svg viewBox="0 0 80 14" className="size-full overflow-visible" fill="none" strokeLinecap="round" style={back ? { transform: "scaleX(-1)" } : undefined}>
+            {[INK, tone].map((c, k) => (
+              <path key={c} d="M0 11H66C76 11 76 1 68 1C62 1 62 7 67 7M14 5H50" stroke={c} strokeWidth={k ? 2.8 : 6} />
+            ))}
+          </svg>
+        </span>
+      ))}
+      <Flying from={{ x: a, y: from.y }} to={{ x: b, y: from.y }} size={cell * 2} delay={delay} time={0.95} lift={cell * 0.4}>
+        <span className="block size-full" style={back ? { transform: "scaleX(-1)" } : undefined}>
+          {glyph}
+        </span>
+      </Flying>
+    </>
+  );
+}
+
+const FAIRY = ["#d6a8ff", "#8ff0ff", "#fff6a8"];
+
+/** A fairy ring takes a racer in or lets it out: a whirling portal, and sparks that are drawn in or thrown out. */
+function Portal({ at, cell, out }: { at: Point; cell: number; /** The racer comes out here. */ out: boolean }) {
+  return (
+    <>
+      <span className={`fx-portal ${out ? "out" : ""}`} style={{ left: at.x, top: at.y, width: cell * 2.1, height: cell * 2.1 }}>
+        <svg viewBox="-20 -20 40 40" className="size-full overflow-visible" fill="none" strokeLinecap="round">
+          <circle r={18} fill="#2b1259" stroke={INK} strokeWidth={2} />
+          {[0, 120, 240].map((turn, i) => (
+            <path key={turn} d="M0 -2C6 -4 10 2 6 8C1 15 -11 12 -14 3" stroke={FAIRY[i]} strokeWidth={3} transform={`rotate(${turn})`} />
+          ))}
+          <circle r={18} stroke={FAIRY[0]} strokeWidth={1.6} strokeDasharray="4 5" />
+        </svg>
+      </span>
+      {Array.from({ length: 12 }, (_, i) => {
+        const [rim, middle] = [around(at, i * 30, cell * (1.5 + (i % 3) * 0.3)), around(at, i * 30 + 90, cell * 0.2)];
+        return (
+          <Flying key={i} from={out ? middle : rim} to={out ? rim : middle} size={cell * (0.2 + (i % 3) * 0.08)} delay={(out ? 0.15 : 0) + (i % 4) * 0.07} time={0.5}>
+            <span className="fx-spark" style={{ background: FAIRY[i % 3] }} />
+          </Flying>
+        );
+      })}
+    </>
   );
 }
 
@@ -211,7 +307,7 @@ function Rising({ at, gain, cell, width }: { at: Point; gain: number; cell: numb
 }
 
 /** What an event looks like on the board, in pixels of the board's box. Purely decorative: the card's words and the log say it too. */
-export function BoardEffects({ event, pending, at, cell, kick, width, height, track }: { event: GameEvent; pending: GameEvent[]; at: (racerId: string | undefined) => Point | undefined; cell: number; /** From the giant's boot to the start. */ kick?: { from: Point; to: Point }; width: number; height: number; /** The middle of every space, where they all matter. */ track: Point[] }) {
+export function BoardEffects({ event, pending, at, cell, kick, jumps, width, height, track }: { event: GameEvent; pending: GameEvent[]; at: (racerId: string | undefined) => Point | undefined; cell: number; /** From the giant's boot to the start. */ kick?: { from: Point; to: Point }; /** From where to where racers go without crossing the board. */ jumps: { from: Point; to: Point }[]; width: number; height: number; /** The middle of every space, where they all matter. */ track: Point[] }) {
   const from = at(event.racerId);
   if (!from) return null;
   const big = Math.max(34, cell * 1.05);
@@ -286,6 +382,36 @@ export function BoardEffects({ event, pending, at, cell, kick, width, height, tr
       </div>
     );
   }
+  if (event.tile === "ring" && (event.type === "tile" || event.type === "moved")) {
+    // Where it goes in, and then where it comes out.
+    const spot = event.type === "tile" ? from : (jumps[0]?.to ?? from);
+    return (
+      <div aria-hidden className="fx">
+        <Portal at={spot} cell={cell} out={event.type === "moved"} />
+        {event.type === "moved" && <Ring at={spot} size={cell * 3} tone={FAIRY[0]} delay={0.2} />}
+      </div>
+    );
+  }
+  if (isDrag(event)) {
+    return (
+      <div aria-hidden className="fx">
+        {jumps.map((jump, i) => (
+          <Fragment key={i}>
+            <Clods at={jump.from} cell={cell} delay={0.05} />
+            <Clods at={jump.to} cell={cell} delay={UNDER_MS / 1000} />
+          </Fragment>
+        ))}
+      </div>
+    );
+  }
+  if (event.type === "ferried" && event.ability === "fenrir") {
+    // The chains are drawn with his token, which they pull up: see Track.
+    return (
+      <div aria-hidden className="fx">
+        <Ring at={from} size={cell * 2.8} tone="#c9d3e6" delay={0.4} />
+      </div>
+    );
+  }
   if (event.type === "ferried") {
     return (
       <div aria-hidden className="fx">
@@ -332,7 +458,7 @@ export function BoardEffects({ event, pending, at, cell, kick, width, height, tr
   const aimed = fx.glyph === "arrow";
 
   let art: ReactNode;
-  switch (targets.length || !["cast", "steal", "swarm", "beam", "reach"].includes(fx.motion) ? fx.motion : "burst") {
+  switch (targets.length || !["cast", "steal", "swarm", "beam", "reach", "swap", "chain"].includes(fx.motion) ? fx.motion : "burst") {
     case "burst":
       art = Array.from({ length: 7 }, (_, i) => {
         // Mostly upwards, so that the glyphs don't hide the racer.
@@ -412,8 +538,9 @@ export function BoardEffects({ event, pending, at, cell, kick, width, height, tr
           <svg key={i} className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${width} ${height}`} fill="none" strokeLinecap="round">
             <path className="fx-reach" d={d} pathLength={1} stroke={INK} strokeWidth={cell * 0.42} style={{ animationDelay: `${start}s` }} />
             <path className="fx-reach" d={d} pathLength={1} stroke={fx.tone} strokeWidth={cell * 0.42 - 5} style={{ animationDelay: `${start}s` }} />
-            {cupsAlong(from, bend, t, cell * 0.42).map((cup, k) => (
-              <g key={k} transform={`translate(${cup.x} ${cup.y}) rotate(${cup.turn})`}>
+            {along(from, bend, t, cell * 0.26).map((cup, k) => (
+              // Suction cups, on the arm's outer edge.
+              <g key={k} transform={`translate(${cup.x} ${cup.y}) rotate(${cup.turn}) translate(0 ${-cell * 0.17})`}>
                 <ellipse className="fx-cup" rx={cell * 0.1} ry={cell * 0.07} fill="#fbeccb" stroke={INK} strokeWidth={2} style={{ animationDelay: `${start + cup.after}s`, animationDuration: `${REACH - cup.after}s` }} />
               </g>
             ))}
@@ -422,7 +549,130 @@ export function BoardEffects({ event, pending, at, cell, kick, width, height, tr
       });
       break;
     case "rings":
-      art = [0, 1, 2].map((i) => <Ring key={i} at={from} size={cell * 5} tone={fx.tone} delay={start + i * 0.14} />);
+      art = (
+        <>
+          {[0, 1, 2].map((i) => (
+            <Ring key={i} at={from} size={cell * 5} tone={fx.tone} delay={start + i * 0.14} />
+          ))}
+          {Array.from({ length: 6 }, (_, i) => (
+            <Flying key={i} from={from} to={around(from, i * 60 - 60, cell * 2.3)} size={big * 0.8} delay={start + 0.05} time={0.8} spin={fx.glyph === "kamboja" ? 160 : 0}>
+              {glyph}
+            </Flying>
+          ))}
+        </>
+      );
+      break;
+    case "fountain":
+      art = Array.from({ length: 9 }, (_, i) => {
+        const side = (i - 4) / 4;
+        return (
+          <Flying key={i} from={from} to={{ x: from.x + side * cell * 2.1, y: from.y + cell * (0.9 - Math.abs(side) * 0.3) }} size={big * (0.72 + (i % 3) * 0.12)} delay={start + (i % 4) * 0.06} time={0.8} lift={cell * (2.9 - Math.abs(side))} spin={side * 300}>
+            {glyph}
+          </Flying>
+        );
+      });
+      break;
+    case "drift":
+      art = Array.from({ length: 8 }, (_, i) => {
+        const x = from.x + (((i * 5) % 8) - 3.5) * cell * 0.5;
+        return (
+          <Flying key={i} from={{ x, y: from.y - cell * 2.4 }} to={{ x: x + (i % 2 ? 0.7 : -0.7) * cell, y: from.y + cell * 0.8 }} size={big * (0.7 + (i % 3) * 0.12)} delay={start + (i % 4) * 0.07} time={0.78} turn={i % 2 ? -35 : 35} spin={i % 2 ? 80 : -80}>
+            {glyph}
+          </Flying>
+        );
+      });
+      break;
+    case "streak":
+      art = Array.from({ length: 7 }, (_, i) => {
+        const y = from.y + (((i * 3) % 7) - 3) * cell * 0.34;
+        return (
+          <Flying key={i} from={{ x: from.x - cell * 2.4, y }} to={{ x: from.x + cell * 2.6, y }} size={big * (0.7 + (i % 3) * 0.14)} delay={start + i * 0.07} time={0.45}>
+            {glyph}
+          </Flying>
+        );
+      });
+      break;
+    case "rise":
+      art = Array.from({ length: 7 }, (_, i) => {
+        const x = from.x + (((i * 3) % 7) - 3) * cell * 0.45;
+        return (
+          <Flying key={i} from={{ x, y: from.y + cell * 0.9 }} to={{ x: x + (i % 2 ? 0.25 : -0.25) * cell, y: from.y - cell * (1.5 + (i % 3) * 0.4) }} size={big * (0.65 + (i % 3) * 0.15)} delay={start + i * 0.05} time={0.7}>
+            {glyph}
+          </Flying>
+        );
+      });
+      break;
+    case "strike":
+      art = (
+        <>
+          {[-1, 1, 0].map((side, i) => (
+            <Flying key={side} from={{ x: from.x + side * cell * 1.3, y: from.y - cell * 3.6 }} to={{ x: from.x + side * cell * 0.75, y: from.y - cell * 0.5 }} size={big * (side ? 1.4 : 2)} delay={start + i * 0.14} time={0.34}>
+              {glyph}
+            </Flying>
+          ))}
+          {[0, 1, 2].map((i) => (
+            <Ring key={i} at={from} size={cell * (2.2 + i * 0.7)} tone={fx.tone} delay={start + 0.28 + i * 0.14} />
+          ))}
+        </>
+      );
+      break;
+    case "tumble":
+      art = (
+        <Flying from={{ x: from.x + cell * 2.8, y: from.y - cell * 1.6 }} to={{ x: from.x - cell * 2.8, y: from.y + cell * 0.9 }} size={cell * 2} delay={start} time={0.95} spin={-620}>
+          {glyph}
+        </Flying>
+      );
+      break;
+    case "emblem":
+      art = (
+        <>
+          <span className="fx-rays" style={{ left: from.x, top: Math.max(cell * 0.7, from.y - cell * 1.25), width: cell * 4, height: cell * 4, color: fx.tone, animationDelay: `${start}s` }} />
+          <span className="fx-pop" style={{ left: from.x, top: Math.max(cell * 0.7, from.y - cell * 1.25), width: cell * 2.1, height: cell * 2.1, animationDelay: `${start}s` }}>
+            {glyph}
+          </span>
+        </>
+      );
+      break;
+    case "wings":
+      art = [-1, 1].map((side) => (
+        <span key={side} className="fx-pop" style={{ left: from.x + side * cell * 1.25, top: from.y - cell * 0.55, width: cell * 2, height: cell * 2, animationDelay: `${start}s` }}>
+          <span className="block size-full" style={{ transform: `scaleX(${side})` }}>
+            <span className="fx-beat">{glyph}</span>
+          </span>
+        </span>
+      ));
+      break;
+    case "chomp":
+      art = (
+        <>
+          <Jaws at={from} cell={cell} delay={start} />
+          {Array.from({ length: 6 }, (_, i) => (
+            <Flying key={i} from={from} to={around(from, i * 60, cell * 1.9)} size={big * 0.7} delay={start + 0.32} time={0.55} spin={260}>
+              {glyph}
+            </Flying>
+          ))}
+        </>
+      );
+      break;
+    case "swap":
+      art = targets.flatMap((t, i) => {
+        // Close together, so each goes round the other in a wide arc.
+        const lift = cell * 1.7;
+        return [
+          <Flying key={`${i}a`} from={from} to={t} size={big * 1.3} delay={start} time={0.9} lift={lift}>
+            {glyph}
+          </Flying>,
+          <Flying key={`${i}b`} from={t} to={from} size={big * 1.3} delay={start} time={0.9} lift={-lift}>
+            <Glyph name={fx.glyph} tone="#ff5c8a" />
+          </Flying>,
+        ];
+      });
+      break;
+    case "chain":
+      art = targets.map((t, i) => <AnchorChain key={i} from={from} to={t} cell={cell} delay={start} tone={fx.tone} />);
+      break;
+    case "gale":
+      art = <Gale from={from} cell={cell} width={width} height={height} delay={start} tone={fx.tone} back={(event.value ?? 1) < 0} glyph={glyph} />;
       break;
     case "coil":
       art = [from, ...targets].flatMap((p, i) =>
@@ -443,9 +693,15 @@ export function BoardEffects({ event, pending, at, cell, kick, width, height, tr
       art = (
         <span className="absolute inset-0 overflow-hidden rounded-xl">
           <svg className="fx-wave" viewBox="0 0 200 100" preserveAspectRatio="none" style={{ animationDelay: `${start}s` }}>
-            <path d="M40 -5C10 10 60 25 30 40C5 55 60 70 30 85C20 92 30 100 40 105H200V-5Z" fill={fx.tone} stroke={INK} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+            <path d="M40 -5C10 10 60 25 30 40C5 55 60 70 30 85C20 92 30 100 40 105H185C195 85 165 70 190 55C205 40 165 25 185 10L180 -5Z" fill={fx.tone} stroke={INK} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
             <path d="M52 -5C22 10 72 25 42 40C17 55 72 70 42 85C32 92 42 100 52 105" fill="none" stroke="#fff" strokeWidth={5} vectorEffect="non-scaling-stroke" />
           </svg>
+          {/* Her shells tumble along in the surf. */}
+          {[0.15, 0.4, 0.65, 0.88].map((y, i) => (
+            <Flying key={y} from={{ x: width + cell, y: height * y }} to={{ x: -cell, y: height * y }} size={big * (1 + (i % 2) * 0.4)} delay={start + 0.08 + (i % 2) * 0.08} time={0.7} lift={i % 2 ? cell * 0.6 : -cell * 0.6} spin={-540}>
+              <Glyph name={fx.glyph} tone="#ffb3c7" />
+            </Flying>
+          ))}
         </span>
       );
       break;
@@ -453,8 +709,14 @@ export function BoardEffects({ event, pending, at, cell, kick, width, height, tr
       art = (
         <span className="fx-dawn absolute inset-0 overflow-hidden rounded-xl" style={{ animationDelay: `${start - 0.3}s` }}>
           <span className="fx-sunrise" style={{ width: Math.min(width, height) * 0.9, height: Math.min(width, height) * 0.9, animationDelay: `${start - 0.3}s` }}>
-            {glyph}
+            <Glyph name="sun" tone="#ffcb2f" />
           </span>
+          {/* The temples of Prambanan, built in one night. */}
+          {[-1, 1, 0].map((side) => (
+            <span key={side} className="fx-temple" style={{ left: width / 2 + side * Math.min(width, height) * 0.27, width: Math.min(width, height) * (side ? 0.36 : 0.52), height: Math.min(width, height) * (side ? 0.36 : 0.52), animationDelay: `${start - 0.1 + Math.abs(side) * 0.12}s` }}>
+              {glyph}
+            </span>
+          ))}
         </span>
       );
       break;
@@ -464,7 +726,7 @@ export function BoardEffects({ event, pending, at, cell, kick, width, height, tr
     <div aria-hidden className="fx">
       {art}
       {fx.word && (
-        <span className="fx-word sign-text" style={{ left: Math.min(Math.max(from.x, 70), width - 70), top: Math.max(28, from.y - cell * 1.3), color: fx.tone, animationDelay: `${start}s` }}>
+        <span className="fx-word sign-text" style={{ left: Math.min(Math.max(from.x, 70), width - 70), top: fx.motion === "emblem" ? (from.y > cell * 3 ? from.y - cell * 2.6 : from.y + cell * 1.3) : Math.max(28, from.y - cell * 1.3), color: fx.tone, animationDelay: `${start}s` }}>
           {fx.word}
         </span>
       )}

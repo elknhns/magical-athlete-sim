@@ -97,3 +97,22 @@ test("a trip counts for Surtr once it has been shown, and for the Einherji once 
   expect(result.current.runners[0]).toMatchObject({ tokens: 2 });
   expect(result.current.runners[0].tripped).toBeFalsy();
 });
+
+test("Davy Jones goes to the start together with the racer he drags", () => {
+  const { result, rerender } = play([], [runner("davyjones", 7), runner("phaethon", 8)]);
+  const log = logged(
+    { type: "moved", racerId: "phaethon", from: 8, to: 0, leap: true, ability: "davyjones" },
+    { type: "flipped", racerId: "phaethon", value: 1 },
+    { type: "moved", racerId: "davyjones", from: 7, to: 0, leap: true, ability: "davyjones" },
+  );
+  rerender({ log, runners: [runner("davyjones", 0), runner("phaethon", 0)] });
+  wait(0);
+  expect(result.current.runners.map((r) => r.pos)).toEqual([0, 0]);
+  expect(result.current.leaping).toEqual(new Set(["davyjones", "phaethon"]));
+  wait(1500);
+  expect(result.current.now?.event.type).toBe("flipped");
+  expect(result.current.runners.map((r) => r.pos)).toEqual([0, 0]);
+  wait(300);
+  wait(0);
+  expect(result.current.now).toBeUndefined();
+});

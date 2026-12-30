@@ -28,6 +28,7 @@ func TestShowTime(t *testing.T) {
 		"serpent":    {[]engine.Event{{Type: engine.EvAbility, RacerID: "jormungandr"}}, 2200 * time.Millisecond},
 		"rising":     {[]engine.Event{{Type: engine.EvSkipped}, {Type: engine.EvSkipped, RacerID: "einherji", Value: 2}}, 2700 * time.Millisecond},
 		"dragged":    {[]engine.Event{{Type: engine.EvMoved, From: 8, To: 5, Ability: "kraken"}}, 950 * time.Millisecond},
+		"davy jones": {[]engine.Event{{Type: engine.EvMoved, RacerID: "hare", From: 8, Ability: "davyjones", Leap: true}, {Type: engine.EvMoved, RacerID: "davyjones", From: 7, Ability: "davyjones", Leap: true}}, 1500 * time.Millisecond},
 		"start":      {[]engine.Event{{Type: engine.EvRevealed}, {Type: engine.EvStartRolled}, {Type: engine.EvRaceStarted}}, 6500 * time.Millisecond},
 		"short walk": {[]engine.Event{{Type: engine.EvMoved, From: 1, To: 2}}, 950 * time.Millisecond},
 		"finish":     {[]engine.Event{{Type: engine.EvFinished, Place: 1}}, 2 * time.Second},

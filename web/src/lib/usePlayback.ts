@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameEvent, Runner } from "./protocol";
 import type { Logged } from "./useRoom";
 import { isOnce } from "./content";
+import { isDrag, isDragger } from "./effects";
 import { SLIDE_MS, STEP_MS } from "./useSteppedPositions";
 
 /** Blown by a tile or pushed back by an ability: the token slides instead of walking. */
@@ -25,6 +26,10 @@ export const BOOT_MS = 1300;
 /** The racer flies down, whirling, and goes on whirling there. */
 export const KICKED_MS = 2800;
 
+/** Dragged off by Davy Jones: a racer sinks into the ground with him, and after this long they come up at the start. */
+export const UNDER_MS = 750;
+export const DRAG_MS = 1500;
+
 /** The whole board burns, and Surtr laughs. */
 export const RAGNAROK_MS = 5000;
 /** Jörmungandr closes his circle, and stands like a wall. */
@@ -36,6 +41,8 @@ export const RISE_MS = 2200;
 function pause(e: GameEvent): number {
   switch (e.type) {
     case "moved":
+      if (isDrag(e)) return DRAG_MS;
+      if (isDragger(e)) return 0;
       if (e.leap) return e.tile === "boot" ? KICKED_MS : 850;
       if (slides(e)) return 500 + distance(e) * SLIDE_MS;
       // Let the token walk the whole way, a space at a time, and its count reach 0.
@@ -133,11 +140,13 @@ export function usePlayback(log: Logged[], runners: Runner[]): Playback {
   const shown = log.filter((x) => x.seq <= played);
   const pending = log.filter((x) => x.seq > played).map((x) => x.event);
   const latest = last?.event;
+  // Davy Jones goes along with the racer he drags, though his own move comes after it (and after Phaethon turns).
+  const along = isDrag(shown.findLast((x) => x.event.type === "moved")?.event) ? pending.find(isDragger) : undefined;
   const leaping = new Set(
-    latest?.type === "swapped" ? latest.moves?.map((m) => m.racerId) : latest?.type === "moved" && latest.leap ? [latest.racerId!] : [],
+    latest?.type === "swapped" ? latest.moves?.map((m) => m.racerId) : latest?.type === "moved" && latest.leap && !isDragger(latest) ? [latest.racerId!, ...(along ? [along.racerId!] : [])] : [],
   );
   const sliding = new Set(latest && slides(latest) ? [latest.racerId!] : []);
-  return { shown, pending, runners: undo(runners, pending), leaping, sliding, now: last && last.seq > done ? last : undefined };
+  return { shown, pending, runners: undo(runners, pending.filter((e) => e !== along)), leaping, sliding, now: last && last.seq > done ? last : undefined };
 }
 
 /** What each trip adds to an Einherji's moves. */

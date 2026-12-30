@@ -90,12 +90,6 @@ const GLYPHS = {
       <path d="M-11 11L4 -4" fill="none" />
     </>
   ),
-  leaf: (tone) => (
-    <>
-      <path d="M-9 8C-11 -4 0 -10 10 -9C11 2 3 11 -9 8Z" fill={tone} />
-      <path d="M-9 8L4 -4" fill="none" />
-    </>
-  ),
   shield: (tone) => (
     <>
       <path d="M0 -11L10 -8V0C10 6 4 9 0 11C-4 9 -10 6 -10 0V-8Z" fill={tone} />
@@ -154,6 +148,224 @@ const GLYPHS = {
     <>
       <path d="M-7 10V-6L-3 -11H4L7 -7V10Z" fill={tone} />
       <path d="M-2.5 6V-6M-2.5 -5L3.5 -1M-2.5 0L3.5 4" fill="none" strokeWidth={2} strokeLinecap="round" />
+    </>
+  ),
+  cucumber: (tone) => (
+    <g transform="rotate(-35)">
+      <path d="M-12 0C-12 -4.5 -6 -5.5 0 -5.5S11 -5 12 0S6 5.5 0 5.5S-12 4.5 -12 0Z" fill={tone} />
+      <path d="M-8 -2.4H-4M-1 -3H4M-5 0.6H0M3 0.6H8M-8 2.8H-5M-1 3.2H4" fill="none" stroke="#d6f5a8" strokeLinecap="round" />
+      <path d="M12 0L13.5 -2" fill="none" strokeWidth={2.4} strokeLinecap="round" />
+    </g>
+  ),
+  carrot: (tone) => (
+    <>
+      <path d="M-6 -1L-13 -5L-10 0L-13 5L-6 1Z" fill="#3fbf5a" />
+      <path d="M12 0C6 5 0 6 -5 5C-8 3 -8 -3 -5 -5C0 -6 6 -5 12 0Z" fill={tone} />
+      <path d="M-2 -5V-2M2 5V2M5 -3.6V-1.4" fill="none" />
+    </>
+  ),
+  shell: (tone) => (
+    <>
+      <path d="M-11 5C-11 -13 11 -13 11 5Z" fill={tone} />
+      <path d="M-4 -3L0 -5.5L4 -3V1L0 3.5L-4 1ZM-4 -3L-8 -5M4 -3L8 -5M0 -5.5V-8.5M-4 1L-7 5M4 1L7 5" fill="none" />
+      <path d="M-12.5 5H12.5V8.5H-12.5Z" fill="#ffe08a" />
+    </>
+  ),
+  impact: path("M0 -12L2.6 -5L9 -9L6 -2.4L12.5 1L5.6 3L7.5 10L1.5 5.6L-3 12L-3.6 5L-10.5 7L-6.4 1.4L-12.5 -3L-5.4 -3.4L-7 -10L-1.8 -5.4Z"),
+  astra: (tone) => (
+    <>
+      <path d="M-12 -1H5V1H-12Z" fill="#8a4a1f" />
+      <path d="M12 -9C1 -9 1 9 12 9C7 5 7 -5 12 -9Z" fill={tone} />
+      <path d="M4 -3L12.5 0L4 3Z" fill="#ff4d5e" />
+      <path d="M-12 -1L-13.5 -5H-8L-5 0L-8 5H-13.5L-12 1Z" fill="#fff" />
+    </>
+  ),
+  ink: path("M0 -11C2 -7 5 -8 8 -9C9 -6 6 -4 11 -1C12 3 7 2 7 5C8 9 4 8 2 7C1 12 -3 12 -3 7C-6 9 -10 9 -8 5C-13 4 -12 -1 -7 -1C-11 -6 -7 -9 -4 -6C-3 -8 -2 -10 0 -11Z"),
+  horns: (tone) => (
+    <>
+      <path d="M-6 0C-13 1 -14 -7 -9 -12C-9.5 -7 -7 -5 -4 -5ZM6 0C13 1 14 -7 9 -12C9.5 -7 7 -5 4 -5Z" fill="#ffd23f" />
+      <path d="M-7 9V0C-7 -9 7 -9 7 0V9L3 6V2L0 4L-3 2V6Z" fill={tone} />
+    </>
+  ),
+  mouth: (tone) => (
+    <>
+      <path d="M-11 0C-7 -7 -3 -9 0 -5.5C3 -9 7 -7 11 0C7 9 -7 9 -11 0Z" fill={tone} />
+      <path d="M-7 0C-3 -3 3 -3 7 0C3 4 -3 4 -7 0Z" fill={INK} />
+    </>
+  ),
+  orb: (tone) => (
+    <>
+      <path d="M-7 11L-5 6H5L7 11Z" fill="#ffd23f" />
+      <circle cy={-1.5} r={9} fill={tone} />
+      <path d="M-4 1C-2 -2 1 2 4 -1" fill="none" stroke="#fff" strokeLinecap="round" />
+      <circle cx={-3.4} cy={-5} r={1.8} fill="#fff" stroke="none" />
+    </>
+  ),
+  sandal: (tone) => (
+    <>
+      <path d="M-4 3C-12 2 -13.5 -6 -10 -12C-8.5 -9 -6 -9 -4 -9C-5 -7 -3 -6 -1 -6C-2 -3 -1 0 0 3Z" fill={tone} />
+      <path d="M-7 5C-2 1 4 5 11 4C13 7 11 9 8 9H-5C-8 9 -9 7 -7 5Z" fill="#ffb02e" />
+      <path d="M0 4L4 8M5 4.4L1 8.6" fill="none" />
+    </>
+  ),
+  spear: (tone) => (
+    <>
+      <path d="M-13 -1H5V1H-13Z" fill="#8a4a1f" />
+      <path d="M3 0L5 -4.5C9 -3.6 11 -2 13 0C11 2 9 3.6 5 4.5Z" fill={tone} />
+      <path d="M3 -2.5V2.5" fill="none" stroke="#ff4d5e" strokeWidth={3} />
+    </>
+  ),
+  chaos: (tone) => (
+    <>
+      {[0, 45, 90, 135].map((turn) => (
+        <path key={turn} d="M-1.2 -6.5H-3.6L0 -12.5L3.6 -6.5H1.2V6.5H3.6L0 12.5L-3.6 6.5H-1.2Z" fill={tone} transform={`rotate(${turn}) scale(${turn % 90 ? 0.82 : 1})`} />
+      ))}
+      <circle r={3.4} fill="#ff4d5e" />
+    </>
+  ),
+  moon: (tone) => (
+    <>
+      <path d="M3 -11.5A11.5 11.5 0 1 0 11.5 5A9.5 9.5 0 0 1 3 -11.5Z" fill={tone} />
+      <path d="M8 -9L9 -6.5L11.5 -6L9.5 -4.2L10 -1.6L8 -3L6 -1.6L6.5 -4.2L4.5 -6L7 -6.5Z" fill="#ffe14d" strokeWidth={1.2} />
+    </>
+  ),
+  gada: (tone) => (
+    <g transform="rotate(40)">
+      <path d="M-1.8 0H1.8V11H-1.8Z" fill="#c23b4a" />
+      <path d="M-3 10H3V13H-3Z" fill={tone} />
+      <path d="M-7 -5C-7 -13 7 -13 7 -5C7 0 4 2 0 2S-7 0 -7 -5Z" fill={tone} />
+      <path d="M-6 -6H6M-3 -10V1M3 -10V1" fill="none" />
+      <path d="M-2 -11L0 -14L2 -11Z" fill={tone} />
+    </g>
+  ),
+  conch: (tone) => (
+    <>
+      <path d="M-11 8C-12 -1 -7 -10 1 -10C9 -10 13 -3 10 2C8 6 3 5 3 1C3 -2 6 -2 6 0C5 9 -5 12 -11 8Z" fill={tone} />
+      <path d="M-8 1L-3 5M-5 -5L1 0M1 -10L3 -5" fill="none" />
+    </>
+  ),
+  wing: (tone) => (
+    <>
+      <path d="M-12 9C-12 -4 -4 -11 12 -11C10 -8 8 -7 7 -6.5C9 -6 9 -5 9 -5C7 -2 5 -2 4 -2C5 -1 5 0 5 0C3 3 1 3 0 2.6C0 4 -1 5 -1 5C-4 7 -8 6 -12 9Z" fill={tone} />
+      <path d="M-9 4C-6 -2 0 -6 7 -6.5M-7 5C-4 1 0 -1 4 -2" fill="none" />
+    </>
+  ),
+  mask: (tone) => (
+    <>
+      <path d="M-11 -3L-12 -9L-7 -8L-5 -12.5L0 -10L5 -12.5L7 -8L12 -9L11 -3Z" fill={tone} />
+      <path d="M-10 -3H10V4C10 9 5 12 0 12S-10 9 -10 4Z" fill="#e8364a" />
+      <circle cx={-4.6} cy={0.6} r={3} fill="#fff" />
+      <circle cx={4.6} cy={0.6} r={3} fill="#fff" />
+      <circle cx={-4.2} cy={1} r={1.2} fill={INK} stroke="none" />
+      <circle cx={4.2} cy={1} r={1.2} fill={INK} stroke="none" />
+      <path d="M-6 5.5H6V9H-6ZM-3 5.5V9M0 5.5V9M3 5.5V9" fill="#fff" strokeWidth={1.2} />
+    </>
+  ),
+  caping: (tone) => (
+    <>
+      <path d="M0 -9L13 5C7 10 -7 10 -13 5Z" fill={tone} />
+      <path d="M0 -9L-5 8M0 -9L5 8M-7.5 -1C-3 1.5 3 1.5 7.5 -1" fill="none" />
+    </>
+  ),
+  kamboja: (tone) => (
+    <>
+      {[0, 72, 144, 216, 288].map((turn) => (
+        <path key={turn} d="M0 0C-7 -3 -6 -12 0 -12C6 -12 6 -4 0 0Z" fill={tone} transform={`rotate(${turn})`} />
+      ))}
+      <circle r={3.4} fill="#ffcb2f" stroke="none" />
+    </>
+  ),
+  candi: (tone) => (
+    <>
+      <path d="M-11 11V6.5H-8.5V2.5H-6.5V-1.5H-4.8V-5.5H-2.6L0 -12.5L2.6 -5.5H4.8V-1.5H6.5V2.5H8.5V6.5H11V11Z" fill={tone} strokeWidth={1.2} />
+      <path d="M-8.5 6.5H8.5M-6.5 2.5H6.5M-4.8 -1.5H4.8" fill="none" strokeWidth={0.9} />
+      <path d="M-2.2 11V7C-2.2 4.5 2.2 4.5 2.2 7V11Z" fill={INK} stroke="none" />
+    </>
+  ),
+  windmill: (tone) => (
+    <>
+      <path d="M-5 12L-3.4 -3C-3 -7 3 -7 3.4 -3L5 12Z" fill="#fff" />
+      <path d="M-1.6 12V8C-1.6 6 1.6 6 1.6 8V12Z" fill="#8a4a1f" />
+      <g className="fx-sails">
+        {[0, 90, 180, 270].map((turn) => (
+          <path key={turn} d="M0 0V-12M0 -11.5H4.4V-3H0" fill={tone} transform={`translate(0 -3) rotate(${turn + 20})`} />
+        ))}
+      </g>
+      <circle cy={-3} r={1.6} fill={INK} stroke="none" />
+    </>
+  ),
+  shoe: (tone) => (
+    <>
+      <path d="M-8 -11H2V0C7 0 12 3 12 8H-8Z" fill={tone} />
+      <path d="M-9 8H12.5V12H-9Z" fill="#5b6275" />
+      <path d="M-8 -7H2M-8 -3H2" fill="none" />
+      <circle cx={5} cy={4.4} r={1.1} fill={INK} stroke="none" />
+      <circle cx={8.6} cy={5.4} r={1.1} fill={INK} stroke="none" />
+    </>
+  ),
+  helm: (tone) => (
+    <>
+      <path d="M-6 1C-13 0 -14 -7 -12 -12C-10 -9 -8 -9 -6 -8ZM6 1C13 0 14 -7 12 -12C10 -9 8 -9 6 -8Z" fill="#fff" />
+      <path d="M-7.5 9V-1C-7.5 -11 7.5 -11 7.5 -1V9L3 11V4H1.4V8H-1.4V4H-3V11Z" fill={tone} />
+      <path d="M-7 0H7" fill="none" />
+    </>
+  ),
+  rainbow: (tone) => (
+    <>
+      <path d="M-10 8A10 10 0 0 1 10 8" fill="none" strokeWidth={9.6} />
+      <path d="M-12 8A12 12 0 0 1 12 8" fill="none" stroke={tone} strokeWidth={2.6} />
+      <path d="M-9.6 8A9.6 9.6 0 0 1 9.6 8" fill="none" stroke="#ffd23f" strokeWidth={2.6} />
+      <path d="M-7.2 8A7.2 7.2 0 0 1 7.2 8" fill="none" stroke="#5cc6f0" strokeWidth={2.6} />
+      <path d="M-13 10C-14 6 -9 5 -8.5 7C-5 6 -5 11 -8 11H-11ZM13 10C14 6 9 5 8.5 7C5 6 5 11 8 11H11Z" fill="#fff" />
+    </>
+  ),
+  horseshoe: (tone) => (
+    <>
+      <path d="M-9 10L-5 10C-4 6 -5.5 4 -5.5 0A5.5 5.5 0 0 1 5.5 0C5.5 4 4 6 5 10L9 10C9 6 10.5 4 10.5 -1A10.5 10.5 0 0 0 -10.5 -1C-10.5 4 -9 6 -9 10Z" fill={tone} />
+      {[[-7.6, 3], [-7, -4], [0, -8], [7, -4], [7.6, 3]].map(([x, y]) => (
+        <circle key={x} cx={x} cy={y} r={0.9} fill={INK} stroke="none" />
+      ))}
+    </>
+  ),
+  /** A link of a chain that runs from left to right. */
+  link: (tone) => (
+    <>
+      <rect x={-12} y={-6} width={24} height={12} rx={6} fill="none" strokeWidth={7} />
+      <rect x={-12} y={-6} width={24} height={12} rx={6} fill="none" stroke={tone} strokeWidth={3.8} />
+    </>
+  ),
+  acorn: (tone) => (
+    <>
+      <path d="M-8 -2C-8 6 -3 9 0 12C3 9 8 6 8 -2Z" fill={tone} />
+      <path d="M-10 -2C-10 -10 10 -10 10 -2Z" fill="#8a5a2b" />
+      <path d="M0 -8V-12M-5 -4H-3M-1 -5.5H1M3 -4H5" fill="none" strokeLinecap="round" />
+    </>
+  ),
+  mug: (tone) => (
+    <>
+      <path d="M6 -4H11C13 -4 13 6 11 6H6" fill="none" strokeWidth={5} />
+      <path d="M6 -4H11C13 -4 13 6 11 6H6" fill="none" stroke="#b8763a" strokeWidth={2.2} />
+      <path d="M-8 -5H7V11H-8Z" fill="#b8763a" />
+      <path d="M-8 -1H7M-8 7H7" fill="none" stroke="#c9d3e6" strokeWidth={2.2} />
+      <path d="M-10 -4C-12 -9 -7 -11 -5 -9C-3 -13 3 -13 4 -9C8 -11 11 -7 8 -4C6 -2 5 -4 3 -4V0H0V-4Z" fill={tone} />
+    </>
+  ),
+  fang: path("M-8 -10H8C8 0 4 7 0 12C-4 7 -8 0 -8 -10Z"),
+  longship: (tone) => (
+    <>
+      <path d="M0 -12V4" fill="none" strokeWidth={2.4} />
+      <path d="M-8 -11H8C10 -7 10 -4 8 0H-8C-6 -4 -6 -7 -8 -11Z" fill={tone} />
+      <path d="M-3 -11C-1 -7 -1 -4 -3 0M3 -11C5 -7 5 -4 3 0" fill="none" stroke="#ff5a5f" strokeWidth={2.4} />
+      <path d="M-12 -1C-11 3 -9 4 -7 4H7C9 4 11 3 12 -3C14 4 10 11 5 11H-5C-10 11 -13 5 -12 -1Z" fill="#a8642f" />
+    </>
+  ),
+  snake: (tone) => (
+    <>
+      <path d="M-10 9C-1 13 4 6 -1 2C-7 -2 -4 -9 3 -8" fill="none" strokeWidth={7.6} strokeLinecap="round" />
+      <path d="M-10 9C-1 13 4 6 -1 2C-7 -2 -4 -9 3 -8" fill="none" stroke={tone} strokeWidth={4.4} strokeLinecap="round" />
+      <path d="M1 -12C7 -14 12 -10 12 -7C10 -3 4 -3 1 -5Z" fill={tone} />
+      <path d="M1 -11L0 -14L3.4 -12.6L5 -14.5L6.8 -12.4Z" fill="#ffd23f" strokeWidth={1.1} />
+      <circle cx={6.6} cy={-8.6} r={1.2} fill={INK} stroke="none" />
     </>
   ),
   star: path("M0 -11L3.2 -4.4L10.5 -3.4L5.2 1.7L6.5 8.9L0 5.5L-6.5 8.9L-5.2 1.7L-10.5 -3.4L-3.2 -4.4Z"),

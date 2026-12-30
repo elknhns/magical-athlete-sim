@@ -1,5 +1,5 @@
 import type { Point } from "./board";
-import { targetsOf } from "./effects";
+import { isDrag, targetsOf } from "./effects";
 import type { Decision, MatchView } from "./protocol";
 import type { Playback } from "./usePlayback";
 
@@ -41,7 +41,7 @@ export function focusOf({ now, pending }: Playback, match: MatchView, decision?:
     case "lights":
       return [];
   }
-  return [e.racerId ?? ""];
+  return isDrag(e) ? [e.racerId ?? "", "davyjones"] : [e.racerId ?? ""];
 }
 
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
