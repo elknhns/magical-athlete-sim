@@ -8,7 +8,7 @@ import (
 // The Norse pack. plain and plain2 have abilities that don't matter here.
 
 func TestSkuld(t *testing.T) {
-	s := race(t, []int{5, 2, 4, 3, 6, 1}, at{plain2, 0}, at{"skuld", 3}, at{"hare", 20})
+	s := race(t, []int{5, 2, 4, 3, 6, 1}, at{plain2, 0}, at{"skuld", 3}, at{"tortoise", 20})
 	roll(t, s)
 	if d := s.Race.Decision; d == nil || d.PlayerID != "B" || d.Roll != 5 || !slices.Equal(d.Targets, []string{plain2}) {
 		t.Fatalf("got %+v", d)
@@ -18,7 +18,8 @@ func TestSkuld(t *testing.T) {
 	// Her own roll isn't another's, and her round starts again after it.
 	roll(t, s)
 	wantPos(t, s, map[string]int{"skuld": 7})
-	roll(t, s) // the hare is alone in the lead and sleeps, so this is plain2's
+	roll(t, s) // the Tortoise plods on
+	roll(t, s)
 	decide(t, s, DecideCarve, false, "")
 	if s.runner("skuld").Echoed {
 		t.Fatal("declining keeps it for later in the round")
@@ -270,7 +271,7 @@ func TestJormungandr(t *testing.T) {
 	}{
 		{plain, 2, 3, 4}, {plain, 2, 4, 6}, {plain, 2, 1, 3}, // stopped, past, not there yet
 		{plain, 4, 3, 4}, {plain, 4, 4, 8}, {plain, 5, 1, 6}, // held, off, ahead of him
-		{"hermes", 2, 3, 5}, {"tortoise", 2, 0, 4}, {"tortoise", 4, 0, 4}, {"hare", 2, 2, 4},
+		{"hermes", 2, 3, 5}, {"tortoise", 2, 0, 4}, {"tortoise", 4, 0, 4}, {"phaethon", 2, 2, 4},
 	} {
 		s := race(t, []int{tc.die}, at{tc.racer, tc.from}, at{"jormungandr", 4}, at{"medusa", 0})
 		roll(t, s)

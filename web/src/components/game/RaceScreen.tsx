@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { boardById, isOnce } from "@/lib/content";
-import { effectOf, isDrag, lossOf, showsCard } from "@/lib/effects";
+import { effectAt, isDrag, lossOf, showsCard } from "@/lib/effects";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import { pointsNow } from "@/lib/seats";
@@ -87,7 +87,7 @@ export function RaceScreen({
   const dragged = shown.some((x) => x.seq > (latest?.seq ?? 0) && isDrag(x.event));
   const caption = latest && showsCard(latest.event) && !dragged && (latest === now || !lossOf(latest.event)) ? latest : undefined;
   const kick = now?.event.type === "tile" && now.event.tile === "boot";
-  const shake = kick || (now?.event.type === "ability" && effectOf(now.event.racerId).shake);
+  const shake = kick || (now?.event.type === "ability" && effectAt(now.event).shake);
   const thrower = match.runners.find((r) => r.racerId === now?.event.racerId)?.playerId;
   const racers = match.runners.map((r) => r.racerId);
   const racing = match.runners.find((r) => r.playerId === room.youId)?.racerId;

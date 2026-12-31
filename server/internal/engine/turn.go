@@ -8,8 +8,9 @@ import (
 
 // A turn, in order:
 //
-//  1. Start (startTurn): a tripped racer loses its turn, and so may the
-//     Hare. Until then it doesn't move itself on others' turns either. Then
+//  1. Start (startTurn): a tripped racer loses its turn, and so does a Hare
+//     that fell asleep. Until then it
+//     doesn't move itself on others' turns either. Then
 //     what happens "at the start of my turn", and the powers that replace
 //     the roll. A racer that trips here loses this turn's roll instead of
 //     its next turn.
@@ -95,7 +96,8 @@ func (s *State) startTurn() {
 		spent := s.has(a, "echo") && a.Echoed
 		if a.Tripped && !spent {
 			s.getUp(a)
-		} else if spent || s.has(a, "hare") && s.soleFirst(a) {
+		} else if spent || a.Asleep {
+			a.Asleep = false
 			e := event(EvSkipped, a)
 			e.Ability = a.RacerID
 			s.emit(e)
@@ -118,9 +120,10 @@ func (s *State) startTurn() {
 	}
 }
 
-// getUp: a lost its turn to a trip, and stands again.
+// getUp: a lost its turn to a trip, and stands again. A Hare that slept too
+// has slept enough.
 func (s *State) getUp(a *Runner) {
-	a.Tripped = false
+	a.Tripped, a.Asleep = false, false
 	e := event(EvSkipped, a)
 	if a.Rising {
 		a.Rising, e.Value = false, einherjiGain
@@ -227,11 +230,14 @@ func (s *State) rollAndMove(dice, extra int) {
 		s.emit(ability(a, nil, total(rolled)))
 		rolled = s.rollFor(a, dice)
 	}
-	if n := s.owner("skuld", a); n != nil && !n.Echoed && !s.sheltered(a) &&
+	// A Hare that fell asleep has no move for Skuld to change.
+	napping := s.has(a, "hare") && dozed(rolled)
+	if n := s.owner("skuld", a); n != nil && !n.Echoed && !s.sheltered(a) && !napping &&
 		s.ask(prompt(n, DecideCarve, Decision{Roll: total(rolled), Targets: []string{a.RacerID}})).Use {
 		n.Echoed = true
 		s.emit(ability(n, a, total(rolled)))
 		rolled = s.rollFor(a, dice)
+		napping = s.has(a, "hare") && dozed(rolled)
 	}
 	v := total(rolled)
 	first, last := s.remembered(a, rolled)
@@ -265,12 +271,16 @@ func (s *State) rollAndMove(dice, extra int) {
 	} else if asleep != nil {
 		// Announced first, so that everyone sees why it only moves 1.
 		s.emit(ability(asleep, a, 0))
-		if !s.has(a, "atalanta") {
+		if !s.has(a, "atalanta") && !napping {
 			s.walk(a, 1, v)
 		}
 		s.trip(a, asleep)
-	} else {
+	} else if !napping {
 		s.moveByRoll(a, v, dice, extra)
+	}
+	if napping {
+		a.Asleep = true
+		s.emit(event(EvSlept, a))
 	}
 	s.repeat(a, last)
 }
@@ -285,10 +295,10 @@ func total(dice []int) (sum int) {
 
 // remembered picks the one die of a's roll that the Sphinx compares with the
 // roll before, and the one that stays on the table as the last roll. Sun
-// Wukong throws his dice in turn, so those are his first and his last. Two
-// dice thrown at once count as the higher of the two.
+// Wukong and the Hare throw their dice in turn, so those are their first and
+// their last. Two dice thrown at once count as the higher of the two.
 func (s *State) remembered(a *Runner, rolled []int) (first, last int) {
-	if s.has(a, "wukong") {
+	if s.has(a, "wukong") || s.has(a, "hare") {
 		return rolled[0], rolled[len(rolled)-1]
 	}
 	v := slices.Max(rolled)
@@ -296,7 +306,7 @@ func (s *State) remembered(a *Runner, rolled []int) (first, last int) {
 }
 
 // rollFor rolls for a's move and returns each die. Sun Wukong throws another
-// die after every 6, one at a time.
+// die after every 6, one at a time, and the Hare as long as he dares to.
 func (s *State) rollFor(a *Runner, dice int) (rolled []int) {
 	throw := func(n int) {
 		for range n {
@@ -312,8 +322,21 @@ func (s *State) rollFor(a *Runner, dice int) (rolled []int) {
 		s.ask(prompt(a, DecideThrow, Decision{Roll: total(rolled)}))
 		throw(1)
 	}
+	for s.has(a, "hare") && !dozed(rolled) && rolled[len(rolled)-1] < 6 &&
+		s.ask(prompt(a, DecidePush, Decision{Roll: total(rolled), Last: rolled[len(rolled)-1]})).Use {
+		throw(1)
+	}
 	return rolled
 }
+
+// dozed: the Hare's last die wasn't higher than the one before, so he sleeps.
+func dozed(rolled []int) bool {
+	n := len(rolled)
+	return n > 1 && rolled[n-1] <= rolled[n-2]
+}
+
+// sisyphusMax is the most that Sisyphus' boulder adds to his move.
+const sisyphusMax = 3
 
 // moveByRoll moves a for a roll of v that nothing interfered with.
 func (s *State) moveByRoll(a *Runner, v, dice, extra int) {
@@ -323,12 +346,15 @@ func (s *State) moveByRoll(a *Runner, v, dice, extra int) {
 		s.emit(ability(a, nil, v))
 		s.shift(a, -6, a)
 		return
-	case s.has(a, "sisyphus") && v == 6:
-		lost := min(1, max(a.Coins, 0))
-		a.Coins -= lost
-		s.emit(ability(a, nil, lost))
-		s.place(a, 0, how{by: a, leap: true})
+	case s.has(a, "sisyphus") && v == 1:
+		back := a.Tokens
+		a.Tokens = 0
+		s.emit(ability(a, nil, -back))
+		s.shift(a, -back, a)
 		return
+	case s.has(a, "sisyphus"):
+		steps += a.Tokens
+		a.Tokens = min(a.Tokens+1, sisyphusMax)
 	case s.has(a, "pegasus"):
 		steps = max(1, steps-1)
 	case s.has(a, "dracula") && v <= 2:
@@ -337,8 +363,6 @@ func (s *State) moveByRoll(a *Runner, v, dice, extra int) {
 			s.finishMove(a, near.Pos, how{by: a, leap: true, beside: near}, false)
 			return
 		}
-	case s.has(a, "hare"):
-		steps += 2
 	case s.has(a, "sleipnir") && v == 4:
 		steps = 8
 	case s.has(a, "einherji"):
@@ -788,13 +812,6 @@ func (s *State) nearestAhead(x *Runner) (best *Runner) {
 		}
 	}
 	return best
-}
-
-// soleFirst: strictly ahead of every other racer still in the race. Finished
-// ones don't count, and a racer with nobody left to beat isn't in the lead.
-func (s *State) soleFirst(x *Runner) bool {
-	l := s.leader(x)
-	return l != nil && l.Pos < x.Pos
 }
 
 // soleLast: strictly behind every other racer, finished ones included.

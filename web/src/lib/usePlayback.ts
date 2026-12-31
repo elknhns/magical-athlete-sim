@@ -71,6 +71,8 @@ function pause(e: GameEvent): number {
       return 900;
     case "gate":
       return 1500; // its message is all there is to see
+    case "slept":
+      return 1500;
     case "skipped":
       return e.ability === "hare" ? 1500 : e.value ? RISE_MS : 500;
     case "drafted":
@@ -154,14 +156,14 @@ export function usePlayback(log: Logged[], runners: Runner[]): Playback {
     latest?.type === "swapped" ? latest.moves?.map((m) => m.racerId) : latest?.type === "moved" && latest.leap && !isDragger(latest) ? [latest.racerId!, ...(along ? [along.racerId!] : [])] : [],
   );
   const sliding = new Set(latest && slides(latest) ? [latest.racerId!] : []);
-  return { shown, pending, runners: undo(runners, pending.filter((e) => e !== along)), leaping, sliding, now: last && last.seq > done ? last : undefined };
+  return { shown, pending, runners: undo(runners, pending.filter((e) => e !== along), shown), leaping, sliding, now: last && last.seq > done ? last : undefined };
 }
 
 /** What each trip adds to an Einherji's moves. */
 const RISE = 2;
 
-/** The runners as they were before these events. */
-function undo(runners: Runner[], events: GameEvent[]): Runner[] {
+/** The runners as they were before these events, which come after the ones shown. */
+function undo(runners: Runner[], events: GameEvent[], shown: Logged[]): Runner[] {
   const before = new Map(runners.map((r) => [r.racerId, { ...r }]));
   for (const e of [...events].reverse()) {
     for (const m of e.moves ?? []) {
@@ -179,7 +181,11 @@ function undo(runners: Runner[], events: GameEvent[]): Runner[] {
         // Points that an ability gives, takes or loses.
         const n = e.value ?? 0;
         if (e.racerId === "quixote") r.coins = (r.coins ?? 0) - n;
-        if (e.racerId === "sisyphus") r.coins = (r.coins ?? 0) + n;
+        if (e.racerId === "sisyphus") {
+          // What his boulder added to the roll, or took him back.
+          const rolled = [...shown.map((x) => x.event), ...events.slice(0, events.indexOf(e))].findLast((x) => x.type === "rolled" && x.racerId === e.racerId);
+          r.tokens = n > 0 ? n - (rolled?.value ?? n) : -n;
+        }
         if (e.racerId === "vidar" || e.racerId === "surtr" || e.racerId === "valkyrie") r.coins = (r.coins ?? 0) - n;
         const cursed = e.racerId === "andvari" && n < 0 ? before.get(e.target ?? "") : undefined;
         if (cursed) cursed.coins = (cursed.coins ?? 0) - n;
@@ -204,8 +210,12 @@ function undo(runners: Runner[], events: GameEvent[]): Runner[] {
         // What this trip has added to Surtr's count.
         for (const x of before.values()) if (x.racerId === "surtr" && !x.place && !x.out) x.tokens = Math.max(0, (x.tokens ?? 0) - 1);
         break;
+      case "slept":
+        r.asleep = false;
+        break;
       case "skipped":
         if (!e.ability) r.tripped = true;
+        if (e.ability === "hare") r.asleep = true;
         if (e.value) r.rising = true;
         break;
       case "flipped":

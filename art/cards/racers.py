@@ -16,7 +16,7 @@ RACERS = [
      "When I roll a 1 or 2, I may instead fly straight to the space of the nearest racer ahead of me.",
      "#ffd9a0", "#b388d9", "#6b1024", "#b39ddb", "#ff9a8b", "#6b1024"),
     (4, "The Hare", "Overconfident",
-     "I move my roll +2, but I skip my turn if I'm alone in the lead when it starts.",
+     "I may keep rolling and add it all up. But if a die isn't higher than the one before, I fall asleep: I don't move, and I skip my next turn.",
      "#ffe98f", "#e98a4b", "#0f7c82", "#ffcf33", "#ffa9bd", "#0b4f54"),
     (5, "The Tortoise", "Slow and Steady",
      "I never roll. I always move exactly 3, or 5 if nobody is behind me when my turn starts.",
@@ -133,7 +133,7 @@ NUSANTARA = [
 # The Tall Tales pack.
 TALES = [
     (40, "Sisyphus", "Uphill Struggle",
-     "I start each race with 3 points on my card. Whenever I roll a 6, I roll back to the start and lose 1 of them. I keep what is left.",
+     "I move my roll plus a bonus, which grows by 1 each move, from 0 up to 3. On a 1 I move back by it instead, and it resets.",
      "#f3dfae", "#a8c58a", "#5a5f73", "#e2572b", "#ffd98a", "#3f4356"),
     (41, "Pegasus", "Flying Start",
      "I start the race on the first corner. I move my roll −1 (at least 1).",

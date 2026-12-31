@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { boardById, spaceAt } from "@/lib/content";
 import type { Board, ClientMessage, Decision, RoomView, Runner } from "@/lib/protocol";
+import { rollsOn } from "@/lib/effects";
 import { TILE_NAMES, type Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
 import type { Logged, Timer } from "@/lib/useRoom";
@@ -49,6 +50,16 @@ function question(d: Decision, l: Lookup, runners: Runner[], board: Board): Ques
       return { text: `You rolled a ${d.roll}. Fly to ${target}'s space instead?`, yes: "Fly", no: `Move ${d.roll}` };
     case "reroll":
       return { text: `You rolled ${d.roll}. Reroll? You must keep the second roll.`, yes: "Reroll", no: `Keep the ${d.roll}`, rolls: "yes" };
+    case "push": {
+      const last = d.last ?? 1;
+      return {
+        text: `${d.roll} so far. ${last < 5 ? `A ${last + 1} or more` : "Only a 6"} adds to it. Anything else and you sleep, next turn too.`,
+        title: ["Push your luck?", "is feeling lucky"],
+        yes: "Roll again",
+        no: `Move ${d.roll}`,
+        rolls: "yes",
+      };
+    }
     case "echo":
       return { text: `Repeat ${target}'s ${d.roll} now? Then you won't roll on your turn.`, yes: `Move ${d.roll}`, no: "Wait" };
     case "dice":
@@ -95,7 +106,7 @@ function stateNote(run: Runner | undefined): string | null {
     case "kabayan":
       return run.tokens ? `Up to 3 on your roll, and +${run.tokens} for the racers that passed you.` : null;
     case "sisyphus":
-      return run.coins ? `${run.coins} ${run.coins === 1 ? "point" : "points"} on your card. A 6 rolls you back to the start and costs you 1.` : "No points left on your card, but a 6 still rolls you back to the start.";
+      return run.tokens ? `You move your roll +${run.tokens}. On a 1 the boulder rolls you back ${run.tokens} instead.` : "No bonus yet: it grows by 1 with every move. On a 1 you stay put.";
     case "ratatoskr":
       return run.tokens ? `Your number is ${run.tokens}. This roll will be your new one.` : "This roll will be your number: you swap with whoever ahead of you rolls it next.";
     case "einherji":
@@ -138,7 +149,7 @@ export function TurnSheet({
   const racer = l.racer(actor.racerId);
   const roll = lastRoll?.event.dice ?? (match.lastRoll ? [match.lastRoll] : []);
   // The die that stays on the table for the Sphinx (see remembered in turn.go).
-  const kept = lastRoll?.event.racerId === "wukong" ? roll.length - 1 : roll.indexOf(Math.max(...roll));
+  const kept = rollsOn(lastRoll?.event.racerId) ? roll.length - 1 : roll.indexOf(Math.max(...roll));
 
   const toss = (m: ClientMessage) => (t: Throw) => {
     onThrow(t.power);

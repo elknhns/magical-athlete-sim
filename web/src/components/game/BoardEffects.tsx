@@ -1,7 +1,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { Point } from "@/lib/board";
 import { isOnce, RACERS } from "@/lib/content";
-import { effectOf, isDrag, isSpeared, LAUGHS, originOf, targetsOf } from "@/lib/effects";
+import { effectAt, isDrag, isSpeared, LAUGHS, originOf, targetsOf } from "@/lib/effects";
 import type { GameEvent } from "@/lib/protocol";
 import { UNDER_MS } from "@/lib/usePlayback";
 import { Glyph } from "./Glyph";
@@ -468,7 +468,7 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
       </div>
     );
   }
-  if (event.type === "skipped" && event.ability === "hare") {
+  if (event.type === "slept" || (event.type === "skipped" && event.ability === "hare")) {
     return (
       <div aria-hidden className="fx">
         {[0, 1, 2].map((i) => (
@@ -497,7 +497,7 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
     );
   }
 
-  const fx = { ...effectOf(event.racerId) };
+  const fx = { ...effectAt(event) };
   // The ring goes from its bearer to whoever takes it. Otherwise it only shines over the bearer.
   if (event.racerId === "andvari") Object.assign(fx, event.value ? { motion: "emblem", word: event.value > 0 ? "+2" : undefined } : { motion: "steal" });
   const start = isOnce(event.racerId) ? DELAY_ONCE : DELAY;
@@ -681,13 +681,18 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
         </>
       );
       break;
-    case "tumble":
+    case "tumble": {
+      // Sisyphus pushes it uphill, until it gets away from him and comes back down.
+      const top = { x: from.x + cell * 2.8, y: from.y - cell * 1.6 };
+      const bottom = { x: from.x - cell * 2.8, y: from.y + cell * 0.9 };
+      const up = !fx.word;
       art = (
-        <Flying from={{ x: from.x + cell * 2.8, y: from.y - cell * 1.6 }} to={{ x: from.x - cell * 2.8, y: from.y + cell * 0.9 }} size={cell * 2} delay={start} time={0.95} spin={-620}>
+        <Flying from={up ? bottom : top} to={up ? top : bottom} size={cell * 2} delay={start} time={0.95} spin={up ? 400 : -620}>
           {glyph}
         </Flying>
       );
       break;
+    }
     case "emblem":
       art = (
         <>

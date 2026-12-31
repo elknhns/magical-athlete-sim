@@ -34,7 +34,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 1 | **Medusa** | *Stone Gaze.* At the start of my turn, I may turn one racer within 2 spaces ahead of me to stone: it trips. | decision, turn start | implemented |
 | 2 | **Sun Wukong** | *Cloud Somersault.* Whenever I roll a 6, I roll again and add it to my move, for as long as I keep rolling 6s. | own roll | implemented |
 | 3 | **Count Dracula** | *Bat Form.* When I roll a 1 or 2, I may instead fly straight to the space of the nearest racer ahead of me. | decision, roll | implemented |
-| 4 | **The Hare** | *Overconfident.* I move my roll +2, but I skip my turn if I'm alone in the lead when it starts. | turn start | implemented |
+| 4 | **The Hare** | *Overconfident.* I may keep rolling and add it all up. But if a die isn't higher than the one before, I fall asleep: I don't move, and I skip my next turn. | own roll | implemented |
 | 5 | **The Tortoise** | *Slow and Steady.* I never roll. I always move exactly 3, or 5 if nobody is behind me when my turn starts. | roll replacement | implemented |
 | 6 | **Cyclops** | *Stomp.* After I move, every other racer on my space is knocked back 2. | own landing | implemented |
 | 7 | **Robin Hood** | *Rob the Rich.* When I pass anyone, the leader (other than me) moves back 1 and I move forward 1. | own pass | implemented |
@@ -80,7 +80,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 
 | # | Racer | Ability | Trigger type |
 |---|---|---|---|
-| 40 | **Sisyphus** | *Uphill Struggle.* I start each race with 3 points on my card. Whenever I roll a 6, I roll back to the start and lose 1 of them. I keep what is left. | own move, points |
+| 40 | **Sisyphus** | *Uphill Struggle.* I move my roll plus a bonus, which grows by 1 each move, from 0 up to 3. On a 1 I move back by it instead, and it resets. | own move |
 | 41 | **Pegasus** | *Flying Start.* I start the race on the first corner. I move my roll −1 (at least 1). | race start, own move |
 | 42 | **Davy Jones** | *Down We Go.* Once per race, at the start of my turn, I may drag one racer on my space or up to 3 ahead to the start with me. Its player loses 2 points. | decision, turn start, once per race |
 | 43 | **Don Quixote** | *Glorious Defeat.* Whenever I trip, I score 1 point. | trip, points |
@@ -123,8 +123,8 @@ For every racer:
 | Reacts to trips | Einherji, Surtr, Hel |
 | Changes how a race ends or pays | Vidar, Surtr, Valkyrie, Andvari |
 | Passive rule for everyone | Sphinx, Morpheus, Naga Basuki |
-| Replaces or changes the roll | Tortoise, Dracula, Icarus, Leprechaun, Sun Wukong, Kancil, Si Kabayan, Fenrir, Sleipnir |
-| Bonus with a catch | Hare, Achilles, Atalanta |
+| Replaces or changes the roll | Tortoise, Dracula, Icarus, Leprechaun, Sun Wukong, Kancil, Si Kabayan, Fenrir, Sleipnir, Hare |
+| Bonus with a catch | Sisyphus, Achilles, Atalanta |
 | Bonus on passing | Robin Hood |
 | Pulls or pushes others | Kraken, Cyclops, Nyi Roro Kidul, Njord |
 | Swaps places | Loki, Ratatoskr |
@@ -148,9 +148,9 @@ What each racer needs on the table in a physical edition. Racers not listed need
 | **Two-sided racer card** | Phaethon | Rising on one side, Falling on the other; flip it each time he reaches a corner or is moved back over one. If in doubt, count the corners from the start: even is Rising, odd is Falling. |
 | **Curse token** | Cassandra | Put it on the named racer; take it back at the start of her next turn. |
 | **Echo token** | Echo | Flip it to "used" when she moves; flip it back when the turn after hers starts. |
-| **+1 tokens** | Si Kabayan | Take two each time a racer passes him; spend them all on his next move. |
+| **+1 tokens** | Si Kabayan, Sisyphus | Si Kabayan takes two each time a racer passes him, and spends them all on his next move. Sisyphus takes one after each of his moves, up to 3, and puts them all back on a 1. |
 | **Last die left showing** | Sphinx | House rule for everyone: leave your die on the table until the next racer rolls, so the previous roll is always visible. |
-| **Point tokens** | Sisyphus, Don Quixote, Tuyul, a player who loses points to Tuyul or Davy Jones | Put them on the racer's card and add them up at the end of the race. |
+| **Point tokens** | Don Quixote, Tuyul, a player who loses points to Tuyul or Davy Jones | Put them on the racer's card and add them up at the end of the race. |
 | **+2 tokens** | Einherji | Take one each time he trips; they stay for the whole race. |
 | **Trip counter** | Surtr | Count to 5 on his card, one for each trip. |
 | **The ring** | Andvari | Lay it on the bearer's card. |
@@ -176,7 +176,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 
 ## Rulings
 
-- **What "roll" means.** For Baba Yaga, a roll is the final number a racer rolls for its move: after Leprechaun's reroll, and including Sun Wukong's extra dice, but before modifiers like the Hare's +2. Morpheus looks at every die. Pandora's forced roll counts only for Baba Yaga; the player she picks throws that die.
+- **What "roll" means.** For Baba Yaga, a roll is the final number a racer rolls for its move: after Leprechaun's reroll, and including Sun Wukong's and the Hare's extra dice, but before modifiers like Achilles' +1. Morpheus looks at every die. Pandora's forced roll counts only for Baba Yaga; the player she picks throws that die.
 - **Echo's round.** It runs from the start of the turn after Echo's to the end of Echo's own turn.
 - **The last roll is one die.** For Echo and the Sphinx only one die counts, the one left on the table. Of Icarus's two dice that is the higher. Sun Wukong throws one at a time: the Sphinx compares his first die with the last roll, and his last die is what stays. When the Sphinx stops him he still throws until he rolls no 6, but doesn't move.
 - **Echo goes last.** She is asked once the racer that rolled has made its whole move, tile and landing abilities included, and she moves the full number on the die, not what the racer made of it. So it can finish before her, and if that ends the race she doesn't move.
@@ -204,7 +204,7 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **Tiles come first.** Whenever a racer ends a move, its tile goes off before any racer's ability. Passing and landing abilities then count from where the tile leaves it: blown out of the Kraken's or Kuntilanak's reach, it is safe. Racers it passed on its way still count as passed.
 - **Tiles and immunity.** Tiles belong to the board, so Hermes, Gatotkaca and Barong's aura don't protect against them.
 - **What a total roll is.** Sun Wukong's extra dice and Icarus's two dice count together as one roll. Baba Yaga reacts only when that total is 6.
-- **The Hare's lead.** Racers that have finished don't count, so he still naps when he is alone in front of those still racing. If everyone else has finished or left the race, he runs on.
+- **The Hare's dice** add up to one roll, and Sun Wukong's rules go for them too: the Sphinx compares the first with the last roll, the last one stays on the table, and Morpheus looks at each. Falling asleep isn't a trip, so Hel, Surtr and the Barong don't react to it. If one of the dice is a 1 while Morpheus races, he trips as well, and the same skipped turn ends both. Cassandra's curse doesn't wake him. Skuld can't make him roll again once he sleeps; before that, he starts over with one die.
 - **Robin Hood robs once per move**, however many racers he passes. The leader is whoever is furthest ahead apart from him, whether or not he passed it. If that racer can't be moved back, he still moves forward 1.
 - **Morpheus.** Any single die showing a 1 counts: one of Icarus's two dice, or an extra die of Sun Wukong's. The racer moves exactly 1, whatever the total, so Dracula can't fly on a 1 while Morpheus is racing.
 - **The start space.** Landing abilities do nothing there, except that the Kraken can still drag a racer back onto it.
@@ -218,9 +218,9 @@ What each racer needs on the table in a physical edition. Racers not listed need
 - **A ferried racer loses the laurels** it picked up in that race.
 - **Cassandra's curse** also ends when she finishes or leaves the race.
 - **Arjuna** can't shoot two turns in a row. The 2 spaces he moves are a move of his own: he passes, lands and sets off tiles, and Naga Basuki slows him.
-- **Points on a card** (Sisyphus, Don Quixote, Tuyul) count at the end of the race. A racer that is taken out of the race loses them, as it does its laurels, but what its player lost to Tuyul or Davy Jones stays gone. Nobody's total goes below 0.
+- **Points on a card** (Don Quixote, Tuyul) count at the end of the race. A racer that is taken out of the race loses them, as it does its laurels, but what its player lost to Tuyul or Davy Jones stays gone. Nobody's total goes below 0.
 - **Tuyul** robs a player that has a point, from this race or an earlier one. If nobody on the space has one, he gets nothing. He does it every time his own move ends there, and with several racers there he robs the player with the most points.
-- **Sisyphus** doesn't move his 6: he goes back instead. If the Sphinx stops the roll or Cassandra has cursed him, nothing happens to his boulder.
+- **Sisyphus** gains his +1 only by moving his own roll. If the Sphinx or Morpheus stops it, or Cassandra has cursed him, the bonus stays as it is. Rolling back on a 1 is a move of his own ability: tiles and landing abilities go off where he ends. Without a bonus he stays where he is.
 - **Pegasus** is placed on the corner before anyone moves. Neither its tile nor other racers' abilities react to that.
 - **Davy Jones** can't choose a racer that is protected (Hermes, Gatotkaca, Barong's space), and nobody can be dragged from the start. He still rolls on that turn. The 2 points come from this race or an earlier one and go to nobody; a player with fewer loses what there is.
 - **Don Quixote** has no limit, and it doesn't matter what trips him. Being moved back is worth nothing.

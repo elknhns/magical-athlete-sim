@@ -10,6 +10,7 @@ function ribbon(run: Runner): { text: string; background: string; color?: string
   if (run.out) return { text: "Out", background: "#6b7280", color: "#fff" };
   if (run.place) return null;
   if (run.tripped) return { text: "Tripped", background: "#8a5a2b", color: "#fff" };
+  if (run.asleep) return { text: "Asleep", background: "#a9b8ff" };
   if (run.cursed) return { text: "Cursed", background: "#7c3aed", color: "#fff" };
   if (run.racerId === "phaethon") return run.falling ? { text: "Falling", background: "#ff9a4d" } : { text: "Rising", background: "#ffd23f" };
   if (run.racerId === "echo") return run.echoed ? { text: "Moved", background: "#d9ccf2" } : { text: "Ready", background: "#9be3c2" };

@@ -106,10 +106,12 @@ export function describe(e: GameEvent, l: Lookup): string | null {
     case "tripped":
       if (e.racerId === "einherji" && e.ability === "einherji") return "The Einherji fights and trips: he will rise stronger";
       return `${name} trips${e.ability && e.ability !== e.racerId ? ` (${l.racer(e.ability).name})` : ""} and will skip a turn`;
+    case "slept":
+      return "Too sure of himself: the Hare falls asleep and doesn't move";
     case "skipped":
       switch (e.ability) {
         case "hare":
-          return "The Hare is alone in front and takes a nap";
+          return "The Hare sleeps through his turn and wakes up";
         case "echo":
           return "Echo has already moved this round";
         default:
@@ -196,7 +198,8 @@ function describeAbility(e: GameEvent, l: Lookup): string {
     case "tuyul":
       return `Tuyul steals 1 point from ${target}`;
     case "sisyphus":
-      return `A 6! Sisyphus' boulder rolls back to the start${v ? ", and he loses 1 point" : ""}`;
+      if (v > 0) return `Sisyphus gets the boulder rolling and moves ${v}`;
+      return v ? `A 1! The boulder rolls Sisyphus back ${-v}` : "A 1! Sisyphus can't get the boulder moving";
     case "pegasus":
       return "Pegasus flies ahead to the first corner";
     case "davyjones":

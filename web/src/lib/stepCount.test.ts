@@ -35,3 +35,10 @@ test("Andvari's ring adds to its bearer's count, also when Naga Basuki slows it 
   expect(stepCount(log.slice(0, 3), log[2], new Map(), none, true)).toEqual({ racerId: "hare", was: 6, value: 8 });
   expect(stepCount(log, log[3], new Map(), none, true)).toEqual({ racerId: "hare", was: 8, value: 7 });
 });
+
+test("Sisyphus' boulder adds to his count, but shows none when it rolls back", () => {
+  const up = logged({ type: "rolled", racerId: "sisyphus", value: 4 }, { type: "ability", racerId: "sisyphus", value: 6 });
+  expect(stepCount(up, up[1], new Map(), none, true)).toEqual({ racerId: "sisyphus", was: 4, value: 6 });
+  const back = logged({ type: "rolled", racerId: "sisyphus", value: 1 }, { type: "ability", racerId: "sisyphus", value: -3 });
+  expect(stepCount(back, back[1], new Map(), none, true)).toBeUndefined();
+});

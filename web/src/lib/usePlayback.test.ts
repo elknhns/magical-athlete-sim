@@ -55,9 +55,9 @@ test("far behind, it catches up without pausing", () => {
 });
 
 test("points that abilities move aren't given away early", () => {
-  const { result, rerender } = play([], [runner("tuyul", 0), runner("sisyphus", 0, { coins: 3 })]);
-  const log = logged({ type: "rolled", racerId: "tuyul", value: 1 }, { type: "ability", racerId: "tuyul", target: "sisyphus", value: 1 }, { type: "rolled", racerId: "sisyphus", value: 6 }, { type: "ability", racerId: "sisyphus", value: 1 });
-  rerender({ log, runners: [runner("tuyul", 0, { coins: 1 }), runner("sisyphus", 0, { coins: 1 })] });
+  const { result, rerender } = play([], [runner("tuyul", 0), runner("quixote", 0, { coins: 3 })]);
+  const log = logged({ type: "rolled", racerId: "tuyul", value: 1 }, { type: "ability", racerId: "tuyul", target: "quixote", value: 1 }, { type: "rolled", racerId: "quixote", value: 6 }, { type: "ability", racerId: "quixote", value: 1 });
+  rerender({ log, runners: [runner("tuyul", 0, { coins: 1 }), runner("quixote", 0, { coins: 3 })] });
   const coins = () => result.current.runners.map((r) => r.coins);
   wait(0);
   expect(coins()).toEqual([0, 3]);
@@ -66,7 +66,7 @@ test("points that abilities move aren't given away early", () => {
   // Tuyul's theft, and then the point that breaks off for all to see.
   wait(1500 + 1800);
   wait(1200);
-  expect(coins()).toEqual([1, 1]);
+  expect(coins()).toEqual([1, 3]);
 });
 
 test("the points that Davy Jones sinks are lost only when he drags the racer down", () => {
@@ -116,4 +116,41 @@ test("Davy Jones goes to the start together with the racer he drags", () => {
   wait(300);
   wait(0);
   expect(result.current.now).toBeUndefined();
+});
+
+test("Sisyphus' bonus doesn't give away his roll", () => {
+  const start = [runner("sisyphus", 9, { tokens: 2 })];
+  const { result, rerender } = play([], start);
+  const tokens = () => result.current.runners[0].tokens;
+  const up = logged({ type: "rolled", racerId: "sisyphus", value: 4 }, { type: "ability", racerId: "sisyphus", value: 6 });
+  rerender({ log: up, runners: [runner("sisyphus", 9, { tokens: 3 })] });
+  wait(0);
+  expect(tokens()).toBe(2);
+  wait(1200);
+  expect(tokens()).toBe(3);
+  wait(3000);
+  const down = logged(...up.map((x) => x.event), { type: "rolled", racerId: "sisyphus", value: 1 }, { type: "ability", racerId: "sisyphus", value: -3 });
+  rerender({ log: down, runners: [runner("sisyphus", 9)] });
+  wait(0);
+  expect(tokens()).toBe(3);
+  wait(1200);
+  expect(tokens() ?? 0).toBe(0);
+});
+
+test("the Hare is asleep from when he dozes off until he has skipped a turn", () => {
+  const { result, rerender } = play([], [runner("hare", 5)]);
+  const asleep = () => !!result.current.runners[0].asleep;
+  const log = logged({ type: "rolled", racerId: "hare", value: 7, dice: [4, 3] }, { type: "slept", racerId: "hare" });
+  rerender({ log, runners: [runner("hare", 5, { asleep: true })] });
+  wait(0);
+  expect(asleep()).toBe(false);
+  wait(1200);
+  expect(asleep()).toBe(true);
+  wait(1500);
+  const later = logged(...log.map((x) => x.event), { type: "rolled", racerId: "echo", value: 2 }, { type: "skipped", racerId: "hare", ability: "hare" });
+  rerender({ log: later, runners: [runner("hare", 5)] });
+  wait(0);
+  expect(asleep()).toBe(true);
+  wait(1200);
+  expect(asleep()).toBe(false);
 });

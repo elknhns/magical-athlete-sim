@@ -62,7 +62,7 @@ Twelve, the size of the Nusantara pack. The first ten are new figures from every
 | **Orpheus** | Before the race I bring back a racer that has already raced, and use its ability. If I start a turn alone in the lead, I look back and lose it. In the first race I draw 2 unused racers and keep 1. | Flexible: grows during the match |
 | **Janus** | When I roll a 1 or a 2, the turn order runs the other way from now on. | Turn order |
 | **Pegasus** | I start on the first corner. I move my roll −1 (at least 1). | Head start |
-| **Sisyphus** | I start with 3 points on my card. Whenever I roll a 6, I roll back to the start and lose one. I keep what is left. | Points against position |
+| **Sisyphus** | I move my roll plus a bonus, which grows by 1 each move, from 0 up to 3. On a 1 I move back by it instead, and it resets. (Until 1.2.2 he started with 3 points and lost one on every 6.) | A bonus that builds up and breaks |
 | **Davy Jones** | Once per race, at the start of my turn, I may drag one racer on my space or up to 3 ahead to the start with me. Its player loses 2 points. | Shared disaster |
 | **Spring-heeled Jack** | I don't count corners when I move, and never stop on one. | Skips spaces |
 | **Cinderella** | Whenever any racer rolls a 1, the clock strikes. At the 5th strike the race ends at once, and the racers furthest ahead take the places still open. | Ends the race |
@@ -72,7 +72,8 @@ Twelve, the size of the Nusantara pack. The first ten are new figures from every
 
 ### What the simulations say
 
-- **Sisyphus.** With 6 points he makes 4.4 to 4.7 a race, about 3 times the average, without ever needing to finish. With 3 he makes 1.5 to 1.8, about average.
+- **Sisyphus**, as he was until 1.2.2. With 6 points he makes 4.4 to 4.7 a race, about 3 times the average, without ever needing to finish. With 3 he makes 1.5 to 1.8, about average.
+- **The Hare and Sisyphus since version 1.2.3** (bots, 90,000 matches with all racers and boards, average racer = 100): the Hare makes 108, against 115 before, and Sisyphus 119, against 108. If the Hare only lost his move when he falls asleep, and not his next turn, he would make 131, the most of all.
 - **Spring-heeled Jack.** Skipping occupied spaces as well was much too strong: skipping only those doubled his points (2.9). Corners alone give 2.0 on Meadow Run and 2.8 on Temple of Gongs, which has 6 corners. He may need a catch on such boards.
 - **Pegasus.** He gains 1.1 turns on Meadow Run and loses 0.6 on Temple of Gongs, so he is a pick for the right board.
 - **Tuyul.** One point a race already takes a plain pawn from about 1.5 to 2.3. Since version 1.2.1 he steals every time, which makes him the strongest racer: 160 where the average is 100, against 113 with one theft a race. Once a race from each player would give 135.
@@ -85,7 +86,7 @@ The five that are built, before version 1.2.1, in the real game (bots, 180,000 m
 ### Rulings to settle
 
 - A copied once-per-race ability can be used once by the copier, whoever used it before.
-- Proteus, Kitsune and Orpheus never copy each other, or an ability that only works before the race (Pegasus, Sisyphus).
+- Proteus, Kitsune and Orpheus never copy each other, or an ability that only works before the race (Pegasus).
 - A tripped racer loses the extra turn Batara Kala would take.
 - Hermes and racers with Barong can't be dragged by Davy Jones; then he can't choose them.
 
@@ -94,7 +95,7 @@ The five that are built, before version 1.2.1, in the real game (bots, 180,000 m
 | Need | For | Size |
 |---|---|---|
 | Jump tiles, once-a-race marker | Beanstalk, Fairy Rings | Small: a new kind of tile |
-| Points during a race | Sisyphus, Don Quixote, Tuyul | Small: laurels already do this |
+| Points during a race | Don Quixote, Tuyul | Small: laurels already do this |
 | Turn order that can change | Janus, Batara Kala | Medium: order is a fixed list today |
 | Borrowed abilities | Proteus, Kitsune, Orpheus | Medium: abilities are looked up by racer in one place, but that lookup expects a single owner, and a copy makes two |
 | Branches | Mountain Pass, Labyrinth | Done: every racer has a road besides its number |

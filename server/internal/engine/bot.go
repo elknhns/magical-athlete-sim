@@ -15,7 +15,7 @@ import (
 var botRank = map[string]int{
 	"icarus":      20,
 	"babayaga":    18,
-	"hare":        18,
+	"hare":        15,
 	"garuda":      16,
 	"leprechaun":  16,
 	"charon":      16,
@@ -53,7 +53,7 @@ var botRank = map[string]int{
 	"kabayan":     11,
 	"quixote":     13,
 	"tuyul":       20,
-	"sisyphus":    13,
+	"sisyphus":    16,
 	"pegasus":     13,
 	"davyjones":   9,
 	"sleipnir":    14,
@@ -107,6 +107,14 @@ func (s *State) botAnswer(d *Decision) (use bool, target string) {
 	switch d.Kind {
 	case DecideReroll:
 		return d.Roll <= 3, ""
+	case DecidePush:
+		// Worth it if what the higher numbers add, over all six, beats what the
+		// others throw away, with about 4 for the turn he sleeps. Not when he is about to finish.
+		win := 0
+		for v := d.Last + 1; v <= 6; v++ {
+			win += v
+		}
+		return win > (d.Roll+4)*d.Last && me.Pos+d.Roll < s.Board().Length, ""
 	case DecideBat:
 		return gain > d.Roll, ""
 	case DecideEcho:

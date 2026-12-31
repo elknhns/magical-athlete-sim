@@ -49,6 +49,7 @@ export type EventType =
   | typeof EvLights
   | typeof EvFlipped
   | typeof EvTripped
+  | typeof EvSlept
   | typeof EvSkipped
   | typeof EvDeclined
   | typeof EvRaceEnded
@@ -74,6 +75,7 @@ export const EvTile = "tile"; // RacerID set off a tile, or waits at the red lig
 export const EvLights = "lights"; // the traffic lights change; Value is 1 if they are now the other way round than at the start
 export const EvFlipped = "flipped"; // Phaethon turned; Value is 1 for Rising, 0 for Falling
 export const EvTripped = "tripped"; // RacerID will skip its next turn; Ability or Tile says why
+export const EvSlept = "slept"; // RacerID fell asleep over its roll, and will skip its next turn
 export const EvSkipped = "skipped"; // RacerID's turn was skipped; Ability says why, empty after a trip; Value is what an Einherji gained by it
 export const EvDeclined = "declined"; // an ability prompt ran out of time
 export const EvRaceEnded = "raceEnded";
@@ -153,6 +155,7 @@ export type DecisionKind =
   | typeof DecideStone
   | typeof DecideBat
   | typeof DecideReroll
+  | typeof DecidePush
   | typeof DecideSwap
   | typeof DecideEcho
   | typeof DecideDice
@@ -172,6 +175,7 @@ export type DecisionKind =
 export const DecideStone = "stone"; // Medusa: trip one of Targets
 export const DecideBat = "bat"; // Dracula: fly to To instead of moving Roll
 export const DecideReroll = "reroll"; // Leprechaun: reroll Roll
+export const DecidePush = "push"; // the Hare: roll again, and add it to Roll if it beats Last; or else he sleeps
 export const DecideSwap = "swap"; // Loki: swap places with one of Targets
 export const DecideEcho = "echo"; // Echo: move Roll, as Targets[0] just did
 export const DecideDice = "dice"; // Icarus: roll 2 dice; declining rolls 1
@@ -200,6 +204,7 @@ export interface Decision {
   targets?: string[]; // racers it would affect
   choose?: boolean; // using it means picking one of Targets
   roll?: number /* int */; // the roll it's about
+  last?: number /* int */; // the last die of Roll, for the Hare
   to?: number /* int */; // where the racer would end up
   toHigh?: number /* int */; // the same by the high road, at a fork
 }
@@ -216,13 +221,14 @@ export interface Runner {
   place: number /* int */; // 0 while still racing
   out?: boolean; // left the race
   tripped?: boolean; // skips its next turn
+  asleep?: boolean; // the Hare fell asleep over his roll, and skips his next turn
   cursed?: boolean; // its ability does nothing (Cassandra)
   usedOnce?: boolean; // once-per-race ability spent
   falling?: boolean; // Phaethon
   echoed?: boolean; // Echo has moved, or Skuld has carved, this round
   resting?: boolean; // Arjuna shot last turn, so he must roll now
   rising?: boolean; // an Einherji that tripped: his Tokens count already, and clients show it when he gets up
-  tokens?: number /* int */; // what Si Kabayan adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted
+  tokens?: number /* int */; // what Si Kabayan or Sisyphus adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted
   ring?: boolean; // bears Andvari's ring
   laurels?: number /* int */; // points picked up on the track
   coins?: number /* int */; // points on its card: earned by its ability, or below 0 when robbed

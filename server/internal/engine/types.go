@@ -49,6 +49,7 @@ const (
 	EvLights       EventType = "lights"   // the traffic lights change; Value is 1 if they are now the other way round than at the start
 	EvFlipped      EventType = "flipped"  // Phaethon turned; Value is 1 for Rising, 0 for Falling
 	EvTripped      EventType = "tripped"  // RacerID will skip its next turn; Ability or Tile says why
+	EvSlept        EventType = "slept"    // RacerID fell asleep over its roll, and will skip its next turn
 	EvSkipped      EventType = "skipped"  // RacerID's turn was skipped; Ability says why, empty after a trip; Value is what an Einherji gained by it
 	EvDeclined     EventType = "declined" // an ability prompt ran out of time
 	EvRaceEnded    EventType = "raceEnded"
@@ -128,6 +129,7 @@ const (
 	DecideStone   DecisionKind = "stone"   // Medusa: trip one of Targets
 	DecideBat     DecisionKind = "bat"     // Dracula: fly to To instead of moving Roll
 	DecideReroll  DecisionKind = "reroll"  // Leprechaun: reroll Roll
+	DecidePush    DecisionKind = "push"    // the Hare: roll again, and add it to Roll if it beats Last; or else he sleeps
 	DecideSwap    DecisionKind = "swap"    // Loki: swap places with one of Targets
 	DecideEcho    DecisionKind = "echo"    // Echo: move Roll, as Targets[0] just did
 	DecideDice    DecisionKind = "dice"    // Icarus: roll 2 dice; declining rolls 1
@@ -156,6 +158,7 @@ type Decision struct {
 	Targets  []string     `json:"targets,omitempty"` // racers it would affect
 	Choose   bool         `json:"choose,omitempty"`  // using it means picking one of Targets
 	Roll     int          `json:"roll,omitempty"`    // the roll it's about
+	Last     int          `json:"last,omitempty"`    // the last die of Roll, for the Hare
 	To       int          `json:"to,omitempty"`      // where the racer would end up
 	ToHigh   int          `json:"toHigh,omitempty"`  // the same by the high road, at a fork
 }
@@ -171,13 +174,14 @@ type Runner struct {
 	Place    int    `json:"place"`              // 0 while still racing
 	Out      bool   `json:"out,omitempty"`      // left the race
 	Tripped  bool   `json:"tripped,omitempty"`  // skips its next turn
+	Asleep   bool   `json:"asleep,omitempty"`   // the Hare fell asleep over his roll, and skips his next turn
 	Cursed   bool   `json:"cursed,omitempty"`   // its ability does nothing (Cassandra)
 	UsedOnce bool   `json:"usedOnce,omitempty"` // once-per-race ability spent
 	Falling  bool   `json:"falling,omitempty"`  // Phaethon
 	Echoed   bool   `json:"echoed,omitempty"`   // Echo has moved, or Skuld has carved, this round
 	Resting  bool   `json:"resting,omitempty"`  // Arjuna shot last turn, so he must roll now
 	Rising   bool   `json:"rising,omitempty"`   // an Einherji that tripped: his Tokens count already, and clients show it when he gets up
-	Tokens   int    `json:"tokens,omitempty"`   // what Si Kabayan adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted
+	Tokens   int    `json:"tokens,omitempty"`   // what Si Kabayan or Sisyphus adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted
 	Ring     bool   `json:"ring,omitempty"`     // bears Andvari's ring
 	Laurels  int    `json:"laurels,omitempty"`  // points picked up on the track
 	Coins    int    `json:"coins,omitempty"`    // points on its card: earned by its ability, or below 0 when robbed

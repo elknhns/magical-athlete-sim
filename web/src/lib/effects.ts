@@ -107,11 +107,20 @@ export const EFFECTS: Record<string, Effect> = {
 
 export const effectOf = (racerId: string | undefined): Effect => EFFECTS[racerId ?? ""] ?? { motion: "burst", glyph: "star", tone: "#ffd23f" };
 
-/** How many of a roll's dice were already on the table: Sun Wukong adds them one at a time. */
-export const lying = (e: GameEvent) => (e.racerId === "wukong" && !e.ability ? (e.dice?.length ?? 1) - 1 : 0);
+/** The effect of this event: Sisyphus only shouts when his boulder gets away from him. */
+export function effectAt(e: GameEvent): Effect {
+  const fx = effectOf(e.racerId);
+  return e.racerId === "sisyphus" && (e.value ?? 0) > 0 ? { ...fx, word: undefined, shake: false } : fx;
+}
+
+/** Racers that throw their dice one after the other. The last one stays on the table (see remembered in turn.go). */
+export const rollsOn = (racerId: string | undefined) => racerId === "wukong" || racerId === "hare";
+
+/** How many of a roll's dice were already on the table: Sun Wukong and the Hare add them one at a time. */
+export const lying = (e: GameEvent) => (rollsOn(e.racerId) && !e.ability ? (e.dice?.length ?? 1) - 1 : 0);
 
 /** Whether an ability is about to do something, rather than wear off: then its card's words show. */
-export const showsCard = (e: GameEvent) => e.type === "ability" || e.type === "blocked" || (e.type === "skipped" && (e.ability === "hare" || !!e.value));
+export const showsCard = (e: GameEvent) => e.type === "ability" || e.type === "blocked" || e.type === "slept" || (e.type === "skipped" && (e.ability === "hare" || !!e.value));
 
 const byDavy = (e: GameEvent | undefined) => e?.type === "moved" && !!e.leap && e.ability === "davyjones";
 /** Davy Jones drags a racer to the start: they go under the ground, and come up there together. */
@@ -124,7 +133,6 @@ export function lossOf(e: GameEvent | undefined): { racerId: string; points: num
   if (e?.type !== "ability" || !e.value) return undefined;
   if (e.racerId === "davyjones" && e.target) return { racerId: e.target, points: e.value };
   if (e.racerId === "tuyul" && e.target) return { racerId: e.target, points: e.value, to: e.racerId };
-  if (e.racerId === "sisyphus") return { racerId: e.racerId, points: e.value };
   if (e.racerId === "andvari" && e.target && e.value < 0) return { racerId: e.target, points: -e.value };
   return undefined;
 }

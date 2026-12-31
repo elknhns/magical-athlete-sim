@@ -13,8 +13,6 @@ import (
 // setOff is what x's ability does before anyone rolls.
 func (s *State) setOff(x *Runner) []Event {
 	switch x.RacerID {
-	case "sisyphus":
-		x.Coins = 3
 	case "andvari":
 		x.Ring = true
 	case "pegasus":

@@ -270,7 +270,7 @@ export function Track({
         className={cls}
         style={style}
         onClick={() => (choose ? onChoose(run.racerId) : onCard(run.racerId))}
-        aria-label={`${choose ? "Choose " : ""}${racer.name} (${l.player(run.playerId)}), ${where}${run.tripped ? ", tripped" : ""}`}
+        aria-label={`${choose ? "Choose " : ""}${racer.name} (${l.player(run.playerId)}), ${where}${run.tripped ? ", tripped" : run.asleep ? ", asleep" : ""}`}
       >
         {face}
         {event?.type === "ferried" && event.ability === "fenrir" && event.racerId === run.racerId && <Chains />}

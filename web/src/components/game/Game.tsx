@@ -28,6 +28,8 @@ function tokensNote(racerId: string, n: number): string {
       return `+${n} on his roll for the rest of the race.`;
     case "surtr":
       return `${n} of 5 trips so far.`;
+    case "sisyphus":
+      return `+${n} on its next move, but ${n} back on a 1.`;
     default:
       return `+${n} on its next move.`;
   }
@@ -39,6 +41,7 @@ function notesOn(run: Runner | undefined): string[] {
   return [
     run.out && "Out of this race.",
     run.tripped && "Tripped: skips its next turn, and can't move itself until then.",
+    run.asleep && "Asleep: skips his next turn.",
     run.cursed && "Cursed: its ability does nothing for now.",
     run.usedOnce && "Has used its ability this race.",
     run.racerId === "phaethon" && (run.falling ? "Falling: −1 on its roll." : "Rising: +2 on its roll."),

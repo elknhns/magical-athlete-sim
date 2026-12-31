@@ -61,6 +61,8 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 			}
 		case engine.EvBlocked, engine.EvGate:
 			d += step * 3
+		case engine.EvSlept:
+			d += step * 3
 		case engine.EvSkipped:
 			if e.Ability == "hare" {
 				d += step * 3
@@ -110,7 +112,7 @@ func (r *Room) untilShownLocked() time.Duration {
 // losesPoints: an ability takes points from a player. As lossOf in web/src/lib/effects.ts.
 func losesPoints(e engine.Event) bool {
 	switch e.RacerID {
-	case "davyjones", "tuyul", "sisyphus":
+	case "davyjones", "tuyul":
 		return e.Value > 0
 	case "andvari":
 		return e.Value < 0

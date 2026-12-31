@@ -1,5 +1,27 @@
 [
   {
+    "id": "2026-12-31-hare-sisyphus",
+    "version": "1.2.3",
+    "date": "2026-12-31",
+    "title": "New abilities for the Hare and Sisyphus",
+    "changes": [
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "hare",
+        "before": "I move my roll +2, but I skip my turn if I'm alone in the lead when it starts.",
+        "after": "I may keep rolling and add it all up. But if a die isn't higher than the one before, I fall asleep: I don't move, and I skip my next turn."
+      },
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "sisyphus",
+        "before": "I start each race with 3 points on my card. Whenever I roll a 6, I roll back to the start and lose 1 of them. I keep what is left.",
+        "after": "I move my roll plus a bonus, which grows by 1 each move, from 0 up to 3. On a 1 I move back by it instead, and it resets."
+      }
+    ]
+  },
+  {
     "id": "2026-12-31-upright-beanstalk",
     "version": "1.2.2",
     "date": "2026-12-31",

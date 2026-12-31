@@ -15,7 +15,7 @@ function planned(before: Logged[], racerId: string): number | undefined {
     if (e.type === "ability" && e.racerId === "naga" && e.target === racerId) continue;
     if (e.type === "ability" && e.racerId === "andvari" && e.target === racerId && (e.value ?? 0) > 0) return e.value;
     if (e.racerId !== racerId) continue;
-    if (e.type === "moved" || e.type === "skipped") break;
+    if (e.type === "moved" || e.type === "skipped" || e.type === "slept") break;
     if (e.type === "rolled" && !e.ability) return e.value;
     if (e.type === "ability" && e.value && (!e.target || racerId === "echo")) return e.value;
   }
@@ -36,8 +36,8 @@ function changed(shown: Logged[], now: Logged): StepCount | undefined {
     const was = planned(before, e.target);
     return was ? { racerId: e.target, was, value: e.value! } : undefined;
   }
-  // With a target, the number is about something else.
-  if (!e.racerId || e.target || !e.value) return undefined;
+  // With a target, the number is about something else. Below 0, it goes back instead of taking its steps.
+  if (!e.racerId || e.target || !e.value || e.value < 0) return undefined;
   const was = planned(before, e.racerId);
   return was && was !== e.value ? { racerId: e.racerId, was, value: e.value } : undefined;
 }

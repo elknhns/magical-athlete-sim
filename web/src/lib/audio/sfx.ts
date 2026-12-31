@@ -1,6 +1,6 @@
 // What the rest of the game sounds like: dice, tiles, abilities and jingles.
 import { isOnce } from "../content";
-import { effectOf, isDrag, isDragger, isSpeared, LAUGHS, lossOf, lying, type Motion } from "../effects";
+import { effectAt, effectOf, isDrag, isDragger, isSpeared, LAUGHS, lossOf, lying, type Motion } from "../effects";
 import type { GameEvent } from "../protocol";
 import { lossAt, UNDER_MS } from "../usePlayback";
 import { stepOf } from "./steps";
@@ -121,8 +121,8 @@ const SHOUTS: Record<string, Sound> = {
 /** 0.8 to 1.3, always the same for a racer. */
 const highOf = (id: string) => 0.8 + ([...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 11) / 20;
 
-function ability(id: string): Sound {
-  const effect: Sound = [...MOTIONS[effectOf(id).motion](highOf(id)), ...(SHOUTS[id] ?? [])];
+function ability(id: string, quiet = false): Sound {
+  const effect: Sound = [...MOTIONS[effectOf(id).motion](highOf(id)), ...(quiet ? [] : (SHOUTS[id] ?? []))];
   if (!isOnce(id)) return later(0.1, effect);
   // The big card builds up first; the effect comes when it is gone.
   const roll = Array.from({ length: 20 }, (_, i) => noise(1800, 0.05, 0.08 + i * 0.014, { at: 0.1 + i * 0.075 }));
@@ -130,6 +130,8 @@ function ability(id: string): Sound {
 }
 
 const WHOOSH: Sound = [noise([500, 2600], 0.4, 0.6, { attack: 0.15 }), tone("sine", [300, 900], 0.35, 0.22, { attack: 0.05 })];
+
+const SNORE: Sound = [0, 0.45].map((at) => tone("sawtooth", [95, 130], 0.4, 0.4, { at, soft: 600, attack: 0.12, wobble: [22, 0.1] }));
 
 /** A player's points break off and tumble away. */
 const LOSS: Sound = [
@@ -203,6 +205,8 @@ export function soundOf(e: GameEvent): Sound | undefined {
     case "tripped":
       if (e.ability === "medusa") return [noise([2600, 500], 0.4, 0.7, { q: 1.5 }), ...[0, 0.09, 0.17, 0.24].map((at) => noise(1100, 0.05, 0.8, { at, q: 3 })), thud(130, 0.25, 1, 0.34)];
       return [tone("sine", [420, 1150], 0.18, 0.36), tone("sine", [1150, 190], 0.3, 0.36, { at: 0.18 }), thud(150, 0.16, 0.9, 0.47), noise(900, 0.12, 0.6, { at: 0.47 }), ...bell(1480, 0.3, 0.14, 0.55), ...bell(1720, 0.3, 0.12, 0.66)];
+    case "slept":
+      return SNORE;
     case "skipped":
       if (e.value) {
         // A choir from below, a drum as he lands, and a bell for the +2.
@@ -214,11 +218,11 @@ export function soundOf(e: GameEvent): Sound | undefined {
           noise(400, 0.25, 0.7, { at: 1.6, q: 0.7 }),
         ];
       }
-      return e.ability === "hare" ? [0, 0.45].map((at) => tone("sawtooth", [95, 130], 0.4, 0.4, { at, soft: 600, attack: 0.12, wobble: [22, 0.1] })) : [tone("triangle", [420, 700], 0.18, 0.6), noise(1100, 0.05, 0.5, { at: 0.12 })];
+      return e.ability === "hare" ? SNORE : [tone("triangle", [420, 700], 0.18, 0.6), noise(1100, 0.05, 0.5, { at: 0.12 })];
     case "ability":
       // A spear whistles in, and sticks.
       if (isSpeared(e)) return [tone("sine", [1900, 700], 0.26, 0.3, { at: 0.46 }), noise([3800, 900], 0.26, 0.5, { at: 0.46, attack: 0.1 }), thud(150, 0.2, 1, 0.72), noise(1300, 0.06, 0.9, { at: 0.72, q: 2 }), tone("triangle", [210, 180], 0.5, 0.4, { at: 0.74, wobble: [19, 0.12] })];
-      return e.racerId ? [...ability(e.racerId), ...(lossOf(e) ? later(lossAt(e) / 1000, LOSS) : [])] : undefined;
+      return e.racerId ? [...ability(e.racerId, !!effectOf(e.racerId).word && !effectAt(e).word), ...(lossOf(e) ? later(lossAt(e) / 1000, LOSS) : [])] : undefined;
     case "blocked":
       return [tone("square", 740, 0.3, 0.2, { soft: 3500 }), tone("square", 1107, 0.24, 0.16, { soft: 3500 }), noise(4200, 0.12, 0.6, { q: 2 }), thud(190, 0.12, 0.4)];
     case "flipped":
