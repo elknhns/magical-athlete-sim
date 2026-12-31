@@ -422,7 +422,9 @@ func (s *State) takeRing(x *Runner) {
 	for _, b := range s.within(x, 0, 0) {
 		if b.Ring {
 			b.Ring, x.Ring = false, true
-			s.emit(ability(n, x, 0))
+			e := ability(n, x, 0)
+			e.Source = b.RacerID
+			s.emit(e)
 		}
 	}
 }

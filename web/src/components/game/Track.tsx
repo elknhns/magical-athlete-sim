@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CELL, layoutBoard, shapeAt, standAt, type Point } from "@/lib/board";
 import { focusOf, frame } from "@/lib/camera";
 import { boardById, isOnce, nextSpace, spaceAt, splits, stepsTo } from "@/lib/content";
 import type { Decision, MatchView, Runner } from "@/lib/protocol";
 import { type Playback, UNDER_MS } from "@/lib/usePlayback";
 import type { Logged } from "@/lib/useRoom";
-import { isDrag, isDragger, lying } from "@/lib/effects";
+import { isDrag, isDragger, isSpeared, lying, originOf, reapedBy } from "@/lib/effects";
 import { ordinal, type Lookup } from "@/lib/names";
 import { setScenery, type Rect } from "@/lib/scenery";
 import { seatColor } from "@/lib/seats";
@@ -56,6 +56,7 @@ export function Track({
   onCard,
   decision,
   onChoose,
+  children,
 }: {
   match: MatchView;
   /** Says where to draw everyone (mid-animation they lag the server), and what is happening to them. */
@@ -74,6 +75,8 @@ export function Track({
   decision?: Decision;
   /** Set while you may choose one of the prompt's targets. */
   onChoose?: (racerId: string) => void;
+  /** Shown over the board. */
+  children?: ReactNode;
 }) {
   const board = boardById(match.board);
   const { runners, leaping, sliding, shown, pending, now } = playback;
@@ -159,9 +162,11 @@ export function Track({
   const count = stepCount(shown, now, pos, sliding, landed, (from, to) => stepsTo(board, from, to, viaHigh));
   const doing = (racerId: string): string => {
     if (isDrag(event) && leaping.has(racerId)) return "dragged";
-    if (event?.racerId !== racerId) return "";
+    if (reapedBy(event) === racerId) return "reaped";
+    if (!event || originOf(event) !== racerId) return "";
     switch (event.type) {
       case "ability":
+        if (isSpeared(event)) return "speared";
         return isOnce(racerId) ? "casting charging" : "casting";
       case "tripped":
         return event.ability === "medusa" ? "petrifying" : "spinning";
@@ -269,6 +274,12 @@ export function Track({
       >
         {face}
         {event?.type === "ferried" && event.ability === "fenrir" && event.racerId === run.racerId && <Chains />}
+        {isSpeared(event) && event?.racerId === run.racerId && (
+          // One element for both his events, so that it stays in him.
+          <span aria-hidden className="stuck">
+            <Glyph name="spear" tone="#ffd23f" />
+          </span>
+        )}
         {event?.type === "moved" && sliding.has(run.racerId) && event.racerId === run.racerId && <Trail forward={(event.to ?? 0) > (event.from ?? 0)} dir={shapeAt(layout, at, run.place, onHigh(run, at)).dir} />}
         {count?.racerId === run.racerId && (
           // Keyed by the number too, so that it pops at every step.
@@ -343,6 +354,7 @@ export function Track({
         </div>
       )}
       {caption && <AbilityCaption key={caption.seq} caption={caption} l={l} low={!speaker || speaker.y * camera.scale + camera.y < size.h / 2} />}
+      {children}
     </section>
   );
 }

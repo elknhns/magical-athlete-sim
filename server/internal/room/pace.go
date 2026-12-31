@@ -36,7 +36,12 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 			}
 		case engine.EvSwapped:
 			d += step * 19 / 10
-		case engine.EvFinished, engine.EvFerried: // its trophy or medal flies to the player, or its soul away
+		case engine.EvFerried:
+			d += step * 4              // its soul floats away
+			if e.Ability == "fenrir" { // his chains come down one after the other
+				d += step * 4 / 10
+			}
+		case engine.EvFinished: // its trophy or medal flies to the player
 			d += step * 4
 		case engine.EvRolled:
 			d += step * 24 / 10
@@ -50,6 +55,9 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 				d += step * 44 / 10
 			default:
 				d += step * 3
+			}
+			if losesPoints(e) { // everyone sees them go
+				d += step * 36 / 10
 			}
 		case engine.EvBlocked, engine.EvGate:
 			d += step * 3
@@ -97,4 +105,15 @@ func (r *Room) showLocked(events []engine.Event) {
 // untilShownLocked is how long clients are still busy playing events back.
 func (r *Room) untilShownLocked() time.Duration {
 	return max(0, time.Until(r.shownAt))
+}
+
+// losesPoints: an ability takes points from a player. As lossOf in web/src/lib/effects.ts.
+func losesPoints(e engine.Event) bool {
+	switch e.RacerID {
+	case "davyjones", "tuyul", "sisyphus":
+		return e.Value > 0
+	case "andvari":
+		return e.Value < 0
+	}
+	return false
 }

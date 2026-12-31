@@ -221,7 +221,10 @@ func TestAndvari(t *testing.T) {
 		t.Fatalf("%+v", ev)
 	}
 	roll(t, s)
-	roll(t, s)
+	ev = roll(t, s)
+	if i := slices.IndexFunc(ev, func(e Event) bool { return e.Type == EvAbility && e.RacerID == "andvari" }); i < 0 || ev[i].Source != "andvari" || ev[i].Target != "hermes" {
+		t.Fatalf("the ring should go from Andvari to Hermes: %+v", ev)
+	}
 	if s.runner("andvari").Ring || !s.runner("hermes").Ring {
 		t.Fatal("Hermes landed on the bearer")
 	}

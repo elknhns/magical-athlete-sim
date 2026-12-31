@@ -97,10 +97,13 @@ const GLYPHS = {
     </>
   ),
   drop: path("M0 -10C4 -3 7 0 7 4A7 6.5 0 0 1 -7 4C-7 0 -4 -3 0 -10Z"),
-  boat: (tone) => (
+  // Its blade points left, and its handle ends at the bottom: Scythe swings it round there.
+  scythe: (tone) => (
     <>
-      <path d="M-12 0C-6 4 6 4 12 0C10 8 5 9 0 9C-5 9 -10 8 -12 0Z" fill={tone} />
-      <path d="M3 -11L-3 7" fill="none" strokeWidth={2.4} />
+      <path d="M0 13C1.6 5 -1.2 -3 0 -10.5M0.8 3H4" fill="none" strokeWidth={3} strokeLinecap="round" />
+      <path d="M0 13C1.6 5 -1.2 -3 0 -10.5M0.8 3H4" fill="none" stroke="#a8703a" strokeWidth={1.4} strokeLinecap="round" />
+      <path d="M1.8 -11.8C-5 -14.5 -12 -11 -13.5 -2C-10 -7 -5 -8.6 1.2 -7.4Z" fill={tone} strokeWidth={1.1} />
+      <path d="M-11.6 -5.6C-8.5 -9 -4.5 -10.2 0 -9.6" fill="none" stroke="#fff" strokeWidth={0.9} />
     </>
   ),
   coin: (tone) => (

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameEvent, Runner } from "./protocol";
 import type { Logged } from "./useRoom";
 import { isOnce } from "./content";
-import { isDrag, isDragger } from "./effects";
+import { isDrag, isDragger, lossOf } from "./effects";
 import { SLIDE_MS, STEP_MS } from "./useSteppedPositions";
 
 /** Blown by a tile or pushed back by an ability: the token slides instead of walking. */
@@ -20,6 +20,14 @@ export const FINISH_MS = 2000;
 
 /** The soul of a racer that Charon took floats away. */
 export const SOUL_MS = 2000;
+
+/** Fenrir's chains drop one after the other, and haul him away. */
+export const CHAINED_MS = 2200;
+
+/** A player's points break off, for everyone to see, once the ability has done its work. */
+export const LOSS_MS = 1800;
+/** When that begins, after its event. */
+export const lossAt = (e: GameEvent) => (isOnce(e.racerId) ? 2750 : 1500);
 
 /** The giant's leg comes down on a racer. */
 export const BOOT_MS = 1300;
@@ -54,7 +62,7 @@ function pause(e: GameEvent): number {
     case "ability":
       if (e.racerId === "surtr") return RAGNAROK_MS;
       if (e.racerId === "jormungandr") return SERPENT_MS;
-      return isOnce(e.racerId) ? 2750 : 1500; // what the card says, then the effect
+      return lossAt(e) + (lossOf(e) ? LOSS_MS : 0); // what the card says, then the effect
     case "blocked":
       return 1500;
     case "tile":
@@ -74,7 +82,7 @@ function pause(e: GameEvent): number {
     case "finished":
       return FINISH_MS;
     case "ferried":
-      return SOUL_MS;
+      return e.ability === "fenrir" ? CHAINED_MS : SOUL_MS;
     case "pickStarted":
     case "startRolled":
       return 2500;
@@ -175,6 +183,9 @@ function undo(runners: Runner[], events: GameEvent[]): Runner[] {
         if (e.racerId === "vidar" || e.racerId === "surtr" || e.racerId === "valkyrie") r.coins = (r.coins ?? 0) - n;
         const cursed = e.racerId === "andvari" && n < 0 ? before.get(e.target ?? "") : undefined;
         if (cursed) cursed.coins = (cursed.coins ?? 0) - n;
+        if (e.racerId === "andvari" && e.source) {
+          for (const x of before.values()) if (x.racerId === e.source || x.racerId === e.target) x.ring = x.racerId === e.source;
+        }
         const robbed = e.racerId === "tuyul" ? before.get(e.target ?? "") : undefined;
         const dragged = e.racerId === "davyjones" ? before.get(e.target ?? "") : undefined;
         if (dragged) dragged.coins = (dragged.coins ?? 0) + n;

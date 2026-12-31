@@ -79,6 +79,7 @@ type Event struct {
 	Picks    []Pick           `json:"picks,omitempty"`   // revealed picks
 	Rolls    []StartRoll      `json:"rolls,omitempty"`   // rolls for who goes first
 	Target   string           `json:"target,omitempty"`  // racer affected by an ability
+	Source   string           `json:"source,omitempty"`  // racer that Target took Andvari's ring from
 	Ability  string           `json:"ability,omitempty"` // racer id whose ability caused this
 	Tile     content.TileKind `json:"tile,omitempty"`    // tile that caused this
 }

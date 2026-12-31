@@ -773,13 +773,62 @@ html:has(.ceremony) {
   70% { translate: 0 -22%; clip-path: inset(-60% -60% -22% -60%); }
   100% { translate: 0 0; clip-path: inset(-60% -60% 0 -60%); }
 }
-/* Fenrir's chain holds. SOUL_MS in usePlayback. */
+/* Charon's scythe goes through it. */
+.token.reaped .disc {
+  animation: reaped 0.42s 1.06s ease-out forwards;
+}
+@keyframes reaped {
+  15% { filter: brightness(2.2) grayscale(1); scale: 1.2 0.75; }
+  35%, 65% { translate: -9% 5%; filter: grayscale(1); }
+  50%, 80% { translate: 9% 5%; scale: 1; }
+  100% { filter: grayscale(1); }
+}
+
+/* A spear in Achilles' heel: it comes down from the right as his ability shows, and stays in him while he falls. */
+.token.speared .disc {
+  animation: flinch 0.45s 0.7s ease-out;
+}
+@keyframes flinch {
+  20% { translate: -16% 14%; scale: 1.1 0.85; }
+  50% { translate: 5% -5%; }
+}
+.token .stuck {
+  position: absolute;
+  left: 0.92em;
+  top: 0.18em;
+  width: 1.4em;
+  height: 1.4em;
+  translate: -50% -50%;
+  rotate: 135deg;
+  pointer-events: none;
+  animation: stuck 2.4s linear both;
+}
+.token.spinning .stuck {
+  animation: stuck 2.4s linear both, stuck-hop 0.85s ease-in-out;
+}
+@keyframes stuck {
+  0%, 19% { translate: calc(-50% + 5em) calc(-50% - 5em); opacity: 0; }
+  20% { opacity: 1; }
+  30% { translate: -50% -50%; rotate: 135deg; }
+  33% { rotate: 149deg; }
+  37% { rotate: 124deg; }
+  41% { rotate: 142deg; }
+  45%, 100% { rotate: 135deg; }
+  94% { opacity: 1; }
+  100% { translate: -50% -50%; opacity: 0; }
+}
+@keyframes stuck-hop {
+  /* Along its own axes, which are turned. */
+  30% { transform: translate(-0.2em, 0.2em); }
+}
+
+/* Fenrir's chain holds. CHAINED_MS in usePlayback. */
 .token.hauled {
   z-index: 60 !important;
   pointer-events: none;
 }
 .token.hauled .disc {
-  animation: hauled 2s linear both;
+  animation: hauled 2s 0.2s linear both;
 }
 @keyframes hauled {
   0%, 21% { translate: 0 0; animation-timing-function: ease-out; }
@@ -795,7 +844,7 @@ html:has(.ceremony) {
 }
 .chains {
   inset: 0;
-  animation: chains 2s linear both;
+  animation: chains 2s 0.2s linear both;
 }
 @keyframes chains {
   0%, 60% { translate: 0 0; }
@@ -812,7 +861,7 @@ html:has(.ceremony) {
   animation: rope 0.4s ease-in both;
 }
 .chains .left { left: 0.02em; }
-.chains .right { right: 0.02em; animation-delay: 0.08s; }
+.chains .right { right: 0.02em; animation-delay: 0.28s; }
 @keyframes rope {
   from { transform: translateY(-125vh); }
 }
@@ -821,15 +870,16 @@ html:has(.ceremony) {
   inset: 0;
   overflow: hidden;
   border-radius: 50%;
-  animation: hauled 2s linear both;
+  animation: hauled 2s 0.2s linear both;
 }
 .binds .wrap {
   left: calc(50% - 0.11em);
   top: -0.15em;
   width: 0.22em;
   height: 1.3em;
-  animation: wrap 0.18s 0.42s ease-out both;
+  animation: wrap 0.18s 0.62s ease-out both;
 }
+.binds .wrap + .wrap { animation-delay: 0.74s; }
 @keyframes wrap {
   from { transform: scale(1.4, 0); }
 }
@@ -1028,7 +1078,8 @@ html:has(.ceremony) {
 .fx-temple {
   position: absolute;
   bottom: 0;
-  translate: -50% 0;
+  /* Its foot is below the edge: the temples stand on the ground, not over it. */
+  translate: -50% 17%;
   opacity: 0;
   animation: fx-temple 1.2s ease-out;
 }
@@ -1124,14 +1175,57 @@ html:has(.ceremony) {
   left: 50%;
   bottom: 0;
   translate: -50% 100%;
-  animation: fx-sunrise 1.35s ease-out;
+  animation: fx-sunrise 1.35s ease-out, fx-sunspin 1.35s linear;
 }
 .fx-sunrise svg {
   stroke-width: 0.5;
 }
 @keyframes fx-sunrise {
-  from { translate: -50% 100%; rotate: -60deg; }
-  to { translate: -50% 25%; rotate: 0deg; }
+  from { translate: -50% 100%; }
+  60%, to { translate: -50% -14%; }
+}
+/* It goes on turning, also once it is up and as it fades. */
+@keyframes fx-sunspin {
+  from { rotate: -70deg; }
+  to { rotate: 50deg; }
+}
+/* Charon's scythe turns round the end of its handle: --aim has its blade on the racer, --side is which way it cuts. */
+.fx-scythe,
+.fx-slash {
+  position: absolute;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  rotate: var(--aim);
+  opacity: 0;
+}
+.fx-scythe {
+  animation: fx-scythe 0.98s var(--delay) linear;
+}
+@keyframes fx-scythe {
+  0% { rotate: calc(var(--aim) - var(--side) * 50deg); scale: 0.4; opacity: 0; animation-timing-function: ease-out; }
+  22% { rotate: calc(var(--aim) - var(--side) * 75deg); scale: 1; opacity: 1; animation-timing-function: ease-in-out; }
+  44% { rotate: calc(var(--aim) - var(--side) * 100deg); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.7); }
+  64% { rotate: calc(var(--aim) + var(--side) * 50deg); animation-timing-function: ease-out; }
+  82% { rotate: calc(var(--aim) + var(--side) * 62deg); scale: 1; opacity: 1; }
+  100% { rotate: calc(var(--aim) + var(--side) * 62deg); scale: 0.9; opacity: 0; }
+}
+.fx-slash {
+  animation: fx-slash 0.98s var(--delay) linear;
+}
+.fx-slash path {
+  stroke-dasharray: 1 1;
+  animation: fx-slash-cut 0.98s var(--delay) linear both;
+}
+@keyframes fx-slash {
+  0%, 50% { opacity: 0; }
+  52%, 74% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes fx-slash-cut {
+  0%, 52% { stroke-dashoffset: 1; }
+  64% { stroke-dashoffset: 0; }
+  78% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1; }
 }
 /* A soul leaves the board: up out of the token, swaying, until it fades. */
 .fx-soul {
@@ -1171,8 +1265,9 @@ html:has(.ceremony) {
 .token.leaving .disc {
   animation: leaving 2s ease-in both;
 }
+/* It is grey already: see reaped. */
 @keyframes leaving {
-  0% { filter: none; }
+  0% { filter: grayscale(1); }
   25% { filter: grayscale(1); opacity: 1; scale: 1; }
   60% { opacity: 0.7; scale: 0.92; }
   100% { filter: grayscale(1); opacity: 0; scale: 0.5; }
@@ -1433,6 +1528,146 @@ html:has(.ceremony) {
 @keyframes caption {
   from { scale: 0.7; opacity: 0; }
   70% { scale: 1.05; }
+}
+
+/* A player loses points (PointLoss): LOSS_MS, from --at on. */
+.loss {
+  position: absolute;
+  inset: 0;
+  z-index: 59;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+/* It takes the place of the ability's words. */
+.race.losing .ability-caption {
+  animation: caption 0.25s ease-out, caption 0.2s var(--at) ease-in reverse forwards;
+}
+.loss > .plaque {
+  position: relative;
+  padding: 10px 18px 12px;
+  border: 4px solid #141414;
+  border-radius: 20px;
+  background: #e8364a;
+  box-shadow: 0 6px 0 #141414, inset 0 0 0 3px #ff9aa5;
+  color: #fff;
+  text-align: center;
+  opacity: 0;
+  animation: plaque 1.8s var(--at) ease-out;
+}
+@keyframes plaque {
+  0% { scale: 0.3; opacity: 0; }
+  10% { scale: 1.12; opacity: 1; }
+  16%, 36% { scale: 1; translate: 0 0; }
+  40%, 48% { translate: -9px 3px; rotate: -2deg; }
+  44%, 52% { translate: 9px -3px; rotate: 2deg; }
+  57%, 90% { scale: 1; translate: 0 0; rotate: 0deg; opacity: 1; }
+  100% { scale: 0.8; opacity: 0; }
+}
+.loss .score {
+  position: relative;
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  font: 400 30px / 1 var(--font-title);
+  color: #141414;
+}
+.loss .score > * {
+  grid-area: 1 / 1;
+}
+.loss .was {
+  animation: loss-was 0.2s calc(var(--at) + 0.7s) ease-in both;
+}
+.loss .is {
+  animation: loss-is 0.35s calc(var(--at) + 0.75s) ease-out both;
+}
+@keyframes loss-was {
+  to { scale: 0.2; opacity: 0; }
+}
+@keyframes loss-is {
+  0% { scale: 2.2; opacity: 0; }
+  60% { scale: 0.85; opacity: 1; }
+}
+.loss .minus {
+  font: 400 54px / 1 var(--font-title);
+  color: #ffe14d;
+  -webkit-text-stroke: 9px #141414;
+  paint-order: stroke fill;
+  animation: loss-is 0.35s calc(var(--at) + 0.7s) ease-out both;
+}
+/* Every point lost is a star that breaks off: it falls, or a thief gets it. */
+.loss .off {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px;
+  opacity: 0;
+  animation: loss-fall 0.9s calc(var(--at) + 0.7s + var(--n) * 0.12s) ease-in;
+}
+@keyframes loss-fall {
+  0% { translate: 0 0; opacity: 1; }
+  25% { translate: calc(var(--side) * 26px) -46px; rotate: calc(var(--side) * 60deg); animation-timing-function: ease-in; }
+  80% { opacity: 1; }
+  100% { translate: calc(var(--side) * 60px) 150px; rotate: calc(var(--side) * 300deg); opacity: 0; }
+}
+.loss .off.taken {
+  z-index: 1;
+  animation: loss-taken 0.6s calc(var(--at) + 0.7s) ease-in-out;
+}
+@keyframes loss-taken {
+  0% { translate: 0 0; opacity: 1; }
+  50% { translate: var(--half) -52px; scale: 1.3; }
+  95% { opacity: 1; }
+  100% { translate: var(--far) 0; rotate: 360deg; opacity: 0; }
+}
+.loss .thief {
+  animation: loss-thief 0.4s calc(var(--at) + 1.25s) ease-out;
+}
+@keyframes loss-thief {
+  40% { scale: 1.25; }
+}
+/* It is your own points: the edge of the screen glows red. */
+.loss-mine {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  box-shadow: inset 0 0 0 8px #e8364a, inset 0 0 90px 24px #e8364ae0;
+  opacity: 0;
+  pointer-events: none;
+  animation: loss-mine 1.8s var(--at) ease-out;
+}
+@keyframes loss-mine {
+  12%, 34% { opacity: 0.55; }
+  40%, 80% { opacity: 1; }
+}
+/* What a player just lost or was given stays on the avatar for the rest of the turn. */
+.avatar .change {
+  position: absolute;
+  z-index: 3;
+  top: -10px;
+  left: -8px;
+  padding: 3px 7px 4px;
+  border: 2.5px solid #141414;
+  border-radius: 999px;
+  background: #35c26b;
+  color: #fff;
+  font: 400 19px / 1 var(--font-title);
+  animation: loss-is 0.4s ease-out;
+}
+.avatar .change.less {
+  background: #e8364a;
+}
+.avatar.hit {
+  animation: avatar-hit 0.5s linear;
+  box-shadow: 0 0 0 4px #e8364a;
+}
+@keyframes avatar-hit {
+  20%, 60% { translate: -5px 0; rotate: -3deg; }
+  40%, 80% { translate: 5px 0; rotate: 3deg; }
 }
 
 /* A once-per-race ability makes an entrance. */

@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { boardById, isOnce } from "@/lib/content";
-import { effectOf, isDrag, showsCard } from "@/lib/effects";
+import { effectOf, isDrag, lossOf, showsCard } from "@/lib/effects";
 import type { ClientMessage, RoomView } from "@/lib/protocol";
 import type { Lookup } from "@/lib/names";
 import { pointsNow } from "@/lib/seats";
 import { getClose, saveClose } from "@/lib/session";
-import { FINISH_MS, LAUREL_MS, type Playback } from "@/lib/usePlayback";
+import { FINISH_MS, LAUREL_MS, lossAt, type Playback } from "@/lib/usePlayback";
 import type { Timer } from "@/lib/useRoom";
 import { RulesButton } from "../Rules";
 import { SoundButton } from "../Sound";
@@ -15,6 +15,7 @@ import { Button, iconButton, Modal } from "../ui";
 import { OnceCard } from "./AbilityCard";
 import { PrizeIcon, StarIcon } from "./BoardArt";
 import { EventLog } from "./EventLog";
+import { PointLoss } from "./PointLoss";
 import { Portrait } from "./Portrait";
 import { PrizeFlight } from "./PrizeFlight";
 import { RacerBar } from "./RacerBar";
@@ -64,14 +65,27 @@ export function RaceScreen({
   const gainer = laurel || finish ? e.playerId : undefined;
   const flying = gainer !== undefined && arrived !== now!.seq;
   if (flying) points.set(gainer, (points.get(gainer) ?? 0) - (laurel ? 1 : (e!.points ?? 0)));
+  // Points that an ability takes go when everyone sees them break off.
+  const playerOf = (racerId: string | undefined) => match.runners.find((r) => r.racerId === racerId)?.playerId ?? "";
+  const loss = lossOf(e);
+  const robbed = playerOf(loss?.racerId);
+  const before = (points.get(robbed) ?? 0) + (loss?.points ?? 0);
+  if (loss && arrived !== now!.seq) {
+    points.set(robbed, before);
+    if (loss.to) points.set(playerOf(loss.to), (points.get(playerOf(loss.to)) ?? 0) - loss.points);
+  }
+  // It stays on their avatars until the next roll.
+  const lost = now && shown.findLast((x) => lossOf(x.event) || x.event.type === "rolled" || x.event.type === "skipped");
+  const taken = lost && (lost !== now || arrived === lost.seq) ? lossOf(lost.event) : undefined;
+  const changes = new Map(taken ? [[playerOf(taken.racerId), -taken.points], ...(taken.to ? [[playerOf(taken.to), taken.points] as const] : [])] : []);
   const score = points.get(room.youId) ?? 0;
   // Don't say what was rolled before the dice have landed.
   const landed = now?.event.type === "rolled" ? shown.filter((x) => x !== now) : shown;
   // The words of the last ability stay up while it plays out.
   const latest = !now ? undefined : shown.findLast((x) => showsCard(x.event) || ["rolled", "skipped", "pickStarted"].includes(x.event.type));
-  // But not once Davy Jones drags a racer down: up close they would cover it.
+  // But not once Davy Jones drags a racer down: up close they would cover it. Nor once points have been lost, which PointLoss tells.
   const dragged = shown.some((x) => x.seq > (latest?.seq ?? 0) && isDrag(x.event));
-  const caption = latest && showsCard(latest.event) && !dragged ? latest : undefined;
+  const caption = latest && showsCard(latest.event) && !dragged && (latest === now || !lossOf(latest.event)) ? latest : undefined;
   const kick = now?.event.type === "tile" && now.event.tile === "boot";
   const shake = kick || (now?.event.type === "ability" && effectOf(now.event.racerId).shake);
   const thrower = match.runners.find((r) => r.racerId === now?.event.racerId)?.playerId;
@@ -79,7 +93,7 @@ export function RaceScreen({
   const racing = match.runners.find((r) => r.playerId === room.youId)?.racerId;
 
   return (
-    <main data-art={boardById(match.board).art} className={`race ${shake ? (kick ? "shake kick" : isOnce(now?.event.racerId) ? "shake late" : "shake") : ""}`}>
+    <main data-art={boardById(match.board).art} style={loss && ({ "--at": `${lossAt(e!)}ms` } as CSSProperties)} className={`race ${loss ? "losing" : ""} ${shake ? (kick ? "shake kick" : isOnce(now?.event.racerId) ? "shake late" : "shake") : ""}`}>
       <header className="race-head flex items-center justify-between gap-3 px-4 pt-3 pb-1">
         <div className="sign-text">
           <h1 className="font-title text-2xl leading-none">{boardById(match.board).name}</h1>
@@ -133,10 +147,12 @@ export function RaceScreen({
         onCard={onCard}
         decision={decision}
         onChoose={choosing ? (racerId) => send({ type: "decide", use: true, racerId }) : undefined}
-      />
+      >
+        {loss && <PointLoss key={now!.seq} event={e!} owner={robbed} before={before} mine={robbed === room.youId} l={l} onLand={() => setArrived(now!.seq)} />}
+      </Track>
 
       <div className="race-side">
-        <RacerBar match={match} runners={runners} points={points} winning={finish && flying ? e.racerId : undefined} settled={settled} l={l} onCard={onCard} />
+        <RacerBar match={match} runners={runners} points={points} changes={changes} winning={finish && flying ? e.racerId : undefined} settled={settled} l={l} onCard={onCard} />
         <EventLog log={landed} match={match} l={l} limit={40} className="race-log px-4 py-2 min-[760px]:p-0" />
         <TurnSheet
           room={room}

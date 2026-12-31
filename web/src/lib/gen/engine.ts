@@ -104,6 +104,7 @@ export interface Event {
   picks?: Pick[]; // revealed picks
   rolls?: StartRoll[]; // rolls for who goes first
   target?: string; // racer affected by an ability
+  source?: string; // racer that Target took Andvari's ring from
   ability?: string; // racer id whose ability caused this
   tile?: content.TileKind; // tile that caused this
 }

@@ -1,8 +1,8 @@
 // What the rest of the game sounds like: dice, tiles, abilities and jingles.
 import { isOnce } from "../content";
-import { effectOf, isDrag, isDragger, LAUGHS, lying, type Motion } from "../effects";
+import { effectOf, isDrag, isDragger, isSpeared, LAUGHS, lossOf, lying, type Motion } from "../effects";
 import type { GameEvent } from "../protocol";
-import { UNDER_MS } from "../usePlayback";
+import { lossAt, UNDER_MS } from "../usePlayback";
 import { stepOf } from "./steps";
 import { bell, later, noise, thud, tone, type Sound } from "./synth";
 
@@ -77,6 +77,8 @@ const MOTIONS: Record<Motion, (high: number) => Sound> = {
   reach: (h) => [noise([300, 1100], 0.3, 0.7, { attack: 0.1, q: 1.6 }), tone("sine", [130 * h, 420 * h], 0.3, 0.4, { attack: 0.05 }), tone("sine", [420 * h, 110 * h], 0.28, 0.5, { at: 0.32 }), noise([1300, 300], 0.2, 0.6, { at: 0.36, q: 1.5 })],
   rings: (h) => [0, 0.16, 0.32].flatMap((at, i) => [tone("sine", 440 * h * (1 + i * 0.25), 0.34, 0.4 - i * 0.08, { at, wobble: [8, 0.02] })]),
   wave: () => [noise([250, 1700], 0.6, 1, { attack: 0.35, q: 0.5 }), noise([2600, 500], 0.6, 0.6, { at: 0.5, attack: 0.05, q: 0.5 }), thud(90, 0.4, 0.5, 0.5)],
+  // It is drawn back, sweeps through, and rings.
+  reap: () => [tone("sine", [240, 420], 0.4, 0.2, { attack: 0.2 }), noise([700, 5200], 0.2, 0.9, { at: 0.36, attack: 0.12, q: 0.9 }), noise([7000, 3000], 0.14, 0.8, { at: 0.52, q: 2 }), ...bell(2200, 0.6, 0.26, 0.53), ...bell(2960, 0.5, 0.18, 0.54), thud(120, 0.2, 0.7, 0.53)],
   dawn: () => [523, 659, 784, 1047].flatMap((f, i) => tone("triangle", f, 0.8 - i * 0.1, 0.24, { at: i * 0.12, attack: 0.06 })).concat(tone("sawtooth", [700, 1150], 0.22, 0.2, { at: 0.55, soft: 2400, wobble: [24, 0.05] }), tone("sawtooth", [1150, 800], 0.3, 0.2, { at: 0.78, soft: 2400, wobble: [24, 0.05] })),
   inferno: () => [
     thud(60, 0.9, 1, 0.4),
@@ -128,6 +130,13 @@ function ability(id: string): Sound {
 }
 
 const WHOOSH: Sound = [noise([500, 2600], 0.4, 0.6, { attack: 0.15 }), tone("sine", [300, 900], 0.35, 0.22, { attack: 0.05 })];
+
+/** A player's points break off and tumble away. */
+const LOSS: Sound = [
+  ...[466, 440, 415, 311].flatMap((f, i) => [tone("sawtooth", i < 3 ? f : [f, f * 0.9], i < 3 ? 0.16 : 0.7, 0.3, { at: i * 0.17, soft: 1500, attack: 0.02, ...(i < 3 ? {} : { wobble: [6, 0.03] as [number, number] }) })]),
+  thud(90, 0.4, 1, 0.68),
+  ...[1760, 1480, 1175, 880].flatMap((f, i) => bell(f, 0.2, 0.2, 0.72 + i * 0.09)),
+];
 
 /** The sound of an event, or nothing. Steps along the track are not in here: see useSteppedPositions. */
 export function soundOf(e: GameEvent): Sound | undefined {
@@ -207,7 +216,9 @@ export function soundOf(e: GameEvent): Sound | undefined {
       }
       return e.ability === "hare" ? [0, 0.45].map((at) => tone("sawtooth", [95, 130], 0.4, 0.4, { at, soft: 600, attack: 0.12, wobble: [22, 0.1] })) : [tone("triangle", [420, 700], 0.18, 0.6), noise(1100, 0.05, 0.5, { at: 0.12 })];
     case "ability":
-      return e.racerId ? ability(e.racerId) : undefined;
+      // A spear whistles in, and sticks.
+      if (isSpeared(e)) return [tone("sine", [1900, 700], 0.26, 0.3, { at: 0.46 }), noise([3800, 900], 0.26, 0.5, { at: 0.46, attack: 0.1 }), thud(150, 0.2, 1, 0.72), noise(1300, 0.06, 0.9, { at: 0.72, q: 2 }), tone("triangle", [210, 180], 0.5, 0.4, { at: 0.74, wobble: [19, 0.12] })];
+      return e.racerId ? [...ability(e.racerId), ...(lossOf(e) ? later(lossAt(e) / 1000, LOSS) : [])] : undefined;
     case "blocked":
       return [tone("square", 740, 0.3, 0.2, { soft: 3500 }), tone("square", 1107, 0.24, 0.16, { soft: 3500 }), noise(4200, 0.12, 0.6, { q: 2 }), thud(190, 0.12, 0.4)];
     case "flipped":
@@ -217,11 +228,13 @@ export function soundOf(e: GameEvent): Sound | undefined {
         // Chains rattle down, snap tight and haul him up, howling.
         return [
           ...Array.from({ length: 9 }, (_, i) => bell(1700 + (i % 3) * 300, 0.07, 0.2, i * 0.045)).flat(),
-          ...bell(392, 0.5, 0.5, 0.45),
-          thud(95, 0.3, 1, 0.45),
-          tone("sawtooth", [260, 560], 0.5, 0.3, { at: 0.65, soft: 1100, attack: 0.15, wobble: [6, 0.03] }),
-          tone("sawtooth", [560, 330], 0.7, 0.26, { at: 1.15, soft: 1000, wobble: [6, 0.03] }),
-          ...Array.from({ length: 12 }, (_, i) => bell(1500 + (i % 4) * 260, 0.06, 0.16, 1.2 + i * 0.06)).flat(),
+          ...bell(392, 0.5, 0.5, 0.4),
+          thud(95, 0.3, 1, 0.4),
+          ...bell(330, 0.5, 0.5, 0.68),
+          thud(85, 0.3, 1, 0.68),
+          tone("sawtooth", [260, 560], 0.5, 0.3, { at: 0.85, soft: 1100, attack: 0.15, wobble: [6, 0.03] }),
+          tone("sawtooth", [560, 330], 0.7, 0.26, { at: 1.35, soft: 1000, wobble: [6, 0.03] }),
+          ...Array.from({ length: 12 }, (_, i) => bell(1500 + (i % 4) * 260, 0.06, 0.16, 1.4 + i * 0.06)).flat(),
         ];
       }
       // A bell tolls, and the soul wails on its way up.

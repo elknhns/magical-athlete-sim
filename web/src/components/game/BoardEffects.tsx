@@ -1,7 +1,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { Point } from "@/lib/board";
 import { isOnce, RACERS } from "@/lib/content";
-import { effectOf, isDrag, LAUGHS, targetsOf } from "@/lib/effects";
+import { effectOf, isDrag, isSpeared, LAUGHS, originOf, targetsOf } from "@/lib/effects";
 import type { GameEvent } from "@/lib/protocol";
 import { UNDER_MS } from "@/lib/usePlayback";
 import { Glyph } from "./Glyph";
@@ -40,6 +40,42 @@ function Flying({ from, to, size, delay, time = 0.75, lift = 0, turn = 0, spin =
 
 const angle = (a: Point, b: Point) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
 const around = (p: Point, degrees: number, r: number): Point => ({ x: p.x + r * Math.cos((degrees * Math.PI) / 180), y: p.y + r * Math.sin((degrees * Math.PI) / 180) });
+
+/** Held out from one point to another, a scythe is drawn back and then sweeps through that one, downwards. */
+function Scythe({ from, to, size, delay, children }: { from: Point; to: Point; size: number; delay: number; children: ReactNode }) {
+  // From the end of its handle to the middle of its blade, in the glyph's own units (26 across).
+  const [x, y] = [7, 22.5];
+  const side = to.x > from.x ? 1 : -1;
+  const aim = angle(from, to);
+  const reach = (Math.hypot(x, y) * size) / 26;
+  const hand = around(to, aim + 180, reach);
+  const style = {
+    left: hand.x - size / 2,
+    top: hand.y - size,
+    width: size,
+    height: size,
+    "--aim": `${aim + 90 - side * ((Math.atan2(x, y) * 180) / Math.PI)}deg`,
+    "--side": side,
+    "--delay": `${delay}s`,
+  } as CSSProperties;
+  const mirror = { transform: `scaleX(${-side})` };
+  return (
+    <>
+      {/* What its blade leaves in the air: an arc around the hand. */}
+      <svg aria-hidden viewBox="-13 -13 26 26" className="fx-slash" style={style}>
+        <g style={mirror} fill="none">
+          <path d="M13 -7.2A24 24 0 0 0 -18.5 -2.2" pathLength={1} stroke={INK} strokeWidth={4} />
+          <path d="M13 -7.2A24 24 0 0 0 -18.5 -2.2" pathLength={1} stroke="#fff" strokeWidth={2.4} />
+        </g>
+      </svg>
+      <span className="fx-scythe" style={style}>
+        <span className="block size-full" style={mirror}>
+          {children}
+        </span>
+      </span>
+    </>
+  );
+}
 
 /** Seconds the reaching arm takes, and how much of that it spends growing. As fx-reach in globals.css. */
 const REACH = 0.95;
@@ -308,7 +344,7 @@ function Rising({ at, gain, cell, width }: { at: Point; gain: number; cell: numb
 
 /** What an event looks like on the board, in pixels of the board's box. Purely decorative: the card's words and the log say it too. */
 export function BoardEffects({ event, pending, at, cell, kick, jumps, width, height, track }: { event: GameEvent; pending: GameEvent[]; at: (racerId: string | undefined) => Point | undefined; cell: number; /** From the giant's boot to the start. */ kick?: { from: Point; to: Point }; /** From where to where racers go without crossing the board. */ jumps: { from: Point; to: Point }[]; width: number; height: number; /** The middle of every space, where they all matter. */ track: Point[] }) {
-  const from = at(event.racerId);
+  const from = at(originOf(event));
   if (!from) return null;
   const big = Math.max(34, cell * 1.05);
 
@@ -408,7 +444,8 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
     // The chains are drawn with his token, which they pull up: see Track.
     return (
       <div aria-hidden className="fx">
-        <Ring at={from} size={cell * 2.8} tone="#c9d3e6" delay={0.4} />
+        <Ring at={from} size={cell * 2.4} tone="#c9d3e6" delay={0.4} />
+        <Ring at={from} size={cell * 2.8} tone="#c9d3e6" delay={0.68} />
       </div>
     );
   }
@@ -451,7 +488,18 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
   }
   if (event.type !== "ability") return null;
 
-  const fx = effectOf(event.racerId);
+  if (isSpeared(event)) {
+    // The spear is drawn with his token, as it stays in it: see Track.
+    return (
+      <div aria-hidden className="fx">
+        <Ring at={from} size={cell * 2.4} tone="#ff4d5e" delay={0.7} />
+      </div>
+    );
+  }
+
+  const fx = { ...effectOf(event.racerId) };
+  // The ring goes from its bearer to whoever takes it. Otherwise it only shines over the bearer.
+  if (event.racerId === "andvari") Object.assign(fx, event.value ? { motion: "emblem", word: event.value > 0 ? "+2" : undefined } : { motion: "steal" });
   const start = isOnce(event.racerId) ? DELAY_ONCE : DELAY;
   const targets = targetsOf(event, pending).flatMap((id) => at(id) ?? []);
   const glyph = <Glyph name={fx.glyph} tone={fx.tone} />;
@@ -482,16 +530,33 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
         </span>
       ));
       break;
-    case "steal":
+    case "reap":
       art = targets.map((t, i) => (
         <span key={i}>
-          <Ring at={t} size={cell * 2.2} tone={fx.tone} delay={start} />
-          {/* The two stand on one space, so the loot takes a high arc. */}
-          <Flying from={{ x: t.x + cell * 0.9, y: t.y }} to={from} size={big} delay={start} time={0.8} lift={cell * 1.8} spin={360}>
+          <Scythe from={from} to={t} size={cell * 2.9} delay={start}>
             {glyph}
-          </Flying>
+          </Scythe>
+          <Ring at={t} size={cell * 2.2} tone="#ffffff" delay={start + 0.55} />
         </span>
       ));
+      break;
+    case "steal":
+      art = targets.map((other, i) => {
+        // Andvari's ring is taken by the other one.
+        const [owner, taker] = event.racerId === "andvari" ? [from, other] : [other, from];
+        // The two often stand on one space. So the loot pops out on the far side of its owner, and goes over in a high arc.
+        const gap = Math.hypot(owner.x - taker.x, owner.y - taker.y) || 1;
+        const out = { x: owner.x + ((owner.x - taker.x) / gap) * cell * 0.7, y: owner.y + ((owner.y - taker.y) / gap) * cell * 0.7 };
+        return (
+          <span key={i}>
+            <Ring at={owner} size={cell * 2} tone="#ff4d5e" delay={start} />
+            <Flying from={out} to={taker} size={big} delay={start + 0.1} time={0.8} lift={cell * 1.5} spin={360}>
+              {glyph}
+            </Flying>
+            <Ring at={taker} size={cell * 2} tone={fx.tone} delay={start + 0.8} />
+          </span>
+        );
+      });
       break;
     case "swarm":
       art = targets.flatMap((t, i) =>
@@ -722,11 +787,13 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
       break;
   }
 
+  // The word goes over the racer, or out of the way of what flies there.
+  const wordAt = fx.motion === "steal" ? from.y + cell * 1.35 : fx.motion === "emblem" ? (from.y > cell * 3 ? from.y - cell * 2.6 : from.y + cell * 1.3) : Math.max(28, from.y - cell * 1.3);
   return (
     <div aria-hidden className="fx">
       {art}
       {fx.word && (
-        <span className="fx-word sign-text" style={{ left: Math.min(Math.max(from.x, 70), width - 70), top: fx.motion === "emblem" ? (from.y > cell * 3 ? from.y - cell * 2.6 : from.y + cell * 1.3) : Math.max(28, from.y - cell * 1.3), color: fx.tone, animationDelay: `${start}s` }}>
+        <span className="fx-word sign-text" style={{ left: Math.min(Math.max(from.x, 70), width - 70), top: wordAt, color: fx.tone, animationDelay: `${start}s` }}>
           {fx.word}
         </span>
       )}

@@ -63,7 +63,8 @@ test("points that abilities move aren't given away early", () => {
   expect(coins()).toEqual([0, 3]);
   wait(1200);
   expect(coins()).toEqual([1, 2]);
-  wait(1500);
+  // Tuyul's theft, and then the point that breaks off for all to see.
+  wait(1500 + 1800);
   wait(1200);
   expect(coins()).toEqual([1, 1]);
 });

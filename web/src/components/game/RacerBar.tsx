@@ -42,6 +42,7 @@ export function RacerBar({
   match,
   runners,
   points,
+  changes,
   winning,
   settled,
   l,
@@ -52,6 +53,8 @@ export function RacerBar({
   runners: Runner[];
   /** Each player's points in the match so far. */
   points: Map<string, number>;
+  /** Points that an ability just took from a player, or gave. */
+  changes: Map<string, number>;
   /** The racer whose trophy or medal is still on its way. */
   winning?: string;
   settled: boolean;
@@ -68,6 +71,7 @@ export function RacerBar({
         const ahead = runners.filter((r) => !r.place && !r.out && r.pos > run.pos).length;
         const place = run.place || runners.filter((r) => r.place > 0).length + ahead + 1;
         const rib = ribbon(run);
+        const change = changes.get(run.playerId) ?? 0;
         const score = points.get(run.playerId) ?? 0;
         const label = [
           `${l.player(run.playerId)}: ${racer.name}`,
@@ -82,7 +86,7 @@ export function RacerBar({
             type="button"
             onClick={() => onCard(run.racerId)}
             aria-label={label.filter(Boolean).join(", ")}
-            className={`avatar ${active ? "turn" : ""} ${run.tripped ? "tripped" : ""} ${run.cursed ? "cursed" : ""} ${run.out ? "out" : ""}`}
+            className={`avatar ${active ? "turn" : ""} ${run.tripped ? "tripped" : ""} ${run.cursed ? "cursed" : ""} ${run.out ? "out" : ""} ${change < 0 ? "hit" : ""}`}
             style={{ "--seat": seat.color, "--seat-ink": seat.ink } as CSSProperties}
           >
             <span className="face">
@@ -101,6 +105,12 @@ export function RacerBar({
             <span data-prize={run.playerId} className="prize">
               {run.place > 0 && run.racerId !== winning && <PrizeIcon place={run.place} />}
             </span>
+            {change !== 0 && (
+              <span aria-hidden className={`change ${change < 0 ? "less" : ""}`}>
+                {change < 0 ? "−" : "+"}
+                {Math.abs(change)}
+              </span>
+            )}
             {run.tripped && <Stars />}
             <span className="name">{l.shortPlayer(run.playerId)}</span>
             {rib && (

@@ -1,5 +1,5 @@
 import type { Point } from "./board";
-import { isDrag, targetsOf } from "./effects";
+import { isDrag, originOf, targetsOf } from "./effects";
 import type { Decision, MatchView } from "./protocol";
 import type { Playback } from "./usePlayback";
 
@@ -31,7 +31,7 @@ export function focusOf({ now, pending }: Playback, match: MatchView, decision?:
       return (e.moves ?? []).map((m) => m.racerId);
     case "ability":
       if (e.racerId === "surtr") return []; // it all burns
-      return [e.racerId ?? "", ...targetsOf(e, pending)];
+      return [originOf(e) ?? "", ...targetsOf(e, pending)];
     case "blocked":
       return [e.racerId ?? "", e.target ?? ""];
     case "pickStarted":

@@ -24,12 +24,13 @@ import type { GameEvent } from "./protocol";
  * - reach: an arm grabs the target
  * - rings: rings spread from the racer, with glyphs on them
  * - wave: water sweeps the board
+ * - reap: a scythe cuts through the target
  * - dawn: the sun comes up over the board
  * - coil: the glyphs circle the target
  * - inferno: the whole board burns, and the racer laughs
  * - wall: a serpent closes a circle round its space
  */
-export type Motion = "burst" | "fountain" | "drift" | "streak" | "rise" | "strike" | "tumble" | "emblem" | "wings" | "chomp" | "swap" | "chain" | "gale" | "cast" | "steal" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "dawn" | "coil" | "inferno" | "wall";
+export type Motion = "burst" | "fountain" | "drift" | "streak" | "rise" | "strike" | "tumble" | "emblem" | "wings" | "chomp" | "swap" | "chain" | "gale" | "cast" | "steal" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "reap" | "dawn" | "coil" | "inferno" | "wall";
 
 /** When Surtr goes "Ha!", in seconds after the board catches fire. */
 export const LAUGHS = [2, 2.65, 3.3];
@@ -69,7 +70,7 @@ export const EFFECTS: Record<string, Effect> = {
   atalanta: { motion: "fountain", glyph: "apple", tone: "#ffd23f" },
   sphinx: { motion: "cast", glyph: "question", tone: "#ffd23f" },
   morpheus: { motion: "cast", glyph: "moon", tone: "#a9b8ff" },
-  charon: { motion: "cast", glyph: "boat", tone: "#8a6a4a" },
+  charon: { motion: "reap", glyph: "scythe", tone: "#dfe6f2" },
   eris: { motion: "cast", glyph: "chaos", tone: "#ffc21a", shake: true },
   phaethon: { motion: "burst", glyph: "sun", tone: "#ffb81f" },
   hanuman: { motion: "emblem", glyph: "gada", tone: "#ffcf3f", word: "HUP!", shake: true },
@@ -117,6 +118,25 @@ const byDavy = (e: GameEvent | undefined) => e?.type === "moved" && !!e.leap && 
 export const isDrag = (e: GameEvent | undefined) => byDavy(e) && e?.racerId !== "davyjones";
 /** His own move there. It has been shown with the one before. */
 export const isDragger = (e: GameEvent | undefined) => byDavy(e) && e?.racerId === "davyjones";
+
+/** Points that an ability takes from a player: whose racer loses them, and which racer gets them, if any. The server's losesPoints (pace.go) follows this. */
+export function lossOf(e: GameEvent | undefined): { racerId: string; points: number; to?: string } | undefined {
+  if (e?.type !== "ability" || !e.value) return undefined;
+  if (e.racerId === "davyjones" && e.target) return { racerId: e.target, points: e.value };
+  if (e.racerId === "tuyul" && e.target) return { racerId: e.target, points: e.value, to: e.racerId };
+  if (e.racerId === "sisyphus") return { racerId: e.racerId, points: e.value };
+  if (e.racerId === "andvari" && e.target && e.value < 0) return { racerId: e.target, points: -e.value };
+  return undefined;
+}
+
+/** Someone lands on Achilles' heel: a spear hits him, and sticks while he falls. */
+export const isSpeared = (e: GameEvent | undefined) => e?.racerId === "achilles" && ((e.type === "ability" && e.target === "achilles") || (e.type === "tripped" && e.ability === "achilles"));
+
+/** Where an effect starts: at the ability's racer, but Andvari's ring works from whoever bears it. */
+export const originOf = (e: GameEvent) => (e.type === "ability" && e.racerId === "andvari" ? (e.source ?? e.target) : e.racerId);
+
+/** The racer that Charon's scythe cuts. */
+export const reapedBy = (e: GameEvent | undefined) => (e?.type === "ability" && e.racerId && effectOf(e.racerId).motion === "reap" ? e.target : undefined);
 
 /** The racers an ability is about to hit: its target, or everyone it moves or trips next. */
 export function targetsOf(e: GameEvent, pending: GameEvent[]): string[] {
