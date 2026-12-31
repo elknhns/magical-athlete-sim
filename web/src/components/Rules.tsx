@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { NOTES, PACKS, RACERS } from "@/lib/content";
 import type { Racer, TileKind } from "@/lib/protocol";
+import { Demo } from "./Demo";
 import { CheckIcon, TileIcon } from "./game/BoardArt";
 import { Portrait } from "./game/Portrait";
 import { Button, iconButton, Modal } from "./ui";
@@ -81,14 +82,11 @@ export function Rules({ racing = [] }: { racing?: string[] }) {
       </Section>
 
       <Section title="Tiles">
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col">
           {TILES.map((t) => (
-            <li key={t.kind} className="flex items-center gap-2.5">
-              <TileIcon tile={t} className="size-10 shrink-0" />
-              <span>
-                <strong className="font-extrabold">{t.name}.</strong> {t.does}
-              </span>
-            </li>
+            <Showable key={t.kind} film={t.kind} name={t.name} icon={<TileIcon tile={t} className="size-10 shrink-0" />}>
+              <strong className="font-extrabold">{t.name}.</strong> {t.does}
+            </Showable>
           ))}
         </ul>
         <p>A tile goes off for any racer that ends a move on it, also when an ability put it there. A move made by a tile never sets off another tile. Abilities don’t protect against tiles.</p>
@@ -112,15 +110,14 @@ export function Rules({ racing = [] }: { racing?: string[] }) {
       </Section>
 
       <Section title="Where the track splits">
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col">
           {[
-            { roll: 2, text: "To enter the Mountain road, you need a roll of 2 or more. If your move goes past the fork with such a roll, you choose a road. Every other move past the fork takes the River road, so the Tortoise, who never rolls, and Echo repeating someone’s roll can’t go up." },
-            { roll: 5, text: "To get past the summit, you need a roll of 5 or more. With less, your move ends on the summit, and you stay there until you roll it. Other racers’ abilities can still move you past, and that’s the only way for the Tortoise." },
-          ].map(({ roll, text }) => (
-            <li key={roll} className="flex items-center gap-2.5">
-              <CheckIcon roll={roll} className="size-10 shrink-0" />
-              <span>{text}</span>
-            </li>
+            { roll: 2, film: "gate", name: "the fork", text: "To enter the Mountain road, you need a roll of 2 or more. If your move goes past the fork with such a roll, you choose a road. Every other move past the fork takes the River road, so the Tortoise, who never rolls, and Echo repeating someone’s roll can’t go up." },
+            { roll: 5, film: "summit", name: "the summit", text: "To get past the summit, you need a roll of 5 or more. With less, your move ends on the summit, and you stay there until you roll it. Other racers’ abilities can still move you past, and that’s the only way for the Tortoise." },
+          ].map(({ roll, film, name, text }) => (
+            <Showable key={roll} film={film} name={name} icon={<CheckIcon roll={roll} className="size-10 shrink-0" />}>
+              {text}
+            </Showable>
           ))}
         </ul>
         <p>Only the die counts for a roll check, before anything is added. Two dice count together.</p>
@@ -164,22 +161,45 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function RacerRules({ racer }: { racer: Racer }) {
+const Arrow = () => (
+  <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" className="rules-arrow shrink-0">
+    <path d="M3 5l4 4 4-4" />
+  </svg>
+);
+
+/** A line of the rules that opens to a film of what it says. */
+function Showable({ film, name, icon, children }: { film: string; name: string; icon: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
     <li className="border-t-2 border-lilac first:border-t-0">
-      <details>
+      <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary className="flex min-h-12 cursor-pointer items-center gap-2.5 py-1.5">
+          {icon}
+          <span className="min-w-0 flex-1">{children}</span>
+          <Arrow />
+        </summary>
+        <div className="pb-3">{open && <Demo id={film} name={name} />}</div>
+      </details>
+    </li>
+  );
+}
+
+function RacerRules({ racer }: { racer: Racer }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className="border-t-2 border-lilac first:border-t-0">
+      <details onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary className="flex min-h-12 cursor-pointer items-center gap-2.5 py-1">
           <Portrait racer={racer} className="size-10" />
           <span className="min-w-0 flex-1">
             <span className="block font-title text-[15px] leading-tight font-normal">{racer.name}</span>
             <span className="block text-xs text-muted">{racer.title}</span>
           </span>
-          <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" className="rules-arrow">
-            <path d="M3 5l4 4 4-4" />
-          </svg>
+          <Arrow />
         </summary>
-        <div className="flex flex-col gap-1.5 pb-3 pl-12.5">
+        <div className="flex flex-col gap-2 pb-3">
           <p>{racer.text}</p>
+          {open && <Demo id={racer.id} name={racer.name} />}
           <ul className="flex list-disc flex-col gap-1 pl-4 text-[13px] text-muted">
             {NOTES[racer.id]?.map((n) => (
               <li key={n}>{n}</li>

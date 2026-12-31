@@ -9,7 +9,7 @@ import { Button, TimerBar } from "../ui";
 import { Portrait } from "./Portrait";
 import { ThrowButton, type Throw } from "./ThrowButton";
 
-interface Question {
+export interface Question {
   text: string;
   /** Instead of the ability's name, for you and for the others. */
   title?: [string, string];
@@ -30,7 +30,7 @@ function landing(board: Board, to = 0, high = false): string {
 }
 
 /** What each ability prompt asks. */
-function question(d: Decision, l: Lookup, runners: Runner[], board: Board): Question {
+export function question(d: Decision, l: Lookup, runners: Runner[], board: Board): Question {
   const target = d.targets?.[0] ? l.racer(d.targets[0]).name : "";
   switch (d.kind) {
     case "stone":

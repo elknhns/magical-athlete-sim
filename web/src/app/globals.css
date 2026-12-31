@@ -163,41 +163,49 @@ html[data-scene="meru"] body {
   --scene: url("/board/meru.svg");
 }
 body:has(.race[data-art="meadow"]),
+.demo[data-art="meadow"],
 .track-card[data-art="meadow"] {
   --ground: #8fd36b;
   --scene: url("/board/meadow/ground.svg");
 }
 body:has(.race[data-art="ruins"]),
+.demo[data-art="ruins"],
 .track-card[data-art="ruins"] {
   --ground: #f0d08a;
   --scene: url("/board/ruins/ground.svg");
 }
 body:has(.race[data-art="crossing"]),
+.demo[data-art="crossing"],
 .track-card[data-art="crossing"] {
   --ground: #8f8be0;
   --scene: url("/board/crossing/ground.svg");
 }
 body:has(.race[data-art="temple"]),
+.demo[data-art="temple"],
 .track-card[data-art="temple"] {
   --ground: #b7b1a8;
   --scene: url("/board/temple/ground.svg");
 }
 body:has(.race[data-art="beanstalk"]),
+.demo[data-art="beanstalk"],
 .track-card[data-art="beanstalk"] {
   --ground: #a5def8;
   --scene: url("/board/beanstalk/ground.svg");
 }
 body:has(.race[data-art="fairy"]),
+.demo[data-art="fairy"],
 .track-card[data-art="fairy"] {
   --ground: #3f8f86;
   --scene: url("/board/fairy/ground.svg");
 }
 body:has(.race[data-art="city"]),
+.demo[data-art="city"],
 .track-card[data-art="city"] {
   --ground: #4b3f7a;
   --scene: url("/board/city/ground.svg");
 }
 body:has(.race[data-art="meru"]),
+.demo[data-art="meru"],
 .track-card[data-art="meru"] {
   --ground: #8fd0b4;
   --scene: url("/board/meru/ground.svg");
@@ -2258,4 +2266,29 @@ summary::-webkit-details-marker {
 }
 details[open] .rules-arrow {
   transform: rotate(180deg);
+}
+
+/* A little film of a racer or a tile (Demo): a window on a stretch of a board. */
+.demo {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+}
+.demo .race-board {
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+}
+.demo .race-board.close .shot {
+  transition: none;
+}
+/* A die in the corner: the racers are never far from the middle. */
+.demo .race-board .dice-throw {
+  inset: 20px 20px auto;
+  align-items: flex-start;
+  justify-content: flex-start;
+  font-size: 40px;
+}
+.demo .token {
+  cursor: default;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { CELL, layoutBoard, shapeAt, standAt, type Point } from "@/lib/board";
+import { CELL, layoutBoard, shapeAt, standAt, type BoardLayout, type Point } from "@/lib/board";
 import { focusOf, frame } from "@/lib/camera";
 import { boardById, isOnce, nextSpace, spaceAt, splits, stepsTo } from "@/lib/content";
 import type { Decision, MatchView, Runner } from "@/lib/protocol";
@@ -25,6 +25,23 @@ import { Scenery, useSurroundings } from "./Scenery";
 /** A space's side on screen, at most, and a token's, at least, in pixels. */
 const MAX_CELL = 72;
 const MIN_TOKEN = 27;
+
+/** A space, on the high road or not where the track splits. */
+export interface Spot {
+  pos: number;
+  high?: boolean;
+}
+
+/** Room beside a window's spaces, and above and below them together, in spaces. */
+export const ASIDE = 0.7;
+export const ABOVE = 2.4;
+
+/** The box around these spaces, in the drawing's units. */
+export function boxOf(layout: BoardLayout, spots: Spot[]) {
+  const shapes = spots.map((s) => shapeAt(layout, s.pos, 0, s.high));
+  const [x, y] = [Math.min(...shapes.map((s) => s.x)), Math.min(...shapes.map((s) => s.y))];
+  return { x, y, w: Math.max(...shapes.map((s) => s.x + s.w)) - x, h: Math.max(...shapes.map((s) => s.y + s.h)) - y };
+}
 
 /** The element's size, live. */
 function useSize() {
@@ -52,6 +69,8 @@ export function Track({
   caption,
   power,
   close,
+  quiet,
+  window: seen,
   l,
   onCard,
   decision,
@@ -69,6 +88,10 @@ export function Track({
   power: number;
   /** A camera up close follows the racers, instead of showing the whole board. */
   close: boolean;
+  /** No footsteps. */
+  quiet?: boolean;
+  /** Shows only the stretch of the board with these spaces, as big as fits (Demo). */
+  window?: Spot[];
   l: Lookup;
   onCard: (racerId: string) => void;
   /** The open prompt: its targets glow, and a ghost shows where the racer would land. */
@@ -85,18 +108,19 @@ export function Track({
   const layouts = useMemo(() => [layoutBoard(board, false), layoutBoard(board, true)], [board]);
   // Whether the racer that is on its way now comes along the high road.
   const viaHigh = now?.event.type === "moved" && !!(now.event.fromHigh || now.event.high);
-  const { pos, walking, landed } = useSteppedPositions(runners, leaping, sliding, step, (id, at, want) => nextSpace(board, at, want, viaHigh && now?.event.racerId === id));
+  const { pos, walking, landed } = useSteppedPositions(runners, leaping, sliding, quiet ? undefined : step, (id, at, want) => nextSpace(board, at, want, viaHigh && now?.event.racerId === id));
 
   // Pixels per unit of the drawing, both ways round. The board stands the way
   // that shows it bigger, and only turns again if that makes a real difference.
   // With a giant on it, it always stands upright: he kicks downwards.
   const units = layouts.map((b) => Math.min(size.w / (b.cols * CELL + 2 * MARGIN), size.h / (b.rows * CELL + 2 * MARGIN), MAX_CELL / CELL));
   const [turned, setTurned] = useState<number | null>(null);
-  const upright = board.spaces.some((s) => s.tile?.kind === "boot");
+  const upright = !!seen || board.spaces.some((s) => s.tile?.kind === "boot");
   const way = upright ? 0 : turned === null ? (units[1] > units[0] ? 1 : 0) : units[1 - turned] > units[turned] * 1.3 ? 1 - turned : turned;
   if (size.w > 0 && way !== turned) setTurned(way);
   const layout = layouts[way];
-  const unit = units[way];
+  const part = seen && boxOf(layout, seen);
+  const unit = part ? Math.min(size.w / (part.w + CELL * ASIDE), size.h / (part.h + CELL * ABOVE), MAX_CELL / CELL) : units[way];
   const width = (layout.cols * CELL + 2 * MARGIN) * unit;
   const height = (layout.rows * CELL + 2 * MARGIN) * unit;
   const px = (v: number) => (v + MARGIN) * unit;
@@ -217,7 +241,7 @@ export function Track({
   // everyone an ability hits, the racer whose turn it is.
   const inView = close ? focusOf(playback, match, decision).flatMap((id) => pixels(id) ?? []) : [];
   if (close) inView.push(...ghosts.map((g) => ({ x: px(g.x), y: px(g.y) })));
-  const camera = frame(inView, size, { w: width, h: height }, CELL * unit);
+  const camera = part ? { x: size.w / 2 - px(part.x + part.w / 2), y: size.h / 2 - px(part.y + part.h / 2), scale: 1 } : frame(inView, size, { w: width, h: height }, CELL * unit);
   // The board is centred in its box already.
   const shot: CSSProperties = {
     width,
