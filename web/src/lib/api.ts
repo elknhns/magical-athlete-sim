@@ -1,4 +1,6 @@
+import type { Report } from "./gen/stats";
 import type { ErrorResponse, RoomSummary, SeatResponse } from "./protocol";
+import { visitorId } from "./session";
 
 /**
  * Where the Go server lives. In production the Go server serves the site
@@ -54,13 +56,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   createRoom: (name: string) =>
-    request<SeatResponse>("/api/rooms", { method: "POST", body: JSON.stringify({ name }) }),
+    request<SeatResponse>("/api/rooms", { method: "POST", body: JSON.stringify({ name, visitor: visitorId() }) }),
   joinRoom: (code: string, name: string) =>
     request<SeatResponse>(`/api/rooms/${encodeURIComponent(code)}/join`, {
       method: "POST",
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, visitor: visitorId() }),
     }),
   getRoom: (code: string, signal?: AbortSignal) => request<RoomSummary>(`/api/rooms/${encodeURIComponent(code)}`, { signal }),
+  /** How the game is doing, over the last so many days or (0) all of them. Needs the server's STATS_KEY. */
+  getStats: (key: string, days: number) => request<Report>(`/api/stats?days=${days}`, { headers: { Authorization: `Bearer ${key}` } }),
 };
 
 /** Error text a player can act on. */

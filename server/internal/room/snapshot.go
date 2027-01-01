@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/mythmarathon/server/internal/engine"
@@ -19,7 +20,8 @@ import (
 //
 //	2: the boards and the full roster; no older match can go on
 //	3: the draft deals racers twice; matches past the draft can go on
-const snapshotVersion = 3
+//	4: three racers have other names, which old matches take over
+const snapshotVersion = 4
 
 // RestoreGrace is how long restored games wait before the server starts
 // playing for players who haven't reconnected yet.
@@ -37,15 +39,17 @@ type roomSnapshot struct {
 	Players  []playerSnapshot `json:"players"`
 	Settings *engine.Settings `json:"settings,omitempty"`
 	Match    *engine.State    `json:"match,omitempty"`
+	MatchID  string           `json:"matchId,omitempty"`
 	LastSeen time.Time        `json:"lastSeen"`
 }
 
 type playerSnapshot struct {
-	ID    string `json:"id"`
-	Token string `json:"token"`
-	Name  string `json:"name"`
-	Bot   bool   `json:"bot,omitempty"`
-	Ready bool   `json:"ready,omitempty"`
+	ID      string `json:"id"`
+	Token   string `json:"token"`
+	Name    string `json:"name"`
+	Bot     bool   `json:"bot,omitempty"`
+	Ready   bool   `json:"ready,omitempty"`
+	Visitor string `json:"visitor,omitempty"`
 }
 
 func (r *Room) snapshot() (roomSnapshot, bool) {
@@ -55,9 +59,9 @@ func (r *Room) snapshot() (roomSnapshot, bool) {
 		return roomSnapshot{}, false
 	}
 	settings := r.settings
-	s := roomSnapshot{Code: r.code, HostID: r.hostID, Settings: &settings, Match: r.match, LastSeen: r.lastSeen}
+	s := roomSnapshot{Code: r.code, HostID: r.hostID, Settings: &settings, Match: r.match, MatchID: r.matchID, LastSeen: r.lastSeen}
 	for _, p := range r.players {
-		s.Players = append(s.Players, playerSnapshot{ID: p.id, Token: p.token, Name: p.name, Bot: p.bot, Ready: p.ready})
+		s.Players = append(s.Players, playerSnapshot{ID: p.id, Token: p.token, Name: p.name, Bot: p.bot, Ready: p.ready, Visitor: p.visitor})
 	}
 	return s, true
 }
@@ -128,6 +132,11 @@ func (m *Manager) LoadFrom(path string) (int, error) {
 		if file.Version < 2 || file.Version < 3 && s.Match != nil && s.Match.Phase == engine.PhaseDraft {
 			s.Match = nil
 		}
+		if file.Version < 4 && s.Match != nil {
+			if s.Match, err = renameRacers(s.Match); err != nil {
+				return n, err
+			}
+		}
 		r := newRoom(s.Code, m.cfg, m.remove)
 		r.restore(s, now)
 		m.rooms[s.Code] = r
@@ -136,11 +145,23 @@ func (m *Manager) LoadFrom(path string) (int, error) {
 	return n, nil
 }
 
+// renameRacers gives a match from before version 4 the racers' new ids. They
+// have the same abilities, so it can go on.
+func renameRacers(m *engine.State) (*engine.State, error) {
+	b, err := json.Marshal(m)
+	if err != nil {
+		return nil, err
+	}
+	names := strings.NewReplacer(`"hanuman"`, `"mooncow"`, `"garuda"`, `"malin"`, `"barong"`, `"ondel"`)
+	renamed := &engine.State{}
+	return renamed, json.Unmarshal([]byte(names.Replace(string(b))), renamed)
+}
+
 func (r *Room) restore(s roomSnapshot, now time.Time) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.hostID = s.HostID
-	r.match = s.Match
+	r.match, r.matchID = s.Match, s.MatchID
 	if s.Settings != nil && s.Settings.Check() == nil {
 		r.settings = *s.Settings
 	}
@@ -148,7 +169,7 @@ func (r *Room) restore(s roomSnapshot, now time.Time) {
 	r.lastSeen = now
 	r.graceUntil = now.Add(RestoreGrace)
 	for _, p := range s.Players {
-		r.players = append(r.players, &player{id: p.ID, token: p.Token, name: p.Name, bot: p.Bot, ready: p.Ready})
+		r.players = append(r.players, &player{id: p.ID, token: p.Token, name: p.Name, bot: p.Bot, ready: p.Ready, visitor: p.Visitor})
 	}
 	for _, p := range r.players {
 		r.scheduleDropLocked(p)

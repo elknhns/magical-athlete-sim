@@ -97,7 +97,7 @@ The second part of Tall Tales, version 1.3, in the real game (bots, 60,000 match
 - A copied once-per-race ability can be used once by the copier, whoever used it before.
 - Proteus, Kitsune and Orpheus never copy each other, or an ability that only works before the race (Pegasus).
 - A tripped racer loses the extra turn Batara Kala would take.
-- Hermes and racers with Barong can't be dragged by Davy Jones; then he can't choose them.
+- Hermes and racers with Ondel-Ondel can't be dragged by Davy Jones; then he can't choose them.
 
 ## 3. What the engine needs
 

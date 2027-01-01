@@ -24,10 +24,13 @@ const (
 
 type CreateRoomRequest struct {
 	Name string `json:"name"`
+	// Visitor is a random id the browser made up, for counting players.
+	Visitor string `json:"visitor,omitempty"`
 }
 
 type JoinRoomRequest struct {
-	Name string `json:"name"`
+	Name    string `json:"name"`
+	Visitor string `json:"visitor,omitempty"` // as in CreateRoomRequest
 }
 
 // SeatResponse is returned when a player creates or joins a room. The token

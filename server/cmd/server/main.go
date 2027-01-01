@@ -13,6 +13,7 @@ import (
 
 	"github.com/mythmarathon/server/internal/httpapi"
 	"github.com/mythmarathon/server/internal/room"
+	"github.com/mythmarathon/server/internal/stats"
 )
 
 func env(key, def string) string {
@@ -28,15 +29,20 @@ func main() {
 	origins := strings.Split(env("ALLOWED_ORIGINS", "http://localhost:3000"), ",")
 
 	// STATIC_DIR: the exported web app, served at / (production).
-	// DATA_DIR: where rooms are saved so they survive a restart.
+	// DATA_DIR: where rooms are saved so they survive a restart, and the match log.
+	// STATS_KEY: opens /stats, which adds that log up.
 	staticDir, dataDir := os.Getenv("STATIC_DIR"), os.Getenv("DATA_DIR")
 
-	rooms := room.NewManager(room.DefaultConfig())
-	snapshot := ""
+	cfg := room.DefaultConfig()
 	if dataDir != "" {
 		if err := os.MkdirAll(dataDir, 0o700); err != nil {
 			log.Error("creating data dir failed", "err", err)
 		}
+		cfg.Log = stats.Open(stats.Path(dataDir), log)
+	}
+	rooms := room.NewManager(cfg)
+	snapshot := ""
+	if dataDir != "" {
 		snapshot = room.SnapshotPath(dataDir)
 		n, err := rooms.LoadFrom(snapshot)
 		if err != nil {
@@ -49,7 +55,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           httpapi.New(rooms, origins, log).ServeSite(staticDir).Handler(),
+		Handler:           httpapi.New(rooms, origins, log).ServeSite(staticDir).ShowStats(cfg.Log, os.Getenv("STATS_KEY")).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

@@ -49,6 +49,9 @@ func (s *State) draft(playerID string, poolIndex int, auto bool) []Event {
 	s.Draft.Pool = append(s.Draft.Pool[:poolIndex:poolIndex], s.Draft.Pool[poolIndex+1:]...)
 	p := s.player(playerID)
 	p.Racers = append(p.Racers, racerID)
+	if auto {
+		s.Draft.Autos = append(s.Draft.Autos, s.Draft.Pick)
+	}
 	s.Draft.Pick++
 	events := []Event{{Type: EvDrafted, PlayerID: playerID, RacerID: racerID, Auto: auto}}
 	switch {

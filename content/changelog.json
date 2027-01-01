@@ -1,5 +1,16 @@
 [
   {
+    "id": "2027-01-01-new-faces",
+    "version": "1.4",
+    "date": "2027-01-01",
+    "title": "Moon Cow, Malin Kundang and Ondel-Ondel take over from Hanuman, Garuda and Barong",
+    "changes": [
+      { "kind": "new", "about": "racer", "id": "mooncow" },
+      { "kind": "new", "about": "racer", "id": "malin" },
+      { "kind": "new", "about": "racer", "id": "ondel" }
+    ]
+  },
+  {
     "id": "2027-01-01-tall-tales",
     "version": "1.3",
     "date": "2027-01-01",

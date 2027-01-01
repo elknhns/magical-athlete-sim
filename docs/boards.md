@@ -50,7 +50,7 @@ How tiles resolve:
 - The tile resolves **first**, then the racers' abilities (passing, landing, "after I move"), counted from the space where the tile leaves the racer. If an ability then moves a racer onto another tile, that tile goes off before the next ability.
 - What a tile gives is kept: a racer that lands on a laurel and is then dragged off it still has the point.
 - Movement caused by a tile **never triggers another tile**, and it doesn't trigger passing abilities. That stops chains like a tailwind onto a tailwind, and a racer from bouncing between two fairy rings.
-- Tiles belong to the board, not to a racer, so immunity (Hermes, Gatotkaca, Barong's aura) **doesn't** protect against them.
+- Tiles belong to the board, not to a racer, so immunity (Hermes, Gatotkaca, Ondel-Ondel's aura) **doesn't** protect against them.
 - Laurel points count toward the match total, on top of 1st and 2nd place.
 
 A laurel never stands before a boot, so nobody collects it twice that way. Ideas for later, all permanent: a reroll space.
@@ -80,7 +80,7 @@ On the older Crossroads the track only passes over itself: spaces 3 and 27 are t
 3. **A move that rolled too low for the summit ends there**, and the racer stays until it rolls enough. Pushes, leaps and tiles aren't checked. The Tortoise can only be up there by another racer's doing. It never rolls, so it doesn't get past the summit either, and stays there unless another racer moves it on. If it is the only one left in the race there, the race ends.
 4. **Numbers say how close the finish is**, on either road. So the high road skips some: on Mountain Pass it goes from 7 to 14. So the lead, last place, who is behind whom and the nearest racer ahead go by the distance to the finish, whichever road a racer is on. Steps and reach are counted along the road, so 14 is one step from 7.
 5. **A pitfall near the entrance drops a racer back in front of the fork.** That racer can't take the high road again in this race. Being pushed back out by a racer doesn't count as a fall.
-6. **The roads are separate places.** Racers share a space, pass and land on each other only on their own road. A racer pushed back past the space where the roads meet goes onto the low road. No ability that reaches a number of spaces, or the space directly ahead, reaches from one road to the other: there is no way across. Past the space where the roads meet it is one road again, within reach from both. A leap to a racer, like Hanuman's or Dracula's, goes to that racer's road, check or not, and Eris can swap racers between the roads.
+6. **The roads are separate places.** Racers share a space, pass and land on each other only on their own road. A racer pushed back past the space where the roads meet goes onto the low road. No ability that reaches a number of spaces, or the space directly ahead, reaches from one road to the other: there is no way across. Past the space where the roads meet it is one road again, within reach from both. A leap to a racer, like Moon Cow's or Dracula's, goes to that racer's road, check or not, and Eris can swap racers between the roads.
 7. One road may have more corners than the other, but the difference is even, so Phaethon leaves both the same way up.
 
 ## 3. How a board looks

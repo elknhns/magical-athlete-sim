@@ -45,7 +45,7 @@ From roster-v2.md and boards.md, grouped by the mechanism they need rather than 
 
 | Mechanism | Needed by | Change |
 |---|---|---|
-| **Intercept step** | Hermes, Gatotkaca, Barong | Every ability effect aimed at a racer passes through `InterceptEffect`, which can cancel it. Tiles skip this step: they belong to the board. |
+| **Intercept step** | Hermes, Gatotkaca, Ondel-Ondel | Every ability effect aimed at a racer passes through `InterceptEffect`, which can cancel it. Tiles skip this step: they belong to the board. |
 | **Suppression** | Cassandra | A `Suppressed` flag checked before the engine calls any of a racer's hooks. Cleared at the start of Cassandra's next turn. |
 | **Decisions out of turn** | Echo, Roro Jonggrang | `PendingDecision` can name any player, not only the active one. The room layer already times decisions; these get a short timer (about 8 s). |
 | **Roll modifiers on others** | Sphinx, Morpheus, Naga Basuki | `OnAnyRoll` / `ModifyMove` may change another racer's distance and add a trip. The previous roll is kept in race state (Sphinx; also shown in the UI as "last roll"). |
@@ -80,7 +80,7 @@ The big moments in the new roster need more choreography than one token walking:
 | Moment | What it needs |
 |---|---|
 | Eris reverses the order | Several tokens moving at once, crossing each other |
-| Hanuman leaps to the leader | An arc, not a walk |
+| Moon Cow leaps to the leader | An arc, not a walk |
 | Arjuna's rain of arrows | A range highlight before the decision, then a volley hitting several tokens |
 | Echo copies a roll | A ghost token showing where Echo would land, during someone else's turn |
 | Roro Jonggrang stops a finish | A token frozen one space short of the line |

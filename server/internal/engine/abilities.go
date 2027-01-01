@@ -60,7 +60,7 @@ func (s *State) startBonus(a *Runner) (bonus int, double bool) {
 		return len(s.within(a, -3, -1)), false
 	case s.has(a, "butoijo"):
 		return len(s.within(a, 1, 3)), false
-	case s.has(a, "garuda"):
+	case s.has(a, "malin"):
 		return 0, len(s.within(a, -2, 2)) == 0
 	}
 	return 0, false
@@ -247,7 +247,7 @@ func (s *State) replaceRoll(a *Runner) bool {
 		if s.ask(prompt(a, DecideStrain, Decision{})).Use {
 			extra = 4
 		}
-	case s.has(a, "hanuman") && !a.UsedOnce:
+	case s.has(a, "mooncow") && !a.UsedOnce:
 		l := s.leader(a)
 		if l == nil || l.Pos <= a.Pos {
 			return false
@@ -702,7 +702,7 @@ func (s *State) makeRoom() {
 		return
 	}
 	s.emit(ability(k, nil, len(under)))
-	// Barong protects his companions from the trip even if he goes first.
+	// Ondel-Ondel protect their companions from the trip even if they go first.
 	safe := map[*Runner]bool{}
 	for _, r := range under {
 		safe[r] = s.sheltered(r)
@@ -866,12 +866,12 @@ func (s *State) liftCurse() {
 
 // ---- Protection ----
 
-// sheltered: x stands with the Barong, so nobody else's ability touches it.
+// sheltered: x stands with Ondel-Ondel, so nobody else's ability touches it.
 func (s *State) sheltered(x *Runner) bool {
-	if s.has(x, "barong") {
+	if s.has(x, "ondel") {
 		return true
 	}
-	b := s.owner("barong", x)
+	b := s.owner("ondel", x)
 	return b != nil && s.together(b, x)
 }
 
@@ -896,8 +896,8 @@ func (s *State) canPushBack(by, r *Runner) bool {
 func (s *State) guard(by, r *Runner, immune bool) bool {
 	protector := r
 	if s.sheltered(r) {
-		if !s.has(r, "barong") {
-			protector = s.owner("barong", r)
+		if !s.has(r, "ondel") {
+			protector = s.owner("ondel", r)
 		}
 	} else if !immune {
 		return true

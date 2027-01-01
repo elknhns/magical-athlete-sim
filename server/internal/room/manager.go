@@ -10,6 +10,7 @@ import (
 
 	"github.com/mythmarathon/server/internal/engine"
 	"github.com/mythmarathon/server/internal/protocol"
+	"github.com/mythmarathon/server/internal/stats"
 )
 
 // Room codes avoid letters that are easy to confuse (I, O) and digits.
@@ -42,6 +43,8 @@ type Config struct {
 	// and bots wait until the last move has been shown; 0 means no waiting.
 	StepTime time.Duration
 	Engine   engine.Config
+	// Log is where matches are written down; nil keeps nothing.
+	Log *stats.Log
 	// Seed fixes the dice for tests; 0 means random.
 	Seed uint64
 }
@@ -131,6 +134,14 @@ func (m *Manager) Join(code, name string) (protocol.SeatResponse, error) {
 		return protocol.SeatResponse{}, err
 	}
 	return r.join(name, randomHex(8), randomHex(24))
+}
+
+// Recognise says which browser a player came with, so that the match log can
+// tell who comes back. An id that isn't one is ignored.
+func (m *Manager) Recognise(seat protocol.SeatResponse, visitor string) {
+	if r, err := m.Get(seat.Code); err == nil {
+		r.recognise(seat.PlayerID, visitor)
+	}
 }
 
 func (m *Manager) remove(code string) {

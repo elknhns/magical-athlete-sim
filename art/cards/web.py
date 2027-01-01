@@ -15,9 +15,9 @@ GAME={1:("medusa",455,375,370),2:("wukong",453,262,330),3:("dracula",468,268,340
       13:("loki",538,320,290),14:("echo",674,425,322),15:("icarus",478,220,240),16:("cassandra",468,275,290),
       17:("hermes",478,225,290),18:("pandora",387,310,330),19:("achilles",464,205,240),20:("atalanta",478,185,240),
       21:("sphinx",585,316,330),22:("morpheus",524,253,290),23:("charon",552,299,260),24:("eris",482,274,330),
-      25:("phaethon",309,222,240),26:("hanuman",452,365,350),
+      25:("phaethon",309,222,240),26:("mooncow",582,222,350),
       27:("kancil",570,235,430),28:("kidul",455,195,300),29:("gatotkaca",510,258,320),30:("butoijo",460,265,370),
-      31:("garuda",470,290,330),32:("barong",525,310,330),33:("kabayan",450,230,320),34:("kumbakarna",510,295,330),
+      31:("malin",505,235,330),32:("ondel",388,372,450),33:("kabayan",450,230,320),34:("kumbakarna",510,295,330),
       35:("kuntilanak",530,255,290),36:("jonggrang",450,310,310),37:("arjuna",372,285,280),38:("naga",590,235,370),
       39:("tuyul",510,268,390),40:("sisyphus",432,400,310),41:("pegasus",652,304,350),42:("davyjones",498,250,350),43:("quixote",430,245,300),
       44:("skuld",538,215,250),45:("fenrir",597,281,370),46:("vidar",441,242,320),47:("njord",441,371,330),48:("ratatoskr",550,344,340),
@@ -43,7 +43,7 @@ for r in ALL:
     k,ty=place(LAYOUT[key])
     pack,no=next((p,s.index(r)+1) for p,s in (("base",RACERS),("nusantara",NUSANTARA),("tales",TALES),("norse",NORSE)) if r in s)
     art=dict(pack=pack,no=no,sky=sky,frame=frame,inner=inner,accent=accent,text=text,ability="#b3124e" if n==1 else text,
-             x=round(W/2-576*k+(20*k if n==26 else 0),2),y=round(ty,2),width=round(1152*k,2),height=round(1280*k,2))
+             x=round(W/2-576*k,2),y=round(ty,2),width=round(1152*k,2),height=round(1280*k,2))
     rows.append(f"  {id_}: {{ "+", ".join(f"{a}: {json.dumps(v)}" for a,v in art.items())+" },")
 
 petal=re.search(r'<path d="([^"]+)"',kawung())[1]     # the Nusantara pack's symbol: four of these round the centre

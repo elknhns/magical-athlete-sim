@@ -82,8 +82,9 @@ def flood(seed,ok,only=None):
         for j in (i-1 if x else -1,i+1 if x<w-1 else -1,i-w,i+w):
             if 0<=j<N and not seen[j] and not ink[j] and ok(j//w) and (only is None or only[j]): seen[j]=1; st.append(j)
     return seen
-skybox,keep=fixes.SKY.get(n,[(0,0,w,h)] if n>26 else ()),fixes.KEEP.get(n,())
-blue=n in(7,8,20,26)                             # blue sky in the image, or in gaps of the figure
+skybox,keep=fixes.SKY.get(n,[(0,0,w,h)] if n>=26 else ()),fixes.KEEP.get(n,())
+late=n>55 or n in(26,31,32)                      # drawn later, with pure orange ground
+blue=n in(7,8,20)                                # blue sky in the image, or in gaps of the figure
 def skyseed():
     yield from range(w)
     for i in range(hz*w):
@@ -93,15 +94,15 @@ def grseed():
     yield from range(N-w,N)
     for i in range((hz+2)*w,N):
         p=P[i]
-        if p[3]>120 and p[0]>215 and 100<p[1]<150 and p[2]<70 and (n>55 or not fixes.box(keep,i%w,i//w)): yield i
+        if p[3]>120 and p[0]>215 and 100<p[1]<150 and p[2]<70 and (late or not fixes.box(keep,i%w,i//w)): yield i
 sky=flood(skyseed(),lambda y:y<hz-2,skyish); ground=None
 own=fixes.FIGURE.get(n,())
-if keep and n>55 or own:                       # tan skin that its outline doesn't close off from the ground
+if keep and late or own:                       # tan skin that its outline doesn't close off from the ground
     ground=bytearray(1 if not fixes.box(own,i%w,i//w) and (not fixes.box(keep,i%w,i//w) or p[2]<p[0]*.3 or p[0]>235) else 0 for i,p in enumerate(P))
 gr=flood(grseed(),lambda y:y>hz-{24:26,27:40}.get(n,8),ground)
 if skybox:                                       # blue gaps closed in by other shapes
     gap=bytearray(1 if p[0]<130 and p[2]>p[0]+50 and p[1]>p[0] and p[2]>p[1]+25 and fixes.box(skybox,i%w,i//w) else 0 for i,p in enumerate(P))
-    if n>26:                                     # bright or see-through blue anywhere, but not drool and goggles
+    if n>=26:                                    # bright or see-through blue anywhere, but not drool and goggles
         not_sky,loose=fixes.NOT_SKY.get(n,()),fixes.GAP.get(n,())
         gap=bytearray(1 if (g and p[1]>120 or 40<p[3]<235 and p[2]>p[0]+15 or p[2]>p[0]+30 and p[2]>=p[1] and fixes.box(loose,i%w,i//w)) and not fixes.box(not_sky,i%w,i//w) else 0 for i,(g,p) in enumerate(zip(gap,P)))
     more=flood((i for i in range(hz*w) if gap[i]),lambda y:y<hz-2,gap); sky=bytearray(a|b for a,b in zip(sky,more))
@@ -122,14 +123,14 @@ for i in range(N):
     else:
         p=P[i]; a=p[3]; a=255 if a>200 else a
         out[i]=bytes((p[k]*a+(SKY if y<hz else GR)[k]*(255-a))//255 for k in range(3))+b'\xff'
-if n>55:                                         # orange left in the soft rim of the ink around the ground
+if late:                                         # orange left in the soft rim of the ink around the ground
     near=[dy*w+dx for dy in range(-2,3) for dx in range(-2,3)]
     for i in range(hz*w,N-3*w):
         p=P[i]
         if not gr[i] and p[2]<p[0]*.35 and p[1]<p[0]*.7 and p[0]<235 and any(gr[i+o] for o in near): out[i]=b'\x0a\x0a\x0a\xff'
 P=out; lum=[p[0]*3+p[1]*6+p[2] for p in P]
 offs=[[dy*w+dx for dy in range(-2,3) for dx in range(-2,3) if dx*dx+dy*dy<=r*r] for r in range(3)]; o2=list(P); thin=fixes.thin(n)
-for y in range(2,h-2) if n!=26 and n not in fixes.EVEN else ():          # Hanuman was drawn with thin lines already
+for y in range(2,h-2) if n not in fixes.EVEN else ():
     for i in range(y*w+2,y*w+w-2):
         if lum[i]<1700:
             j=max([i+o for o in offs[thin(i-y*w,y)]],key=lum.__getitem__)

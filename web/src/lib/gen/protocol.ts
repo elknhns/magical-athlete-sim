@@ -28,9 +28,14 @@ export const PhaseRaceEnd = "raceEnd";
 export const PhaseMatchEnd = "matchEnd";
 export interface CreateRoomRequest {
   name: string;
+  /**
+   * Visitor is a random id the browser made up, for counting players.
+   */
+  visitor?: string;
 }
 export interface JoinRoomRequest {
   name: string;
+  visitor?: string; // as in CreateRoomRequest
 }
 /**
  * SeatResponse is returned when a player creates or joins a room. The token

@@ -14,6 +14,7 @@ import (
 	"github.com/mythmarathon/content"
 	"github.com/mythmarathon/server/internal/engine"
 	"github.com/mythmarathon/server/internal/protocol"
+	"github.com/mythmarathon/server/internal/stats"
 )
 
 const (
@@ -54,8 +55,9 @@ type player struct {
 	conn      Conn
 	connID    uint64
 	dropTimer *time.Timer
-	bot       bool // a computer player: never connects, the server moves for it
-	ready     bool // said so, for the match or the next race: see readyLocked
+	bot       bool   // a computer player: never connects, the server moves for it
+	ready     bool   // said so, for the match or the next race: see readyLocked
+	visitor   string // the random id of their browser, for the match log
 }
 
 // Room is safe for concurrent use. All state changes happen under mu, and
@@ -71,6 +73,7 @@ type Room struct {
 	watchers map[uint64]Conn // spectators, by connection id: no seat, no secrets
 	settings engine.Settings // for the next match
 	match    *engine.State
+	matchID  string // of the match in the match log
 	closed   bool
 	nextConn uint64
 	lastSeen time.Time
@@ -736,6 +739,7 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 }
 
 func (r *Room) broadcastLocked(events []engine.Event) {
+	r.recordLocked(events)
 	for _, p := range r.players {
 		if p.conn != nil {
 			p.conn.Send(protocol.ServerMessage{Type: protocol.MsgState, Room: r.viewLocked(p.id), Events: events})
@@ -747,6 +751,15 @@ func (r *Room) broadcastLocked(events []engine.Event) {
 	msg := protocol.ServerMessage{Type: protocol.MsgState, Room: r.viewLocked(""), Events: events}
 	for _, c := range r.watchers {
 		c.Send(msg)
+	}
+}
+
+// recognise says which browser a player came with.
+func (r *Room) recognise(playerID, visitor string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if p := r.playerLocked(playerID); p != nil {
+		p.visitor = stats.Visitor(visitor)
 	}
 }
 

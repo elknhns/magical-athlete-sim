@@ -31,8 +31,8 @@ func TestSkuld(t *testing.T) {
 	roll(t, s)
 	noPrompt(t, s)
 	wantPos(t, s, map[string]int{"hermes": 7})
-	// Not with the Barong.
-	s = race(t, []int{5}, at{plain2, 4}, at{"barong", 4}, at{"skuld", 3})
+	// Not with Ondel-Ondel.
+	s = race(t, []int{5}, at{plain2, 4}, at{"ondel", 4}, at{"skuld", 3})
 	roll(t, s)
 	noPrompt(t, s)
 }
@@ -104,9 +104,9 @@ func TestNjord(t *testing.T) {
 	decide(t, s, DecideWind, true, "")
 	// Hermes can't be moved back, and nobody is behind the start.
 	wantPos(t, s, map[string]int{plain2: 8, "hermes": 7, "horseman": 0, "njord": 4})
-	s = race(t, nil, at{"njord", 4}, at{plain2, 9}, at{"hermes", 7}, at{"barong", 12})
+	s = race(t, nil, at{"njord", 4}, at{plain2, 9}, at{"hermes", 7}, at{"ondel", 12})
 	decide(t, s, DecideWind, false, "")
-	wantPos(t, s, map[string]int{plain2: 10, "hermes": 8, "barong": 12})
+	wantPos(t, s, map[string]int{plain2: 10, "hermes": 8, "ondel": 12})
 	// It can carry a racer over the finish.
 	s = race(t, nil, at{"njord", 4}, at{plain2, 29}, at{"hermes", 7})
 	decide(t, s, DecideWind, false, "")

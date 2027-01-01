@@ -160,7 +160,39 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 14. **Tall Tales ✅** — the boards Beanstalk and Fairy Rings, with tiles that jump, the Hidden City with traffic lights and Mountain Pass with a fork, and Sisyphus, Pegasus, Davy Jones, Don Quixote and Tuyul, who play with points and the start. What is next is in [docs/expansion.md](docs/expansion.md).
 15. **Changelog ✅** — changes to racers and boards in `content/changelog.json`; every page shows a bar until a player has seen them, and `/changelog` has them all. Each entry has a version, which the tests check.
 16. **Norse pack ✅** — 12 racers who play with fate, trips, the prizes and the end of the race.
-17. **Next:** print export for paper playtests.
+17. **Ready for the public, part 1 ✅** — Moon Cow, Malin Kundang and Ondel-Ondel take over from Hanuman, Garuda and Barong with the same abilities; a credits page; an anonymous match log, and `/stats` with play rates, win rates and who comes back.
+18. **After that: racers meet on the cards** — see [Racers meet on the cards](#racers-meet-on-the-cards).
+19. **Later:** print export for paper playtests.
+
+### Racers meet on the cards
+
+Side figures, animals or people, that say nothing about the racer make way for other racers, and so do nameless ones where a racer tells the story better. That way the cards show one world. Seventeen cards, each showing a meeting that could happen in a race:
+
+| Card | Now | Instead |
+|---|---|---|
+| The Tortoise | a snail | strolls past the Hare, fast asleep |
+| Nyi Roro Kidul | a fish | her wave sinks Malin Kundang's ship |
+| Kuntilanak | a bat | Dracula in his bat form, scared of her |
+| Skuld | a goose | the Leprechaun has to roll his lucky dice again |
+| Njord | a seagull | blows Sun Wukong off course, cloud and all |
+| Sisyphus | a goat | Charon waits with his hand out: Sisyphus once cheated death |
+| Davy Jones | a crab | has Captain Ahab, who went down with his whale, on his chain |
+| Arjuna | a coconut | one arrow has found Achilles' heel |
+| Tuyul | a piggy bank | robs Robin Hood |
+| Springheel | a cat on a chimney | leaps over Baba Yaga's hut |
+| Medusa | a nameless statue | Cassandra, turned to stone in the middle of her warning |
+| Eris | two children | Achilles and Atalanta fight over the golden apple |
+| Sphinx | an explorer | Echo answers the riddle by repeating it |
+| Charon | a little ghost | the Headless Horseman: already dead, still has to pay |
+| Remora | a cape and a boot | rides on the Tortoise, as real remoras ride on turtles |
+| Valkyrie | a raven | carries an Einherji off to Valhalla, mug and all |
+| Vidar | nobody | his big boot is in Fenrir's jaws, as at Ragnarök |
+
+- **Guests come from the racer's own pack or the base set,** never from another pack: whoever owns the card then knows everyone on it. A base card shows only base racers, as not every player has a pack.
+- **A meeting never contradicts the rules:** nobody drags Hermes, for one.
+- **Figures from a racer's own story stay:** the Piper's rats, Kancil's crocodiles, Ahab's whale, the Cyclops' sheep, Hel's hound, Faust's devil, Malin Kundang's mother, Pandora's monsters and so on.
+- **The racer of the card stays the biggest,** and the guest is recognisable at card size.
+- The image tool has to take the guest's own card as a reference, or the guest won't look like itself. The Tortoise and the Hare are the trial.
 
 ## 12. Still open
 

@@ -65,8 +65,8 @@ const STEPS: Record<string, Step> = {
   eris: (n) => [noise(3000, 0.025, 0.9, { q: 4 }), tone("square", left(n) ? 466 : 415, 0.11, 0.14, { soft: 2400, at: 0.03 }), tone("square", left(n) ? 659 : 587, 0.11, 0.14, { soft: 2400, at: 0.03 }), noise(2300, 0.02, 0.5, { q: 4, at: 0.11 })],
   // Chariot wheels rumble and the sun sizzles.
   phaethon: () => [0, 0.07, 0.14, 0.21, 0.28].map((at, i) => tone("triangle", i % 2 ? 165 : 190, 0.06, 0.55, { at })).concat(noise([6500, 8500], 0.34, 0.16, { attack: 0.05 })),
-  // A mighty bounce with bells at his ankles.
-  hanuman: (n) => [tone("triangle", left(n) ? [130, 400] : [150, 460], 0.22, 0.6), ...bell(3000, 0.1, 0.11, 0.02), ...bell(3400, 0.1, 0.1, 0.09), ...bell(2800, 0.12, 0.1, 0.17), thud(140, 0.1, 0.55, 0.26)],
+  // A mighty bounce in big sneakers, and the bell at her neck clonks.
+  mooncow: (n) => [tone("triangle", left(n) ? [130, 400] : [150, 460], 0.22, 0.6), tone("square", left(n) ? 560 : 610, 0.09, 0.14, { soft: 1800, at: 0.05 }), tone("square", left(n) ? 845 : 905, 0.07, 0.09, { soft: 2400, at: 0.05 }), thud(140, 0.1, 0.55, 0.26)],
   // Tiny hooves on tiptoe.
   kancil: (n) => [0, 0.08, 0.16].map((at, i) => tone("sine", [pick(n + i, 1700, 1500, 1850), 1200], 0.035, 0.6 - i * 0.1, { at })),
   // A wave rolls in under a gong.
@@ -75,10 +75,10 @@ const STEPS: Record<string, Step> = {
   gatotkaca: (n) => [tone("sawtooth", left(n) ? [160, 110] : [185, 125], 0.16, 0.35, { soft: 1600 }), tone("triangle", 1480, 0.18, 0.2, { wobble: [30, 0.03] }), noise(5000, 0.03, 0.5, { at: 0.12 }), noise(6200, 0.03, 0.4, { at: 0.17 }), noise(4500, 0.02, 0.4, { at: 0.2 })],
   // A belly that wobbles after every stomp.
   butoijo: (n) => [thud(125, 0.2, 0.9), tone("sine", left(n) ? [240, 130] : [130, 250], 0.26, 0.5, { at: 0.14, wobble: [17, 0.25] })],
-  // Great wings beat, claws click.
-  garuda: (n) => [noise([260, 900], 0.32, 1, { attack: 0.12, q: 0.6 }), noise(3900, 0.02, 0.4, { q: 5, at: 0.3 }), tone("triangle", left(n) ? 1650 : 1500, 0.03, 0.35, { at: 0.34 })],
-  // A drum and little cymbals, as in his dance.
-  barong: (n) => [tone("sine", left(n) ? [250, 170] : [390, 300], 0.13, 0.75), noise(8000, 0.07, 0.35, { q: 1.5 }), noise(8800, 0.06, 0.25, { q: 1.5, at: 0.12 }), noise(8000, 0.1, 0.35, { q: 1.5, at: 0.24 })],
+  // Stone shoes on deck, and the boat around him creaks.
+  malin: (n) => [thud(left(n) ? 150 : 135, 0.14, 0.7), noise(1100, 0.05, 0.6, { q: 2 }), tone("sawtooth", left(n) ? [210, 290] : [290, 220], 0.2, 0.16, { soft: 1100, at: 0.13, attack: 0.05 })],
+  // Two drums and a little cymbal: the band that always walks along with them.
+  ondel: (n) => [tone("sine", left(n) ? [250, 170] : [390, 300], 0.13, 0.75), tone("sine", left(n) ? [390, 300] : [250, 170], 0.1, 0.45, { at: 0.18 }), noise(8000, 0.07, 0.35, { q: 1.5 }), noise(8000, 0.1, 0.35, { q: 1.5, at: 0.24 })],
   // Flip-flops: plak, plok.
   kabayan: (n) => [noise(left(n) ? 1700 : 1250, 0.045, 1, { q: 1.2 }), tone("triangle", left(n) ? [880, 560] : [640, 400], 0.06, 0.45), noise(left(n) ? 2300 : 1800, 0.03, 0.5, { at: 0.12 }), noise([800, 500], 0.14, 0.2, { at: 0.18, attack: 0.05 })],
   // The ground shakes, and he is still snoring.
@@ -151,7 +151,7 @@ const STEPS: Record<string, Step> = {
 const LEVELS: Record<string, number> = {
   cyclops: 0.7, dracula: 1.15, hare: 1.5, robin: 1.6, piper: 0.48, horseman: 0.48, kraken: 1.3, leprechaun: 0.74, babayaga: 1.35, loki: 0.74,
   echo: 0.62, cassandra: 1.4, hermes: 0.67, achilles: 1.3, atalanta: 1.1, sphinx: 1.4, morpheus: 0.47, charon: 1.45, eris: 1.5,
-  phaethon: 1.3, hanuman: 1.15, kancil: 0.5, kidul: 0.8, gatotkaca: 1.1, garuda: 0.8, barong: 0.9, kabayan: 1.4, kuntilanak: 0.37,
+  phaethon: 1.3, mooncow: 1.15, kancil: 0.5, kidul: 0.8, gatotkaca: 1.1, malin: 0.8, ondel: 0.9, kabayan: 1.4, kuntilanak: 0.37,
   jonggrang: 1.5, arjuna: 1.45, naga: 1.75,
   skuld: 0.82, fenrir: 0.42, vidar: 0.36, njord: 0.91, ratatoskr: 1.8, einherji: 0.57, surtr: 0.29, valkyrie: 0.91, andvari: 1.07, sleipnir: 1.8, jormungandr: 0.32, hel: 0.73,
   cyrano: 1.14, remora: 1.05, munchausen: 0.87, hatter: 1.12, bunyan: 0.69, ahab: 0.67, goldilocks: 1.15, cinderella: 0.9, faust: 1.35, springheel: 0.72,

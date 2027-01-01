@@ -115,7 +115,7 @@ const SHOUTS: Record<string, Sound> = {
   cyclops: [thud(95, 0.5, 1), noise(130, 0.4, 0.9, { q: 0.6 })],
   horseman: [tone("sawtooth", [330, 160], 0.55, 0.4, { soft: 900, attack: 0.08, wobble: [7, 0.04] })],
   icarus: [tone("sine", [1500, 260], 0.9, 0.4, { wobble: [9, 0.03] })],
-  hanuman: [tone("triangle", [150, 900], 0.35, 0.6)],
+  mooncow: [tone("sawtooth", [175, 230], 0.25, 0.5, { soft: 750, attack: 0.08 }), tone("sawtooth", [230, 120], 0.55, 0.5, { soft: 700, at: 0.24, wobble: [7, 0.03] })],
   sisyphus: [0, 0.14, 0.27, 0.39, 0.5].flatMap((at, i) => [thud(150 - i * 12, 0.16, 0.9, at), noise(260, 0.12, 0.7, { at, q: 0.7 })]),
   davyjones: Array.from({ length: 6 }, (_, i) => tone("sine", [260 + i * 40, 520 + i * 60], 0.07, 0.3, { at: 0.55 + i * 0.07 })),
   quixote: [tone("square", [392, 380], 0.16, 0.16, { soft: 1800 }), tone("square", [523, 500], 0.4, 0.18, { soft: 1800, at: 0.17, wobble: [7, 0.02] })],

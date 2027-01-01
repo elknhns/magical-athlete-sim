@@ -5,7 +5,7 @@ The illustrated cards of the base set (26), the Nusantara pack (13), the Tall Ta
 | Path | What it is |
 |---|---|
 | `racers.py` | Name, ability, card text and colour scheme of each racer. The rules themselves are in [roster-v2.md](../../docs/roster-v2.md) |
-| `illustrations/` | The cleaned illustrations, 900 × 1000 px, and `layout.json`: the horizon and the figure's top and bottom in each image. Hanuman's top is set by hand, so that his goat stands beside the name, Ratatoskr's, as his tree goes up past the edge, and Springheel's horizon, so that his picture fills the frame |
+| `illustrations/` | The cleaned illustrations, 900 × 1000 px, and `layout.json`: the horizon and the figure's top and bottom in each image. Ratatoskr's top is set by hand, as his tree goes up past the edge, and so is Springheel's horizon, so that his picture fills the frame |
 | `build.py` | Builds each set into its own HTML page. The number on a card counts within its set, next to the set symbol: a wreath for the base set, a kawung flower for the Nusantara pack, an open book for the Tall Tales pack, a hammer for the Norse pack |
 | `web.py` | Exports the racers that are in the game to the web app: pictures and faces in `web/public/racers/`, colours and frame in `web/src/lib/racerArt.ts`. Run it again after changing one of their illustrations, colours or the frame |
 | `canvas_images.json` | Address of each illustration's uploaded copy on the design canvas, and its SHA-256. `build.py --canvas` links these copies and stops if an illustration has changed since its upload |

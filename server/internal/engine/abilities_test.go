@@ -826,21 +826,21 @@ func TestPhaethon(t *testing.T) {
 	}
 }
 
-func TestHanuman(t *testing.T) {
-	s := race(t, []int{3, 3, 3}, at{"hanuman", 0}, at{plain, 12}, at{"kabayan", 5})
+func TestMoonCow(t *testing.T) {
+	s := race(t, []int{3, 3, 3}, at{"mooncow", 0}, at{plain, 12}, at{"kabayan", 5})
 	decide(t, s, DecideLeap, true, "")
-	wantPos(t, s, map[string]int{"hanuman": 12})
+	wantPos(t, s, map[string]int{"mooncow": 12})
 	if s.runner("kabayan").Tokens != 2 {
 		t.Fatal("his leap passes the racers in between")
 	}
 	roll(t, s)
 	roll(t, s)
 	noPrompt(t, s) // once per race
-	s = race(t, []int{3}, at{"hanuman", 12}, at{plain, 12})
+	s = race(t, []int{3}, at{"mooncow", 12}, at{plain, 12})
 	noPrompt(t, s) // nobody to leap to
-	s = race(t, []int{3}, at{"hanuman", 0}, at{plain, 12})
+	s = race(t, []int{3}, at{"mooncow", 0}, at{plain, 12})
 	decide(t, s, DecideLeap, false, "") // rolls instead
-	wantPos(t, s, map[string]int{"hanuman": 3})
+	wantPos(t, s, map[string]int{"mooncow": 3})
 }
 
 // ---- Nusantara ----
@@ -878,32 +878,32 @@ func TestGatotkaca(t *testing.T) {
 	wantPos(t, s, map[string]int{"gatotkaca": 3})
 }
 
-func TestButoIjoAndGaruda(t *testing.T) {
+func TestButoIjoAndMalinKundang(t *testing.T) {
 	s := race(t, []int{2}, at{"butoijo", 5}, at{plain, 6}, at{plain2, 8}, at{"hare", 9}, at{"medusa", 5})
 	roll(t, s)
 	wantPos(t, s, map[string]int{"butoijo": 9})
-	s = race(t, []int{4}, at{"garuda", 5}, at{plain, 8}, at{plain2, 2})
+	s = race(t, []int{4}, at{"malin", 5}, at{plain, 8}, at{plain2, 2})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"garuda": 13})
-	s = race(t, []int{4}, at{"garuda", 5}, at{plain, 7})
+	wantPos(t, s, map[string]int{"malin": 13})
+	s = race(t, []int{4}, at{"malin", 5}, at{plain, 7})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"garuda": 9})
+	wantPos(t, s, map[string]int{"malin": 9})
 }
 
-func TestBarongShelters(t *testing.T) {
-	s := race(t, []int{3}, at{"cyclops", 0}, at{plain, 3}, at{"barong", 3})
+func TestOndelOndelShelters(t *testing.T) {
+	s := race(t, []int{3}, at{"cyclops", 0}, at{plain, 3}, at{"ondel", 3})
 	ev := roll(t, s)
-	wantPos(t, s, map[string]int{plain: 3, "barong": 3})
-	if !blocked(ev, "barong") {
-		t.Fatal("the Barong should be seen protecting")
+	wantPos(t, s, map[string]int{plain: 3, "ondel": 3})
+	if !blocked(ev, "ondel") {
+		t.Fatal("Ondel-Ondel should be seen protecting")
 	}
-	s = race(t, nil, at{"cassandra", 0}, at{"barong", 3}, at{plain, 3})
+	s = race(t, nil, at{"cassandra", 0}, at{"ondel", 3}, at{plain, 3})
 	noPrompt(t, s) // nobody to curse
-	s = race(t, []int{3}, at{plain, 0}, at{"horseman", 3}, at{"barong", 3})
+	s = race(t, []int{3}, at{plain, 0}, at{"horseman", 3}, at{"ondel", 3})
 	roll(t, s)
 	wantTripped(t, s, false, plain)
 	// A racer's own flaw isn't somebody else's ability.
-	s = race(t, []int{3}, at{plain, 0}, at{"achilles", 3}, at{"barong", 3})
+	s = race(t, []int{3}, at{plain, 0}, at{"achilles", 3}, at{"ondel", 3})
 	if ev := roll(t, s); count(ev, EvTripped, "achilles") != 1 {
 		t.Fatal("Achilles still trips")
 	}
@@ -954,17 +954,17 @@ func TestKumbakarna(t *testing.T) {
 		t.Fatalf("one flop, and the racer he landed on loses its turn: %+v", ev)
 	}
 	wantTripped(t, s, false, "hermes", plain2, "kumbakarna")
-	// Barong only saves them from the trip, whichever of the two goes first.
-	for _, there := range [][]at{{{plain, 5}, {"barong", 5}}, {{"barong", 5}, {plain, 5}}} {
+	// Ondel-Ondel only save them from the trip, whichever of the two goes first.
+	for _, there := range [][]at{{{plain, 5}, {"ondel", 5}}, {{"ondel", 5}, {plain, 5}}} {
 		s = race(t, []int{3}, at{"kumbakarna", 2}, there[0], there[1])
 		roll(t, s)
-		wantPos(t, s, map[string]int{"kumbakarna": 5, plain: 6, "barong": 6})
-		wantTripped(t, s, false, plain, "barong")
+		wantPos(t, s, map[string]int{"kumbakarna": 5, plain: 6, "ondel": 6})
+		wantTripped(t, s, false, plain, "ondel")
 	}
-	s = race(t, []int{3}, at{"barong", 2}, at{"kumbakarna", 5})
+	s = race(t, []int{3}, at{"ondel", 2}, at{"kumbakarna", 5})
 	roll(t, s)
-	wantPos(t, s, map[string]int{"kumbakarna": 5, "barong": 6})
-	wantTripped(t, s, false, "barong")
+	wantPos(t, s, map[string]int{"kumbakarna": 5, "ondel": 6})
+	wantTripped(t, s, false, "ondel")
 	// They may be sent over the finish, before him.
 	s = race(t, []int{3}, at{"kumbakarna", 26}, at{plain, 29}, at{plain2, 4})
 	roll(t, s)

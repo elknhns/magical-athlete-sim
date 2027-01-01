@@ -137,7 +137,7 @@ const (
 	DecideBox     DecisionKind = "box"     // Pandora: make one of Targets roll
 	DecideThrow   DecisionKind = "throw"   // roll a die: for Pandora's box, Sun Wukong after a 6, with Roll so far, or a duel with Targets[0], who threw Roll; there is no declining
 	DecideDiscord DecisionKind = "discord" // Eris: flip the order of Targets and herself
-	DecideLeap    DecisionKind = "leap"    // Hanuman: leap to To; declining rolls
+	DecideLeap    DecisionKind = "leap"    // Moon Cow: leap to To; declining rolls
 	DecideJump    DecisionKind = "jump"    // Kancil: jump to one of Targets; declining rolls
 	DecideDawn    DecisionKind = "dawn"    // Roro Jonggrang: stop Targets[0] short of the finish
 	DecideVolley  DecisionKind = "volley"  // Arjuna: trip Targets and move 2; declining rolls

@@ -118,11 +118,12 @@ const PicksPerDeal = 2
 // order is shuffled once and rounds alternate forwards and backwards. The
 // second deal starts one seat further on, so somebody else picks first.
 type Draft struct {
-	Deals [][]string `json:"deals"` // the racers dealt so far, deal by deal
-	Pool  []string   `json:"pool"`  // those of the last deal still available
-	Deck  []string   `json:"deck"`  // racers not dealt yet; secret
-	Order []string   `json:"order"` // player id for every pick
-	Pick  int        `json:"pick"`  // index into Order
+	Deals [][]string `json:"deals"`           // the racers dealt so far, deal by deal
+	Pool  []string   `json:"pool"`            // those of the last deal still available
+	Deck  []string   `json:"deck"`            // racers not dealt yet; secret
+	Order []string   `json:"order"`           // player id for every pick
+	Pick  int        `json:"pick"`            // index into Order
+	Autos []int      `json:"autos,omitempty"` // the picks nobody chose: out of time, or the last racer
 }
 
 type Race struct {
@@ -133,7 +134,7 @@ type Race struct {
 	Finished int       `json:"finished"`
 	LastRoll int       `json:"lastRoll,omitempty"` // the last die thrown for a move; of two at once, the higher
 	Bonus    int       `json:"bonus,omitempty"`    // extra spaces the active racer earned at the start of its turn, or Munchausen when he was wrongly doubted
-	Double   bool      `json:"double,omitempty"`   // Garuda had clear sky at the start of its turn
+	Double   bool      `json:"double,omitempty"`   // Malin Kundang stood alone at the start of his turn
 	Switched bool      `json:"switched,omitempty"` // the traffic lights are the other way round than at the start
 	Burnt    bool      `json:"burnt,omitempty"`    // Surtr has ended the race
 	Fallen   int       `json:"fallen,omitempty"`   // trips that Hel hasn't moved for yet; none while the game waits for a roll

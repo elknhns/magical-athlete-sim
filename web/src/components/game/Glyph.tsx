@@ -232,14 +232,13 @@ const GLYPHS = {
       <path d="M8 -9L9 -6.5L11.5 -6L9.5 -4.2L10 -1.6L8 -3L6 -1.6L6.5 -4.2L4.5 -6L7 -6.5Z" fill="#ffe14d" strokeWidth={1.2} />
     </>
   ),
-  gada: (tone) => (
-    <g transform="rotate(40)">
-      <path d="M-1.8 0H1.8V11H-1.8Z" fill="#c23b4a" />
-      <path d="M-3 10H3V13H-3Z" fill={tone} />
-      <path d="M-7 -5C-7 -13 7 -13 7 -5C7 0 4 2 0 2S-7 0 -7 -5Z" fill={tone} />
-      <path d="M-6 -6H6M-3 -10V1M3 -10V1" fill="none" />
-      <path d="M-2 -11L0 -14L2 -11Z" fill={tone} />
-    </g>
+  cowbell: (tone) => (
+    <>
+      <path d="M-4 -8C-4 -13 4 -13 4 -8" fill="none" strokeWidth={2.4} />
+      <circle cx={0} cy={10} r={3} fill="#c23b4a" />
+      <path d="M-6 -8H6L10.5 8.5C4 10.5 -4 10.5 -10.5 8.5Z" fill={tone} />
+      <path d="M-9 4C-3 5.5 3 5.5 9 4M-4 -4L-5.5 0" fill="none" />
+    </>
   ),
   conch: (tone) => (
     <>
@@ -247,21 +246,27 @@ const GLYPHS = {
       <path d="M-8 1L-3 5M-5 -5L1 0M1 -10L3 -5" fill="none" />
     </>
   ),
-  wing: (tone) => (
+  sail: (tone) => (
     <>
-      <path d="M-12 9C-12 -4 -4 -11 12 -11C10 -8 8 -7 7 -6.5C9 -6 9 -5 9 -5C7 -2 5 -2 4 -2C5 -1 5 0 5 0C3 3 1 3 0 2.6C0 4 -1 5 -1 5C-4 7 -8 6 -12 9Z" fill={tone} />
-      <path d="M-9 4C-6 -2 0 -6 7 -6.5M-7 5C-4 1 0 -1 4 -2" fill="none" />
+      <path d="M-9 -12V12" fill="none" strokeWidth={2.6} />
+      <path d="M-9 -11C2 -11 10 -4 12 6C6 4 -2 4 -9 7Z" fill="#fffdf0" />
+      <path d="M-9 -5.5C1 -6 7 -2 10.3 1.4L12 6C6 4 -2 4 -9 7V2C-3 -0.5 3 -0.6 8 1" fill={tone} />
     </>
   ),
-  mask: (tone) => (
+  ondel: (tone) => (
     <>
-      <path d="M-11 -3L-12 -9L-7 -8L-5 -12.5L0 -10L5 -12.5L7 -8L12 -9L11 -3Z" fill={tone} />
-      <path d="M-10 -3H10V4C10 9 5 12 0 12S-10 9 -10 4Z" fill="#e8364a" />
-      <circle cx={-4.6} cy={0.6} r={3} fill="#fff" />
-      <circle cx={4.6} cy={0.6} r={3} fill="#fff" />
-      <circle cx={-4.2} cy={1} r={1.2} fill={INK} stroke="none" />
-      <circle cx={4.2} cy={1} r={1.2} fill={INK} stroke="none" />
-      <path d="M-6 5.5H6V9H-6ZM-3 5.5V9M0 5.5V9M3 5.5V9" fill="#fff" strokeWidth={1.2} />
+      <path d="M-5 -5L-10 -11M-2 -6L-4 -13M2 -6L4 -13M5 -5L10 -11" fill="none" strokeWidth={1.4} />
+      {[[-10, -11], [-4, -13], [4, -13], [10, -11]].map(([x, y], i) => (
+        <circle key={x} cx={x} cy={y} r={1.9} fill={i % 2 ? "#3fae5a" : "#ff4d5e"} strokeWidth={1.1} />
+      ))}
+      <path d="M-9 -1C-9 -8 9 -8 9 -1V4C9 9 5 12 0 12S-9 9 -9 4Z" fill="#e8364a" />
+      <path d="M-9 -1L-7 -7L-3.5 -4L0 -8L3.5 -4L7 -7L9 -1Z" fill={tone} />
+      <circle cx={-4} cy={2.4} r={2.4} fill="#fff" />
+      <circle cx={4} cy={2.4} r={2.4} fill="#fff" />
+      <circle cx={-3.6} cy={2.6} r={1} fill={INK} stroke="none" />
+      <circle cx={4.4} cy={2.6} r={1} fill={INK} stroke="none" />
+      <path d="M-5 6.6C-3 5.4 -1.5 6.6 0 6.6S3 5.4 5 6.6" fill="none" strokeWidth={2} />
+      <path d="M-3 9C-1 10 1 10 3 9" fill="none" />
     </>
   ),
   caping: (tone) => (

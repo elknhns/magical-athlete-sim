@@ -66,7 +66,7 @@ export function question(d: Decision, l: Lookup, runners: Runner[], board: Board
     case "dice":
       return { text: "Roll 2 dice? If they add up to 10 or more, you fall back 6.", yes: "Roll 2 dice", no: "Roll 1", rolls: "both" };
     case "discord": {
-      // Protected (Barong, Hermes), or in the middle of the order.
+      // Protected (Ondel-Ondel, Hermes), or in the middle of the order.
       const still = runners.filter((r) => !r.place && !r.out && r.racerId !== d.racerId && !d.targets?.includes(r.racerId)).map((r) => l.racer(r.racerId).name);
       const you = d.to ? `You go to space ${d.to}.` : "You stay where you are.";
       const others = still.length ? ` ${new Intl.ListFormat("en").format(still)} ${still.length > 1 ? "stay" : "stays"} put.` : "";

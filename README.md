@@ -5,7 +5,7 @@ An online racing board game for 2–5 players: draft creatures of myth, roll dic
 **▶ Play: [myth-marathon.fly.dev](https://myth-marathon.fly.dev)** — host a race and send the 4-letter code to friends, or fill the seats with bots and play alone.
 
 <p>
-  <img src="docs/screenshots/board-desktop.jpg" alt="Desktop race on Temple of Gongs: the Sphinx stops Hanuman, who rolled the same number as the racer before him" width="70%">
+  <img src="docs/screenshots/board-desktop.jpg" alt="Desktop race on Mountain Pass: Moon Cow may leap to the leader instead of rolling" width="70%">
   <img src="docs/screenshots/board-mobile.jpg" alt="Phone race on Meadow Run: Arjuna's rain of arrows trips two racers" width="20%">
 </p>
 
@@ -47,6 +47,7 @@ There are **65 racers** (26 in the base set, 13 from Indonesian folklore in the 
 - **Boards with tiles** that push racers forward or back, trip them or give a point, and two with shortcuts: beanstalks to climb, fairy rings that work both ways, and a giant who kicks you down. The host picks one board, a rotation or random ones, without repeats.
 - **Every move is shown:** tokens walk space by space, ability cards pop up with their text, drafted cards and trophies fly to their player. With reduced motion turned on, tokens jump straight to their space.
 - **Sound without audio files:** the music, a footstep for every racer and the effects are all synthesised in the browser with Web Audio.
+- **Balance by numbers:** a private page compares how often each racer is picked and wins with pure chance, from anonymous match results.
 - **Nobody can stall a game:** every decision has a timer, and the server plays on for people who are gone.
 
 ## System design
@@ -227,8 +228,9 @@ server/cmd/server/         Entry point
 server/internal/engine/    Rules engine: draft, turns, abilities, scoring, bot moves
 server/internal/room/      Rooms: seats, timers, bots, spectators, snapshots
 server/internal/httpapi/   REST, WebSocket, serving the site
+server/internal/stats/     Match log: who gets picked, who wins, who comes back
 server/internal/protocol/  Message types (web/src/lib/gen is generated from them)
-web/src/app/               Pages: /, /room, /rules and /changelog
+web/src/app/               Pages: /, /room, /rules, /changelog, /credits and /stats
 web/src/components/        Lobby, draft, race board, prompts, results
 web/src/lib/               Socket, event playback, board layout, sound
 web/scripts/               Type generator, board background art
@@ -240,4 +242,4 @@ More to read: [racers and rulings](docs/roster-v2.md) · [boards](docs/boards.md
 
 ## Credits
 
-The format, drafting racers with powers and picking one in secret for each race, is inspired by the board game *Magical Athlete*. Myth Marathon is a non-commercial portfolio project and isn't affiliated with that game or its publishers. Its characters come from mythology, folklore and public-domain stories, and its name, card texts, boards and art are its own. The racer illustrations were generated with Figma's AI image tool, then cleaned up and framed by the scripts in [`art/cards`](art/cards/README.md).
+The format, drafting racers with powers and picking one in secret for each race, is inspired by the board game *Magical Athlete*. Myth Marathon is a non-commercial portfolio project and isn't affiliated with that game or its publishers. Its characters come from mythology, folklore and public-domain stories, and its name, card texts, boards and art are its own. The racer illustrations were generated with Figma's AI image tool, then cleaned up and framed by the scripts in [`art/cards`](art/cards/README.md). The code was written together with Claude Code. The game shows all this on its [credits page](https://myth-marathon.fly.dev/credits).

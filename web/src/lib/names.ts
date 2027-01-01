@@ -191,8 +191,8 @@ function describeAbility(e: GameEvent, l: Lookup): string {
       return `Charon passes only ${target}, who now has to board`;
     case "eris":
       return "Eris throws her apple: everyone's order flips!";
-    case "hanuman":
-      return `Hanuman leaps to ${target}!`;
+    case "mooncow":
+      return `Moon Cow leaps to ${target}!`;
     case "kancil":
       return `Kancil jumps to ${target}`;
     case "kidul":

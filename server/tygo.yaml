@@ -22,3 +22,6 @@ packages:
     frontmatter: |
       import type * as content from "./content";
       import type * as engine from "./engine";
+  - path: "github.com/mythmarathon/server/internal/stats"
+    output_path: "../web/src/lib/gen/stats.ts"
+    include_files: ["report.go"]

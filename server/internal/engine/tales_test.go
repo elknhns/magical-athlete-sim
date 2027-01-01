@@ -62,10 +62,10 @@ func TestCyranoLeftAlone(t *testing.T) {
 }
 
 func TestCyranoFindsNoFoe(t *testing.T) {
-	// Not with two others, not on the start, not next to the Barong, not while he is down.
+	// Not with two others, not on the start, not next to Ondel-Ondel, not while he is down.
 	for name, s := range map[string]*State{
 		"a crowd": race(t, []int{3}, at{"cyrano", 2}, at{plain2, 5}, at{plain, 5}),
-		"barong":  race(t, []int{3}, at{"cyrano", 2}, at{"barong", 5}),
+		"ondel":   race(t, []int{3}, at{"cyrano", 2}, at{"ondel", 5}),
 		"down": raceOn(t, "meadow-run", []int{3}, func(s *State) { s.runner("cyrano").Tripped = true },
 			at{plain2, 2}, at{"cyrano", 5}),
 	} {
@@ -108,10 +108,10 @@ func TestRemora(t *testing.T) {
 }
 
 func TestRemoraStaysBehind(t *testing.T) {
-	// Not from the start, not with the Barong, not while she is down.
+	// Not from the start, not with Ondel-Ondel, not while she is down.
 	for name, s := range map[string]*State{
-		"start":  race(t, []int{3}, at{plain2, 0}, at{"remora", 0}),
-		"barong": race(t, []int{3}, at{"barong", 5}, at{"remora", 5}),
+		"start": race(t, []int{3}, at{plain2, 0}, at{"remora", 0}),
+		"ondel": race(t, []int{3}, at{"ondel", 5}, at{"remora", 5}),
 		"down": raceOn(t, "meadow-run", []int{3}, func(s *State) { s.runner("remora").Tripped = true },
 			at{plain2, 5}, at{"remora", 5}),
 	} {

@@ -84,13 +84,13 @@ func TestBotRerollsOnlyLowRolls(t *testing.T) {
 }
 
 func TestBotAnswers(t *testing.T) {
-	// Hanuman saves his one leap for a big gap.
-	s := race(t, nil, at{"hanuman", 0}, at{plain, 4})
-	if ev := botAct(t, s); fired(ev, "hanuman") {
+	// Moon Cow saves her one leap for a big gap.
+	s := race(t, nil, at{"mooncow", 0}, at{plain, 4})
+	if ev := botAct(t, s); fired(ev, "mooncow") {
 		t.Fatal("4 spaces is barely more than a roll")
 	}
-	s = race(t, nil, at{"hanuman", 0}, at{plain, 12})
-	if ev := botAct(t, s); !fired(ev, "hanuman") {
+	s = race(t, nil, at{"mooncow", 0}, at{plain, 12})
+	if ev := botAct(t, s); !fired(ev, "mooncow") {
 		t.Fatal("12 spaces is worth the leap")
 	}
 	// Medusa goes for the racer in front.

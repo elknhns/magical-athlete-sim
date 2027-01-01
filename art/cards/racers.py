@@ -81,9 +81,9 @@ RACERS = [
     (25, "Phaethon", "Sun Chariot",
      "Rising: I move my roll +2. Falling: −1 (at least 1). I start Rising, and flip at every corner, even when moved.",
      "#9be0f2", "#a7d46f", "#b5341a", "#ffb81f", "#8fdcff", "#8a2410"),
-    (26, "Hanuman", "Leap to Lanka",
+    (26, "Moon Cow", "Over the Moon",
      "Once per race, instead of rolling, I may leap straight to the race leader's space.",
-     "#ffcf70", "#6cc5b0", "#b8480f", "#d4202a", "#ffe07a", "#8a2f0a"),
+     "#c6b2f5", "#c8e26e", "#2a2f7a", "#ff7fb0", "#fff08a", "#23286a"),
 ]
 
 
@@ -100,12 +100,12 @@ NUSANTARA = [
     (30, "Buto Ijo", "Lapar",
      "I move +1 for every racer within 3 spaces ahead of me when my turn starts.",
      "#ffd2ae", "#c3a6e3", "#2f7a1f", "#e8402f", "#ffe26a", "#235c17"),
-    (31, "Garuda", "Langit Terbuka",
+    (31, "Malin Kundang", "Ga Kenal",
      "I move double my roll if no other racer is within 2 spaces of me when my turn starts.",
-     "#aee3f7", "#f0c070", "#9b1c1c", "#ffbe2e", "#a7e0b5", "#7d1515"),
-    (32, "Barong", "Penjaga",
+     "#ffb184", "#74c6cf", "#4b1d6b", "#e0453a", "#ffcb52", "#431a60"),
+    (32, "Ondel-Ondel", "Tolak Bala",
      "Racers on my space, me included, can't be affected by other racers' abilities.",
-     "#c5e8b0", "#e58f6b", "#1f1f1f", "#d9252a", "#ffcf3f", "#8c1414"),
+     "#84e0d0", "#ffd25c", "#b5165a", "#1fa35c", "#ffd23f", "#8f1043"),
     (33, "Si Kabayan", "Santai",
      "I never move more than 3 on my own roll. For every racer that passes me, I move +2 on my next move.",
      "#fbe7a1", "#9cc96a", "#2d5f3a", "#a97fd6", "#ffd9a0", "#234a2d"),

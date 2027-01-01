@@ -5,6 +5,7 @@ import type { SeatResponse } from "./protocol";
 const SEATS_KEY = "mm.seats";
 const NAME_KEY = "mm.name";
 const CLOSE_KEY = "mm.close";
+const VISITOR_KEY = "mm.visitor";
 
 type Seats = Record<string, SeatResponse>;
 
@@ -50,6 +51,18 @@ export function getSavedName(): string {
 
 export function saveName(name: string) {
   write(NAME_KEY, name);
+}
+
+/**
+ * A random id for this browser, made up when it first plays. The server counts
+ * players and who comes back with it, and it says nothing about who they are.
+ */
+export function visitorId(): string {
+  const saved = read<string>(VISITOR_KEY, "");
+  if (saved) return saved;
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  write(VISITOR_KEY, id);
+  return id;
 }
 
 export function normalizeCode(raw: string): string {

@@ -3,12 +3,14 @@ package httpapi
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"sync"
 	"time"
 
@@ -17,6 +19,7 @@ import (
 
 	"github.com/mythmarathon/server/internal/protocol"
 	"github.com/mythmarathon/server/internal/room"
+	"github.com/mythmarathon/server/internal/stats"
 )
 
 type Server struct {
@@ -25,6 +28,8 @@ type Server struct {
 	log            *slog.Logger
 	pingEvery      time.Duration
 	staticDir      string // exported web site to serve at /, if set
+	matches        *stats.Log
+	statsKey       string // opens GET /api/stats; empty turns it off
 }
 
 func New(rooms *room.Manager, allowedOrigins []string, log *slog.Logger) *Server {
@@ -37,6 +42,12 @@ func (s *Server) ServeSite(dir string) *Server {
 	return s
 }
 
+// ShowStats lets whoever has the key read what the match log adds up to.
+func (s *Server) ShowStats(matches *stats.Log, key string) *Server {
+	s.matches, s.statsKey = matches, key
+	return s
+}
+
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -46,6 +57,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/rooms/{code}", s.getRoom)
 	mux.HandleFunc("POST /api/rooms/{code}/join", s.joinRoom)
 	mux.HandleFunc("GET /ws", s.websocket)
+	if s.matches != nil && s.statsKey != "" {
+		mux.HandleFunc("GET /api/stats", s.getStats)
+	}
 	if s.staticDir != "" {
 		mux.Handle("GET /", staticSite(s.staticDir))
 	}
@@ -59,7 +73,7 @@ func (s *Server) cors(next http.Handler) http.Handler {
 		if origin := r.Header.Get("Origin"); origin != "" && slices.Contains(s.allowedOrigins, origin) {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Vary", "Origin")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 		}
 		if r.Method == http.MethodOptions {
@@ -110,6 +124,7 @@ func (s *Server) createRoom(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	s.rooms.Recognise(seat, req.Visitor)
 	s.log.Info("room created", "code", seat.Code)
 	writeJSON(w, http.StatusCreated, seat)
 }
@@ -134,7 +149,24 @@ func (s *Server) joinRoom(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	s.rooms.Recognise(seat, req.Visitor)
 	writeJSON(w, http.StatusOK, seat)
+}
+
+// getStats reports on the last ?days=, or on everything without it.
+func (s *Server) getStats(w http.ResponseWriter, r *http.Request) {
+	if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+s.statsKey)) != 1 {
+		writeJSON(w, http.StatusUnauthorized, protocol.ErrorResponse{Error: "wrong key", Code: "wrong_key"})
+		return
+	}
+	days, _ := strconv.Atoi(r.URL.Query().Get("days"))
+	report, err := s.matches.Report(max(0, days), time.Now())
+	if err != nil {
+		s.log.Error("reading match log failed", "err", err)
+		writeJSON(w, http.StatusInternalServerError, protocol.ErrorResponse{Error: "the match log can't be read", Code: "internal"})
+		return
+	}
+	writeJSON(w, http.StatusOK, report)
 }
 
 // wsConn adapts a websocket to room.Conn. Writes go through a buffered
