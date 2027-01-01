@@ -1,6 +1,6 @@
 # Myth Marathon — Implementation Plan
 
-> Status: **built and live** at https://myth-marathon.fly.dev. Milestones 1–13 are done ([section 11](#11-milestones)); a print export for paper playtests is next.
+> Status: **built and live** at https://myth-marathon.fly.dev. Milestones 1–13 are done ([section 11](#11-milestones)); the racers now meet on 14 cards (18); the box covers come next, once there are image credits.
 
 ## 1. Goal
 
@@ -163,37 +163,36 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 17. **Ready for the public, part 1 ✅** — Moon Cow, Malin Kundang and Ondel-Ondel take over from Hanuman, Garuda and Barong with the same abilities; a credits page; an anonymous match log, and `/stats` with play rates, win rates and who comes back.
 18. **After that: racers meet on the cards** — see [Racers meet on the cards](#racers-meet-on-the-cards).
 19. **Ready for the public, part 2 ✅** — limits on new rooms, a button to race against bots right away, a picture for link previews (`web/scripts/share-image.mjs`), and bots that no longer go round in circles at a traffic light.
-20. **Later:** print export for paper playtests.
+20. **Print export ✅** — `node scripts/print.mjs` in `web` makes A4 PDFs for playtests on paper in `print/` (not in git): cards, boards, tokens and rules, from the same content and drawings as the game.
 
 ### Racers meet on the cards
 
-Side figures, animals or people, that say nothing about the racer make way for other racers, and so do nameless ones where a racer tells the story better. That way the cards show one world. Seventeen cards, each showing a meeting that could happen in a race:
+Side figures, animals or people, that say nothing about the racer make way for other racers, and so do nameless ones where a racer tells the story better. That way the cards show one world. Fourteen cards, each showing a meeting that could happen in a race:
 
 | Card | Now | Instead |
 |---|---|---|
-| The Tortoise | a snail | strolls past the Hare, fast asleep |
-| Nyi Roro Kidul | a fish | her wave sinks Malin Kundang's ship |
-| Kuntilanak | a bat | Dracula in his bat form, scared of her |
-| Skuld | a goose | the Leprechaun has to roll his lucky dice again |
-| Njord | a seagull | blows Sun Wukong off course, cloud and all |
-| Sisyphus | a goat | Charon waits with his hand out: Sisyphus once cheated death |
-| Davy Jones | a crab | has Captain Ahab, who went down with his whale, on his chain |
-| Arjuna | a coconut | one arrow has found Achilles' heel |
-| Tuyul | a piggy bank | robs Robin Hood |
-| Springheel | a cat on a chimney | leaps over Baba Yaga's hut |
-| Medusa | a nameless statue | Cassandra, turned to stone in the middle of her warning |
-| Eris | two children | Achilles and Atalanta fight over the golden apple |
-| Sphinx | an explorer | Echo answers the riddle by repeating it |
-| Charon | a little ghost | the Headless Horseman: already dead, still has to pay |
-| Remora | a cape and a boot | rides on the Tortoise, as real remoras ride on turtles |
-| Valkyrie | a raven | carries an Einherji off to Valhalla, mug and all |
-| Vidar | nobody | his big boot is in Fenrir's jaws, as at Ragnarök |
+| The Tortoise ✅ | a snail | strolls past the Hare, fast asleep |
+| Nyi Roro Kidul ✅ | a fish | her wave sinks Malin Kundang's ship |
+| Kuntilanak ✅ | a bat | Dracula in his bat form, scared of her |
+| Skuld ✅ | a goose | the Leprechaun has to roll his lucky dice again |
+| Njord ✅ | a seagull | blows Sun Wukong off course, cloud and all |
+| Sisyphus ✅ | a goat | Charon waits with his hand out: Sisyphus once cheated death |
+| Davy Jones ✅ | a crab | has Captain Ahab, who went down with his whale, on his chain |
+| Arjuna ✅ | a coconut | one arrow has found Achilles' heel |
+| Tuyul ✅ | a piggy bank | runs off towards us with the sack, Robin Hood behind him, pockets empty, shouting after him; the lanes run towards us too |
+| Springheel ✅ | a cat on a chimney | leaps over Baba Yaga's hut |
+| Medusa ✅ | a nameless statue | Cassandra, turned to stone in the middle of her warning |
+| Eris ✅ | two children | Atalanta behind her, close to us, and Achilles in front of her, further away, both reach for the golden apple, as her ability swaps first and last |
+| Sphinx ✅ | an explorer | Echo answers the riddle by repeating it |
+| Remora ✅ | a cape and a boot | rides on the Tortoise, as real remoras ride on turtles |
 
 - **Guests come from the racer's own pack or the base set,** never from another pack: whoever owns the card then knows everyone on it. A base card shows only base racers, as not every player has a pack.
+- **A card without a guest is fine:** Charon and Valkyrie are alone, and so is Vidar. Fenrir biting his boot, as at Ragnarök, needed explaining.
 - **A meeting never contradicts the rules:** nobody drags Hermes, for one.
 - **Figures from a racer's own story stay:** the Piper's rats, Kancil's crocodiles, Ahab's whale, the Cyclops' sheep, Hel's hound, Faust's devil, Malin Kundang's mother, Pandora's monsters and so on.
 - **The racer of the card stays the biggest,** and the guest is recognisable at card size.
-- The image tool has to take the guest's own card as a reference, or the guest won't look like itself. The Tortoise and the Hare are the trial.
+- **Sizes make sense:** two people are about the same size, also when one is a guest. If there is no room, the guest is cut off by the edge or stands behind the racer, and isn't made smaller. Only giants (Davy Jones), children (Tuyul) and things far away differ.
+- Figma's image tool draws the guest on its own, from a description of its card; `art/cards/guests.py` puts it on the card, so the racer itself stays as it is.
 
 ## 12. Still open
 

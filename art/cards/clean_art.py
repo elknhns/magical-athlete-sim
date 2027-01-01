@@ -11,7 +11,7 @@ illustrations/layout.json.
 import json,math,pathlib,struct,subprocess,sys,tempfile,zlib
 from racers import ALL,slug
 from build import place
-import eyes,fixes
+import eyes,fixes,guests
 
 HERE=pathlib.Path(__file__).parent
 OUT=pathlib.Path(sys.argv[2]) if len(sys.argv)>2 else HERE/"illustrations"
@@ -44,6 +44,7 @@ def load(p):
 n=int(sys.argv[1]); racer=ALL[n-1]; name=slug(n,racer[1])
 w,h,px=load(HERE/"originals"/f"{name}.png"); N=w*h; P=[px[i:i+4] for i in range(0,N*4,4)]
 if n==14: P=[b'\0\0\0\0']*(200*w)+P[:N-200*w]     # Echo's image is only the scene, drawn too high; she is added below
+guests.wipe(n,P,w)
 hx=lambda s: bytes.fromhex(s); SKY,GR=hx(racer[4][1:]),hx(racer[5][1:]); T=b'\0\0\0\0'
 if n==1:                                         # left cloud moved clear of the name (as in the approved card)
     poly=[(0,0),(400,0),(400,185),(340,198),(270,199),(225,212),(0,225)]
@@ -159,6 +160,7 @@ def echoes():
                 if q[3]>.5 and x+i%W<w: sky[j]=gr[j]=0
     print("echo figure",W,H)
 if n==14: echoes()
+guests.paste(n,o2,w,h,load,HERE,sky,gr)
 top=next(y for y in range(h) if sum(1 for x in range(120,w-120) if not sky[y*w+x])>12)
 bot=next(y for y in range(h-1,0,-1) if sum(1 for x in range(60,w-60) if not gr[y*w+x])>12)
 # 64 px more on each side, so the art can be shown smaller and still fill the frame. What the frame

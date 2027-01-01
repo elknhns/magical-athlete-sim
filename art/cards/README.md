@@ -14,6 +14,8 @@ The illustrated cards of the base set (26), the Nusantara pack (13), the Tall Ta
 | `fonts/` | Titan One and Grandstander, both under the SIL Open Font License |
 | `eyes.py` | Eye repairs per racer, used by `clean_art.py`: one round pupil inside each eye |
 | `fixes.py` | Drawing repairs per racer, used by `clean_art.py`: missing outlines, enclosed sky, empty clouds, ink weight of small things, areas in the wrong colour (`WASH`), things taken out of the picture (`GONE`), and Springheel's springs (`SPRING`) |
+| `guests.py` | Racers that turn up on another racer's card: where each one goes, how large, and what it replaces. Tuyul and Andvari, redrawn for their own cards, go in this way too. Used by `clean_art.py` |
+| `cut.py` | Cuts a guest out of its picture (needs Pillow) |
 | `ink.py` | Redraws the black lines of an image with one pen, for images whose lines differ in weight (`EVEN` in `fixes.py`) |
 | `originals/` | The images as generated, 1024 × 1280 px. **Not in git** (about 50 MB) |
 

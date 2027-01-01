@@ -136,7 +136,7 @@ const GLYPHS = {
     <>
       <circle cy={3} r={7} fill="none" strokeWidth={6} />
       <circle cy={3} r={7} fill="none" stroke={tone} strokeWidth={3} />
-      <path d="M-4 -8L0 -11L4 -8L0 -2.5Z" fill="#7fe0c8" />
+      <path d="M-5 -8.5L-2.5 -11.5H2.5L5 -8.5L0 -2.5Z" fill="#f0303c" />
     </>
   ),
   skull: (tone) => (
