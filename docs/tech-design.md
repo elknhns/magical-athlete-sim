@@ -1,6 +1,6 @@
 # Tech design: roster v2, boards and the UI redesign
 
-Status: steps 1–5 of §10 are **implemented**; print export is next. The "Today" column below is the state before that work. Two things turned out differently: racer behaviour sits together in `server/internal/engine/abilities.go` rather than in one file per racer, and a step that needs a decision is replayed from its start once the player has answered (`step.go`) instead of being split into hooks. Companion to [PLAN.md](../PLAN.md), [roster-v2.md](roster-v2.md) and [boards.md](boards.md); the look comes from the UI design canvas (a private Claude artifact).
+Status: steps 1–5 of §10 and the print export are **implemented**. The "Today" column below is the state before that work. Two things turned out differently: racer behaviour sits together in `server/internal/engine/abilities.go` rather than in one file per racer, and a step that needs a decision is replayed from its start once the player has answered (`step.go`) instead of being split into hooks. Companion to [PLAN.md](../PLAN.md), [roster-v2.md](roster-v2.md) and [boards.md](boards.md); the look comes from the UI design canvas (a private Claude artifact).
 
 ## 1. Summary
 
@@ -113,13 +113,14 @@ From the design canvas, the room page keeps one screen per phase. New or changed
 
 Every status badge maps to a physical component in roster-v2.md, so the UI and a printed edition show the same state.
 
-## 8. Print export (later)
+## 8. Print export
 
-Because content is data, a print export is a small addition rather than a separate project:
+`node scripts/print.mjs`, run in `web` after a build, makes A4 PDFs in `print/`:
 
-- **Boards:** the board-art script writes a print-size SVG or PDF per board, with spaces numbered, corners shaded and tiles printed.
-- **Racer cards:** a print page renders every racer from `racers.json` on a card sheet. Two-sided cards (Phaethon) and the once-per-race face-down side come from the same data.
-- **Player aid:** the turn order and resolution order as one card.
+- **Cards:** every card from `art/cards`, 63 × 88 mm, and a player aid with the turn order for each player. It stops if a card says something else than `racers.json`.
+- **Boards:** the game's own `BoardArt`, with spaces of 22 mm. A board takes two pages that are glued together.
+- **Tokens:** every racer's face, and the markers from [roster-v2.md](roster-v2.md#physical-components).
+- **Rules:** the game's own `Rules`, with every racer's fine print, and how to set up on a table.
 
 This is for internal playtesting on paper, which is also a cheap way to tune numbers such as Arjuna's range before coding them.
 
@@ -139,6 +140,6 @@ This is for internal playtesting on paper, which is also a cheap way to tune num
 3. **Boards as data and tiles** ✅, then the three new boards.
 4. **UI redesign** ✅ from the design canvas, phase by phase.
 5. **Nusantara pack** ✅, behind the pack setting.
-6. **Print export** for paper playtests.
+6. **Print export** ✅ for paper playtests.
 
 Steps 2 and 3 can run in parallel once step 1 lands, because they touch different parts of the engine.

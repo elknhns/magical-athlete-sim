@@ -1,6 +1,6 @@
 # Boards
 
-Status: **implemented**, except the print edition. The boards are in [`content/boards`](../content/boards), and `content/content.go` checks the rules below.
+Status: **implemented**. `web/scripts/print.mjs` prints the boards for playtests on paper, two A4 pages each. The boards are in [`content/boards`](../content/boards), and `content/content.go` checks the rules below.
 
 Companion to [roster-v2.md](roster-v2.md), whose board-shape racers (Phaethon, Naga Basuki) must work on every board here.
 
