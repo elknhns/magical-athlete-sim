@@ -83,6 +83,15 @@ Twelve, the size of the Nusantara pack. The first ten are new figures from every
 
 The five that are built, before version 1.2.1, in the real game (bots, 180,000 matches with all racers and boards, average racer = 100): **Don Quixote 140**, the strongest of all 43, though he wins the race less often than most; **Sisyphus 102**; **Tuyul 97**; **Pegasus 82**; **Davy Jones 66**. Davy Jones is there to spread chaos and stop a runaway leader, not to win, so he scores little himself. Counting the points his victim loses, he ranks about 39th of 43. With a reach of 1 he would be the weakest, and with 3 points lost about 32nd. Earlier versions gave him the points instead: 1 point made 113 and 2 made 160.
 
+The second part of Tall Tales, version 1.3, in the real game (bots, 60,000 matches with all racers and boards, average racer = 100): **Springheel 111, Goldilocks 108, Remora 107, Cyrano 106, Munchausen 105, Ahab 101, Cinderella 101, Faust 100, Mad Hatter 82, Paul Bunyan 78**. What was tried first (20,000 matches each):
+
+- **Faust** with 2 points to spend or keep: 176 without ever paying, because the points alone are worth that much. Letting him pay with his player's earlier points as well never helped: 119 instead of 129 when he saved it for the last stretch, and 25 when he always paid. So his coins aren't points.
+- **Ahab** with +1 behind his whale and 2 points for passing it: 173. With 1 point 136, with only the +1 99.
+- **Munchausen** moving double when wrongly doubted: 140. With 2 more it makes no difference how often he is doubted, as long as he lies about 2 in 5 of his low rolls.
+- **Cyrano** challenging only when he or the other racer ends a move there: 97. Since he may also do so when a crowd leaves him alone with one, and at the start of his turn, 106 (12,000 matches).
+- **Cinderella** without her point: 64.
+- **Bunyan** with 5 footprints, or all of them: no stronger than with 3.
+
 ### Rulings to settle
 
 - A copied once-per-race ability can be used once by the copier, whoever used it before.
@@ -136,5 +145,5 @@ The world burns in about 1 of 6 races with Surtr. Fenrir takes himself out in 43
 | **Greek** | *Nemesis*: when another racer rolls, I roll too; on the same number I do something with it. She is a Greek goddess, so the name fits there. Also Proteus and Orpheus from section 2 |
 | **Japanese** | Kitsune from section 2, and other yokai: a kappa, a tanuki |
 | **Chinese** | The Great Race of the zodiac: the Jade Emperor's animals already race each other. Sun Wukong and maybe a board come with it |
-| **Tall Tales, second part** | Spring-heeled Jack, Cinderella, Janus. Cinderella and Surtr both end the race, so never in the same pack |
+| **Tall Tales** | Janus. Cinderella and Surtr both end the race, so never in the same pack |
 | **Nusantara** | Batara Kala |

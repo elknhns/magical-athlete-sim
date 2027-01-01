@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { RACERS } from "@/lib/content";
 import type { ClientMessage, Phase, RoomView, Runner } from "@/lib/protocol";
 import { lookup } from "@/lib/names";
 import { useCountdown } from "@/lib/useCountdown";
@@ -26,6 +27,10 @@ function tokensNote(racerId: string, n: number): string {
       return `His number is ${n}, his last roll.`;
     case "einherji":
       return `+${n} on his roll for the rest of the race.`;
+    case "cinderella":
+      return `The clock has struck ${n} of 5.`;
+    case "faust":
+      return `${n} ${n === 1 ? "coin" : "coins"} left: 1 buys 2 more spaces.`;
     case "surtr":
       return `${n} of 5 trips so far.`;
     case "sisyphus":
@@ -46,6 +51,7 @@ function notesOn(run: Runner | undefined): string[] {
     run.usedOnce && "Has used its ability this race.",
     run.racerId === "phaethon" && (run.falling ? "Falling: −1 on its roll." : "Rising: +2 on its roll."),
     run.ring && "Bears the cursed ring: +2 on its roll, and −1 point if it still has it when the race ends.",
+    run.whale && `Hunting ${RACERS.find((r) => r.id === run.whale)?.name}.`,
     run.racerId === "skuld" && run.echoed && "Has carved this round.",
     run.tokens && tokensNote(run.racerId, run.tokens),
     run.coins && `Points on its card this race: ${run.coins}.`,

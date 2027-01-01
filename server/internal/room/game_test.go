@@ -409,3 +409,36 @@ func TestNextRaceDoesNotWaitForWhoeverLeft(t *testing.T) {
 	ready(t, r, host)
 	waitFor(t, "the next race", func() bool { return phase(r) != protocol.PhaseRaceEnd })
 }
+
+func TestOnlyMunchausensPlayerLearnsHisRoll(t *testing.T) {
+	r, host, guest, hc, gc := twoPlayerRoom(t, slowCfg())
+	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgStart}); err != nil {
+		t.Fatal(err)
+	}
+	r.mu.Lock()
+	r.match.Phase = engine.PhaseRacing
+	r.match.Race = engine.Race{Number: 1, Board: "meadow-run", Runners: []engine.Runner{
+		{RacerID: "munchausen", PlayerID: host.PlayerID}, {RacerID: "hermes", PlayerID: guest.PlayerID, Pos: 5},
+	}}
+	r.mu.Unlock()
+	watcher := &fakeConn{}
+	r.mu.Lock()
+	r.watchers[1] = watcher
+	r.mu.Unlock()
+	if err := r.Handle(host.PlayerID, protocol.ClientMessage{Type: protocol.MsgRoll}); err != nil {
+		t.Fatal(err)
+	}
+	if d := hc.lastState(t).Match.Decision; d == nil || d.Kind != engine.DecideClaim || d.Roll == 0 {
+		t.Fatalf("he has to know what he rolled: %+v", d)
+	}
+	for who, c := range map[string]*fakeConn{"guest": gc, "watcher": watcher} {
+		if d := c.lastState(t).Match.Decision; d == nil || d.Roll != 0 {
+			t.Errorf("the %s sees %+v", who, d)
+		}
+		for _, e := range c.last().Events {
+			if e.Value != 0 || len(e.Dice) > 0 {
+				t.Errorf("the %s hears %+v", who, e)
+			}
+		}
+	}
+}

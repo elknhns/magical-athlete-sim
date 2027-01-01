@@ -273,5 +273,55 @@
   "hz": 933,
   "top": 83,
   "bot": 1099
+ },
+ "56-cyrano": {
+  "hz": 793,
+  "top": 156,
+  "bot": 966
+ },
+ "57-remora": {
+  "hz": 919,
+  "top": 193,
+  "bot": 921
+ },
+ "58-munchausen": {
+  "hz": 1073,
+  "top": 65,
+  "bot": 1142
+ },
+ "59-mad-hatter": {
+  "hz": 932,
+  "top": 97,
+  "bot": 1111
+ },
+ "60-paul-bunyan": {
+  "hz": 915,
+  "top": 98,
+  "bot": 1176
+ },
+ "61-captain-ahab": {
+  "hz": 888,
+  "top": 138,
+  "bot": 999
+ },
+ "62-goldilocks": {
+  "hz": 872,
+  "top": 167,
+  "bot": 1042
+ },
+ "63-cinderella": {
+  "hz": 944,
+  "top": 42,
+  "bot": 1084
+ },
+ "64-faust": {
+  "hz": 906,
+  "top": 160,
+  "bot": 985
+ },
+ "65-springheel": {
+  "hz": 1030,
+  "top": 38,
+  "bot": 1116
  }
 }

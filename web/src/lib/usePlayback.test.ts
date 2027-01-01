@@ -154,3 +154,26 @@ test("the Hare is asleep from when he dozes off until he has skipped a turn", ()
   wait(1200);
   expect(asleep()).toBe(false);
 });
+
+test("Remora goes along with the racer she rides on, also where a tile takes it", () => {
+  const log = logged({ type: "ability", racerId: "remora", target: "hare" }, { type: "moved", racerId: "hare", from: 2, to: 5 }, { type: "moved", racerId: "hare", from: 5, to: 3, tile: "pitfall" }, { type: "moved", racerId: "remora", from: 2, to: 3, ability: "remora" });
+  const { result, rerender } = play([], [runner("hare", 2), runner("remora", 2)]);
+  rerender({ log, runners: [runner("hare", 3), runner("remora", 3)] });
+  const seen: number[][] = [];
+  for (let i = 0; i < 80; i++) {
+    const at = result.current.runners.map((r) => r.pos);
+    if (at.join() !== seen.at(-1)?.join()) seen.push(at);
+    wait(100);
+  }
+  expect(seen).toEqual([[2, 2], [5, 5], [3, 3]]);
+});
+
+test("Bunyan leaves a footprint only once he has gone", () => {
+  const log = logged({ type: "rolled", racerId: "bunyan", value: 3 }, { type: "moved", racerId: "bunyan", from: 4, to: 7 });
+  const { result, rerender } = play([], [{ ...runner("bunyan", 4), prints: [{ pos: 1 }] }]);
+  rerender({ log, runners: [{ ...runner("bunyan", 7), prints: [{ pos: 1 }, { pos: 4 }] }] });
+  wait(100);
+  expect(result.current.runners[0].prints).toEqual([{ pos: 1 }]);
+  wait(5000);
+  expect(result.current.runners[0].prints).toEqual([{ pos: 1 }, { pos: 4 }]);
+});

@@ -6,7 +6,7 @@ Four sets:
 
 - **Base set, racers 1–26.** PLAN.md moves every player count to 4 racers / 4 races at about 20 racers, so this set clears that threshold.
 - **Nusantara pack, racers 27–39.** Our own first expansion, with figures from Indonesian folklore. It can be switched on per room.
-- **Tall Tales pack, racers 40–43.** Figures from stories everywhere. It can be switched on per room too.
+- **Tall Tales pack, racers 40–43 and 56–65.** Figures from stories everywhere. It can be switched on per room too.
 - **Norse pack, racers 44–55.** Fate, trips and the end of the world. It can be switched on per room too. More packs are planned in [expansion.md](expansion.md).
 
 Ability text is written in the racer's own voice ("I", "me"), as it would appear on the racer's card.
@@ -34,7 +34,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 1 | **Medusa** | *Stone Gaze.* At the start of my turn, I may turn one racer within 2 spaces ahead of me to stone: it trips. | decision, turn start | implemented |
 | 2 | **Sun Wukong** | *Cloud Somersault.* Whenever I roll a 6, I roll again and add it to my move, for as long as I keep rolling 6s. | own roll | implemented |
 | 3 | **Count Dracula** | *Bat Form.* When I roll a 1 or 2, I may instead fly straight to the space of the nearest racer ahead of me. | decision, roll | implemented |
-| 4 | **The Hare** | *Overconfident.* I may keep rolling and add it all up. But if a die isn't higher than the one before, I fall asleep: I don't move, and I skip my next turn. | own roll | implemented |
+| 4 | **The Hare** | *Overconfident.* I may keep rolling and add it all up. If a die isn't higher than the last, I fall asleep: no move, and I skip my next turn. | own roll | implemented |
 | 5 | **The Tortoise** | *Slow and Steady.* I never roll. I always move exactly 3, or 5 if nobody is behind me when my turn starts. | roll replacement | implemented |
 | 6 | **Cyclops** | *Stomp.* After I move, every other racer on my space is knocked back 2. | own landing | implemented |
 | 7 | **Robin Hood** | *Rob the Rich.* When I pass anyone, the leader (other than me) moves back 1 and I move forward 1. | own pass | implemented |
@@ -44,7 +44,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 11 | **Leprechaun** | *Luck o' the Irish.* Once per turn, I may reroll, and I must keep the second roll. | decision, roll | implemented |
 | 12 | **Baba Yaga** | *Chicken-Leg Hut.* Whenever another racer rolls a 6, I move 2. | others' roll | implemented |
 | 13 | **Loki** | *Shapeshifter's Trick.* After I move, I may swap places with a racer on the space directly ahead of me. | decision, own landing | implemented |
-| 14 | **Echo** | *Repeat.* Once per round, after another racer rolls and ends its move within 3 spaces of me, I may move the number it rolled instead of rolling on my turn. | decision, others' roll | implemented |
+| 14 | **Echo** | *Repeat.* Once per round, when another racer rolls and ends up within 3 spaces of me, I may move its roll instead of rolling on my turn. | decision, others' roll | implemented |
 | 15 | **Icarus** | *Too Close to the Sun.* I may roll 2 dice instead of 1. If they add up to 10 or more, I fall and move back 6 instead. | decision, roll | implemented |
 | 16 | **Cassandra** | *Curse of Disbelief.* At the start of my turn, I name another racer. Its ability does nothing until my next turn starts. | decision, turn start | implemented |
 | 17 | **Hermes** | *Winged Sandals.* Other racers' abilities can't stop me, trip me or move me back. | immunity | implemented |
@@ -54,15 +54,15 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 21 | **Sphinx** | *Riddle.* Whenever another racer rolls the same number as the roll just before it, it doesn't move. | passive, others' roll | implemented |
 | 22 | **Morpheus** | *Sleep.* Whenever another racer rolls a 1 on any die, it moves 1, then trips. | passive, others' roll | implemented |
 | 23 | **Charon** | *Ferryman.* When I pass exactly one racer, it leaves the race and scores nothing. | own pass, elimination | implemented |
-| 24 | **Eris** | *Apple of Discord.* Once per race, instead of rolling, I may flip everyone's order, mine too: first swaps with last, second with second-to-last, and so on. | decision, roll replacement, once per race | implemented |
-| 25 | **Phaethon** | *Sun Chariot.* Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip at every corner, even when moved. | own move, board shape | implemented |
+| 24 | **Eris** | *Apple of Discord.* Once per race, instead of rolling, I may flip everyone's order: first swaps with last, second with second-to-last, and so on. | decision, roll replacement, once per race | implemented |
+| 25 | **Phaethon** | *Sun Chariot.* Rising: I move my roll +2. Falling: −1 (at least 1). I start Rising, and flip at every corner, even when moved. | own move, board shape | implemented |
 | 26 | **Hanuman** | *Leap to Lanka.* Once per race, instead of rolling, I may leap straight to the race leader's space. | decision, roll replacement, once per race | implemented |
 
 ## Nusantara pack (27–39)
 
 | # | Racer | Ability | Trigger type |
 |---|---|---|---|
-| 27 | **Kancil** | *Cerdik.* Instead of rolling, I may jump to the space of any racer up to 5 spaces ahead of me. This doesn't count as passing. | decision, roll replacement |
+| 27 | **Kancil** | *Cerdik.* Instead of rolling, I may jump to any racer up to 5 spaces ahead of me. This doesn't count as passing. | decision, roll replacement |
 | 28 | **Nyi Roro Kidul** | *Ombak Selatan.* At the start of my turn, every racer behind me moves back 1. | turn start, global |
 | 29 | **Gatotkaca** | *Otot Kawat Tulang Besi.* Other racers can't move me back. I move my roll +1 if I'm alone in last place when my turn starts. | immunity + turn start |
 | 30 | **Buto Ijo** | *Lapar.* I move +1 for every racer within 3 spaces ahead of me when my turn starts. | turn start |
@@ -71,33 +71,43 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 33 | **Si Kabayan** | *Santai.* I never move more than 3 on my own roll. For every racer that passes me, I move +2 on my next move. | own move + others' pass |
 | 34 | **Kumbakarna** | *Raksasa Tidur.* I never share my space. Any other racer on it is placed just ahead of me and trips. | others' landing, own landing, space exclusion |
 | 35 | **Kuntilanak** | *Tawa Seram.* A racer that passes me and ends its move within 2 spaces ahead of me trips. | others' pass |
-| 36 | **Roro Jonggrang** | *Fajar Palsu.* Once per race, when another racer would cross the finish line, I may stop it on the last space before the finish. | decision, others' finish, once per race |
-| 37 | **Arjuna** | *Hujan Panah.* Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I move 2. Not two turns in a row. | decision, roll replacement |
+| 36 | **Roro Jonggrang** | *Fajar Palsu.* Once per race, when another racer would finish, I may stop it on the last space before the finish. | decision, others' finish, once per race |
+| 37 | **Arjuna** | *Hujan Panah.* Instead of rolling, I may trip every racer up to 5 spaces ahead of me and move 2. Not two turns in a row. | decision, roll replacement |
 | 38 | **Naga Basuki** | *Melingkar.* Any other racer whose own move goes through or onto a corner moves 1 less (at least 1). | passive, others' move, board shape |
 | 39 | **Tuyul** | *Jari Gaib.* Whenever I end my move on another racer's space, I steal 1 point from its player. | own landing, points |
 
-## Tall Tales pack (40–43)
+## Tall Tales pack (40–43 and 56–65)
 
 | # | Racer | Ability | Trigger type |
 |---|---|---|---|
 | 40 | **Sisyphus** | *Uphill Struggle.* I move my roll plus a bonus, which grows by 1 each move, from 0 up to 3. On a 1 I move back by it instead, and it resets. | own move |
 | 41 | **Pegasus** | *Flying Start.* I start the race on the first corner. I move my roll −1 (at least 1). | race start, own move |
-| 42 | **Davy Jones** | *Down We Go.* Once per race, at the start of my turn, I may drag one racer on my space or up to 3 ahead to the start with me. Its player loses 2 points. | decision, turn start, once per race |
+| 42 | **Davy Jones** | *Down We Go.* Once per race, before I roll, I may drag a racer 0 to 3 spaces ahead to the start with me. Its player loses 2 points. | decision, turn start, once per race |
 | 43 | **Don Quixote** | *Glorious Defeat.* Whenever I trip, I score 1 point. | trip, points |
+| 56 | **Cyrano** | *En Garde.* When I'm alone with one racer on a space, I may duel it. The higher roll moves the difference. If I win, it also trips. | landing, dice, trips |
+| 57 | **Remora** | *Hitch a Ride.* When another racer on my space moves on its turn, I may ride along. It moves 1 less (at least 1). | decision, others' move |
+| 58 | **Munchausen** | *Tall Tale.* I roll in secret and move what I claim. The next player may doubt it: if I lied, I don't move. If not, I move 2 more. | own roll, decision, others' decision |
+| 59 | **Mad Hatter** | *One Place On.* When I roll a 1, everyone moves to the space of the racer next ahead, and the leader to the last one's. | own roll, swap |
+| 60 | **Paul Bunyan** | *Giant Footprints.* I leave footprints on the last 3 spaces I stood on. Any other racer that ends its move in one trips. | landing, trips |
+| 61 | **Captain Ahab** | *White Whale.* Before the race, I name a racer as my whale. The first time I pass it, I score 1 point. | race start, passing, points |
+| 62 | **Goldilocks** | *Just Right.* When I roll a 3, I take another turn after this one. | own roll, extra turn |
+| 63 | **Cinderella** | *Midnight.* When anyone rolls a 1, the clock strikes. On the 5th strike I score 1 point, and the race ends as it stands. | everyone's rolls, race end, points |
+| 64 | **Faust** | *Devil's Bargain.* I start each race with 2 coins. Once per turn, after I roll, I may pay 1 to move 2 more. | decision, own roll |
+| 65 | **Springheel** | *Rooftop Leap.* I don't count corners when I move. | own move, board shape |
 
 ## Norse pack (44–55)
 
 | # | Racer | Ability | Trigger type |
 |---|---|---|---|
 | 44 | **Skuld** | *Carve Again.* Once per round, after another racer rolls, I may make it roll again. The second roll counts. | decision, others' rolls |
-| 45 | **Fenrir** | *Strain the Chain.* Before I roll, I may strain at my chain: I move my roll +4, but on a 1 the chain holds and I'm out of the race. | decision, own roll, elimination |
+| 45 | **Fenrir** | *Strain the Chain.* Before I roll, I may strain at my chain: I move my roll +4, but on a 1 I'm out of the race. | decision, own roll, elimination |
 | 46 | **Vidar** | *Silent Survivor.* If I haven't finished when the race ends, and nobody still racing is ahead of me, I score 3 points. | race end, points |
 | 47 | **Njord** | *Fair or Foul Wind.* At the start of my turn, I choose: every other racer moves 1 ahead, or 1 back. | decision, turn start |
 | 48 | **Ratatoskr** | *Gossip.* When another racer ahead of me rolls the same number as my last roll, I swap places with it before it moves. | others' rolls, swap |
-| 49 | **Einherji** | *Rise Again.* When I end my move on another racer's space, or it on mine, we fight and I trip. Every time I trip, I move +2 more for the rest of the race. | landing, trips, own move |
-| 50 | **Surtr** | *Ragnarök.* When racers have tripped 5 times in a race, the world burns: the race ends at once, nobody gets the prizes still open, and I score 3 points. | trips, race end, points |
+| 49 | **Einherji** | *Rise Again.* When I end my move on another racer, or it on me, I trip. Each trip gives me +2 on all my moves for the rest of the race. | landing, trips, own move |
+| 50 | **Surtr** | *Ragnarök.* After 5 trips in a race, the world burns: the race ends at once, nobody gets the prizes still open, and I score 3 points. | trips, race end, points |
 | 51 | **Valkyrie** | *Chosen for Valhalla.* The prizes for 1st and 2nd place are swapped. If another racer finishes 1st, I score 1 point. | race end, points |
-| 52 | **Andvari** | *Cursed Ring.* I start with the ring. Its bearer moves its roll +2. A racer that ends its move on the bearer's space takes it. Whoever bears it when the race ends loses 1 point. | landing, own move, points |
+| 52 | **Andvari** | *Cursed Ring.* The ring's bearer moves +2, but loses 1 point when the race ends. I start with it. End a move on the bearer to take it. | landing, own move, points |
 | 53 | **Sleipnir** | *Eight Legs.* When I roll a 4, I move 8. | own roll |
 | 54 | **Jörmungandr** | *World Serpent.* To walk past me, a racer needs a roll of 4 or more. With less, it stops on my space, or stays there. | others' move, blocking |
 | 55 | **Hel** | *Queen of the Fallen.* Whenever another racer trips, I move 3, unless I'm tripped. | others' trips |

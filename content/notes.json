@@ -53,5 +53,15 @@
   "andvari": ["Only a racer that comes to the bearer takes the ring. If the bearer ends its own move on someone, it keeps it.", "It doesn't change hands on the start space, and nobody on the Barong's space can take it.", "If the bearer is taken out of the race, the ring goes back to Andvari. If he is gone too, it is lost.", "A bearer that finishes keeps the ring, and the loss. Nobody's score goes below 0."],
   "sleipnir": ["He looks at the die itself, before anything is added, and only at his own roll."],
   "jormungandr": ["It's the die that counts, before anything is added or taken off.", "A racer on his space needs a 4 or more to get off it ahead of him.", "The Tortoise never rolls, so it never walks past him. Hermes always does, and leaps go over him.", "He doesn't block on the start space, nor whoever moves without its own roll being tested: being pushed or blown past him is fine."],
-  "hel": ["She moves once for every racer that trips, as soon as the move or turn that caused it is over.", "It counts for tiles and red lights too, but not for her own trips, nor while she is down herself."]
+  "hel": ["She moves once for every racer that trips, as soon as the move or turn that caused it is over.", "It counts for tiles and red lights too, but not for her own trips, nor while she is down herself."],
+  "cyrano": ["He gets the chance when the two of them meet, when others leave and only one stays, and at the start of his own turn.", "He can't call a duel on the start, while he is tripped, or with a racer next to the Barong.", "A draw does nothing. Only the loser of a duel that he wins trips.", "A 6 in a duel moves Baba Yaga, and a 1 strikes Cinderella's clock."],
+  "remora": ["She decides after the roll, before the other racer moves. If it trips, is dragged back or finishes, she still goes where it ends up, and the tile there works on her too.", "Not from the start, while she is tripped, or with a racer next to the Barong."],
+  "munchausen": ["What he claims counts as his roll for everyone else's ability. If he is caught lying, the real number does.", "If nobody doubts him, nobody ever learns what he rolled.", "Skuld can't make him roll again."],
+  "hatter": ["He doesn't move 1 as well. If everyone else stands on his space, he just moves 1.", "Racers on the same space move on together.", "Racers that can't be moved back don't go last: the next one behind them does. They stay where they are, like anyone next to the Barong."],
+  "bunyan": ["The start gets no footprint, and a racer that already stands in one is safe.", "His footprints are gone once he finishes."],
+  "ahab": ["Only his own move passes his whale, not one that a tile or another racer causes.", "He scores once a race."],
+  "goldilocks": ["If she trips on the way, that costs her the extra turn.", "Another 3 on the extra turn gives her one more."],
+  "cinderella": ["Every die counts: rerolls, duels and Pandora's box too.", "At midnight the racers furthest ahead take the places still open. On the same space they finish in turn order, from whoever's turn it is."],
+  "faust": ["His coins aren't points: nobody can steal them, and what is left is worth nothing."],
+  "springheel": ["A tile or another racer can still put him on a corner.", "If Naga Basuki or a red light stops him early, he may end up on one."]
 }

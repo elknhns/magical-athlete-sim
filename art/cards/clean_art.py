@@ -10,6 +10,7 @@ illustrations/layout.json.
 """
 import json,math,pathlib,struct,subprocess,sys,tempfile,zlib
 from racers import ALL,slug
+from build import place
 import eyes,fixes
 
 HERE=pathlib.Path(__file__).parent
@@ -92,8 +93,12 @@ def grseed():
     yield from range(N-w,N)
     for i in range((hz+2)*w,N):
         p=P[i]
-        if p[3]>120 and p[0]>215 and 100<p[1]<150 and p[2]<70 and not fixes.box(keep,i%w,i//w): yield i
-sky=flood(skyseed(),lambda y:y<hz-2,skyish); gr=flood(grseed(),lambda y:y>hz-{24:26,27:40}.get(n,8))
+        if p[3]>120 and p[0]>215 and 100<p[1]<150 and p[2]<70 and (n>55 or not fixes.box(keep,i%w,i//w)): yield i
+sky=flood(skyseed(),lambda y:y<hz-2,skyish); ground=None
+own=fixes.FIGURE.get(n,())
+if keep and n>55 or own:                       # tan skin that its outline doesn't close off from the ground
+    ground=bytearray(1 if not fixes.box(own,i%w,i//w) and (not fixes.box(keep,i%w,i//w) or p[2]<p[0]*.3 or p[0]>235) else 0 for i,p in enumerate(P))
+gr=flood(grseed(),lambda y:y>hz-{24:26,27:40}.get(n,8),ground)
 if skybox:                                       # blue gaps closed in by other shapes
     gap=bytearray(1 if p[0]<130 and p[2]>p[0]+50 and p[1]>p[0] and p[2]>p[1]+25 and fixes.box(skybox,i%w,i//w) else 0 for i,p in enumerate(P))
     if n>26:                                     # bright or see-through blue anywhere, but not drool and goggles
@@ -117,6 +122,11 @@ for i in range(N):
     else:
         p=P[i]; a=p[3]; a=255 if a>200 else a
         out[i]=bytes((p[k]*a+(SKY if y<hz else GR)[k]*(255-a))//255 for k in range(3))+b'\xff'
+if n>55:                                         # orange left in the soft rim of the ink around the ground
+    near=[dy*w+dx for dy in range(-2,3) for dx in range(-2,3)]
+    for i in range(hz*w,N-3*w):
+        p=P[i]
+        if not gr[i] and p[2]<p[0]*.35 and p[1]<p[0]*.7 and p[0]<235 and any(gr[i+o] for o in near): out[i]=b'\x0a\x0a\x0a\xff'
 P=out; lum=[p[0]*3+p[1]*6+p[2] for p in P]
 offs=[[dy*w+dx for dy in range(-2,3) for dx in range(-2,3) if dx*dx+dy*dy<=r*r] for r in range(3)]; o2=list(P); thin=fixes.thin(n)
 for y in range(2,h-2) if n!=26 and n not in fixes.EVEN else ():          # Hanuman was drawn with thin lines already
@@ -150,8 +160,19 @@ def echoes():
 if n==14: echoes()
 top=next(y for y in range(h) if sum(1 for x in range(120,w-120) if not sky[y*w+x])>12)
 bot=next(y for y in range(h-1,0,-1) if sum(1 for x in range(60,w-60) if not gr[y*w+x])>12)
-# mirror 64 px on each side, so the art can be shown smaller and still fill the frame
-raw=b''.join(b'\0'+b''.join((lambda r: r[64:0:-1]+r+r[-2:-66:-1])(o2[y*w:(y+1)*w])) for y in range(h))
+# 64 px more on each side, so the art can be shown smaller and still fill the frame. What the frame
+# shows of them is the picture's own edge, stretched; the rest is a mirror image that nobody sees.
+key=json.loads((HERE/"illustrations/layout.json").read_text()).get(name) or {"hz":hz,"top":top,"bot":bot}
+need=min(64,max(0,math.ceil(124.5/place(key)[0]-512))); ZONE=260
+def spread(r):
+    """r, with its outer ZONE px on the left drawn out over need px more, most at the very edge."""
+    o=[]
+    for d in range(-need,ZONE):
+        t=(ZONE-d)/(ZONE+need); u=max(0,ZONE-(ZONE+need)*t+need*t*t); i=int(u); f=u-i; a,b=r[i],r[i+1]
+        o.append(a if f<.01 else bytes(round(a[k]*(1-f)+b[k]*f) for k in range(4)))
+    return r[64:need:-1]+o
+def widen(r): return spread(r)+r[ZONE:w-ZONE]+spread(r[::-1])[::-1]
+raw=b''.join(b'\0'+b''.join(widen(o2[y*w:(y+1)*w])) for y in range(h))
 ck=lambda t,c:struct.pack('>I',len(c))+t+c+struct.pack('>I',zlib.crc32(t+c))
 tmp=tempfile.TemporaryDirectory(); png=f"{tmp.name}/{name}.png"
 with open(png,'wb') as f: f.write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',struct.pack('>IIBBBBB',w+128,h,8,6,0,0,0))+ck(b'IDAT',zlib.compress(raw,3))+ck(b'IEND',b''))

@@ -18,7 +18,7 @@ A match is a **snake draft**, then **4 races**. Before each race everyone secret
 | **Eris** | Once per race, instead of rolling, I may flip everyone's order, mine too. |
 | **Roro Jonggrang** | Once per race, when another racer would cross the finish line, I may stop it on the last space before the finish. |
 
-There are **55 racers** (26 in the base set, 13 from Indonesian folklore in the Nusantara pack, 4 in the Tall Tales pack and 12 in the Norse pack) and **8 boards**. The [rules page](https://myth-marathon.fly.dev/rules) has them all.
+There are **65 racers** (26 in the base set, 13 from Indonesian folklore in the Nusantara pack, 14 in the Tall Tales pack and 12 in the Norse pack) and **8 boards**. The [rules page](https://myth-marathon.fly.dev/rules) has them all.
 
 ## Highlights
 
@@ -27,7 +27,7 @@ There are **55 racers** (26 in the base set, 13 from Indonesian folklore in the 
 - **Secret picks stay secret.** Other players and spectators are told *that* you locked in, never *what*. A browser test reads the spectator's raw WebSocket messages to prove it.
 - **Games survive deploys.** Rooms are saved on shutdown and restored on start, even in the middle of an ability prompt. Open tabs reconnect to the same seat.
 - **Clocks wait for the animation.** A turn timer starts once the last move has been shown, so nobody loses thinking time to a long chain of abilities, and bots don't run ahead of what people see.
-- **Tested by playing.** Every racer has its own tests, and a fuzz test plays 1,500 random matches with all 55 racers on every run. The same test plays 20,000 matches in about 3 seconds on a laptop.
+- **Tested by playing.** Every racer has its own tests, and a fuzz test plays 1,500 random matches with all 65 racers on every run. The same test plays 20,000 matches in about 3 seconds on a laptop.
 
 <p>
   <img src="docs/screenshots/draft-desktop.jpg" alt="Snake draft: a drafted card flies to its player" width="49%">
@@ -130,7 +130,7 @@ case s.has(a, "medusa"):
 
 ### When abilities collide
 
-With 55 racers there are hundreds of pairs, so the order is fixed instead of decided pair by pair:
+With 65 racers there are hundreds of pairs, so the order is fixed instead of decided pair by pair:
 
 1. The **tile** a racer lands on goes first, then the racers' abilities.
 2. When several abilities apply, their owners go in **turn order**, starting from the active racer.

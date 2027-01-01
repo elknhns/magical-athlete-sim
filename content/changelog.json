@@ -1,5 +1,23 @@
 [
   {
+    "id": "2027-01-01-tall-tales",
+    "version": "1.3",
+    "date": "2027-01-01",
+    "title": "10 new racers for Tall Tales",
+    "changes": [
+      { "kind": "new", "about": "racer", "id": "cyrano" },
+      { "kind": "new", "about": "racer", "id": "remora" },
+      { "kind": "new", "about": "racer", "id": "munchausen" },
+      { "kind": "new", "about": "racer", "id": "hatter" },
+      { "kind": "new", "about": "racer", "id": "bunyan" },
+      { "kind": "new", "about": "racer", "id": "ahab" },
+      { "kind": "new", "about": "racer", "id": "goldilocks" },
+      { "kind": "new", "about": "racer", "id": "cinderella" },
+      { "kind": "new", "about": "racer", "id": "faust" },
+      { "kind": "new", "about": "racer", "id": "springheel" }
+    ]
+  },
+  {
     "id": "2026-12-31-hare-sisyphus",
     "version": "1.2.3",
     "date": "2026-12-31",
@@ -10,7 +28,7 @@
         "about": "racer",
         "id": "hare",
         "before": "I move my roll +2, but I skip my turn if I'm alone in the lead when it starts.",
-        "after": "I may keep rolling and add it all up. But if a die isn't higher than the one before, I fall asleep: I don't move, and I skip my next turn."
+        "after": "I may keep rolling and add it all up. If a die isn't higher than the last, I fall asleep: no move, and I skip my next turn."
       },
       {
         "kind": "changed",
@@ -122,7 +140,7 @@
         "about": "racer",
         "id": "kancil",
         "before": "Instead of rolling, I may jump to the space of any racer up to 4 spaces ahead of me. This doesn't count as passing.",
-        "after": "Instead of rolling, I may jump to the space of any racer up to 5 spaces ahead of me. This doesn't count as passing."
+        "after": "Instead of rolling, I may jump to any racer up to 5 spaces ahead of me. This doesn't count as passing."
       }
     ]
   },
@@ -151,7 +169,7 @@
         "about": "racer",
         "id": "arjuna",
         "before": "Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I don't move this turn. Not two turns in a row.",
-        "after": "Instead of rolling, I may loose a rain of arrows: every racer within 5 spaces ahead of me trips, and I move 2. Not two turns in a row."
+        "after": "Instead of rolling, I may trip every racer up to 5 spaces ahead of me and move 2. Not two turns in a row."
       }
     ]
   },
@@ -166,7 +184,7 @@
         "about": "racer",
         "id": "echo",
         "before": "I never roll. Once per round, right after another racer rolls, I may move that number −1 (at least 1). If I haven't moved by my turn, I move the last roll −1.",
-        "after": "Once per round, after another racer rolls and ends its move within 3 spaces of me, I may move the number it rolled instead of rolling on my turn."
+        "after": "Once per round, when another racer rolls and ends up within 3 spaces of me, I may move its roll instead of rolling on my turn."
       },
       {
         "kind": "changed",
@@ -209,7 +227,7 @@
         "about": "racer",
         "id": "eris",
         "before": "Once per race, at the start of my turn, I may flip the order of all other racers: first swaps with last, second with second-to-last, and so on.",
-        "after": "Once per race, instead of rolling, I may flip everyone's order, mine too: first swaps with last, second with second-to-last, and so on."
+        "after": "Once per race, instead of rolling, I may flip everyone's order: first swaps with last, second with second-to-last, and so on."
       },
       {
         "kind": "changed",
@@ -223,7 +241,7 @@
         "about": "racer",
         "id": "phaethon",
         "before": "Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip each time my move reaches a corner.",
-        "after": "Rising: I move my roll +2. Falling: I move my roll −1 (at least 1). I start Rising, and flip at every corner, even when moved."
+        "after": "Rising: I move my roll +2. Falling: −1 (at least 1). I start Rising, and flip at every corner, even when moved."
       },
       {
         "kind": "changed",

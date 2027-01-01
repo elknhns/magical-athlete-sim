@@ -181,6 +181,16 @@ export function Track({
     return p && { x: px(p.x), y: px(p.y) };
   };
 
+  // What Bunyan and Ahab leave on the board while they race.
+  const inRace = (id: string) => runners.find((r) => r.racerId === id && !r.place && !r.out);
+  const prints = inRace("bunyan")?.prints ?? [];
+  const headingAt = (p: Spot) => {
+    const { dir } = shapeAt(layout, p.pos, 0, p.high);
+    return (Math.atan2(dir.y, dir.x) * 180) / Math.PI;
+  };
+  const ahab = inRace("ahab");
+  const whale = ahab && !ahab.usedOnce ? ahab.whale : undefined;
+
   // What is happening to a racer's token right now.
   const event = now?.event;
   const count = stepCount(shown, now, pos, sliding, landed, (from, to) => stepsTo(board, from, to, viaHigh));
@@ -242,6 +252,12 @@ export function Track({
   const inView = close ? focusOf(playback, match, decision).flatMap((id) => pixels(id) ?? []) : [];
   if (close) inView.push(...ghosts.map((g) => ({ x: px(g.x), y: px(g.y) })));
   const camera = part ? { x: size.w / 2 - px(part.x + part.w / 2), y: size.h / 2 - px(part.y + part.h / 2), scale: 1 } : frame(inView, size, { w: width, h: height }, CELL * unit);
+  // The part of the board that is on screen, in its own pixels: a film or the camera up close may cut some off.
+  const view = {
+    left: Math.max(0, -camera.x / camera.scale),
+    right: Math.min(width, (size.w - camera.x) / camera.scale),
+    top: Math.max(0, -camera.y / camera.scale),
+  };
   // The board is centred in its box already.
   const shot: CSSProperties = {
     width,
@@ -320,6 +336,11 @@ export function Track({
             <span className="value">{count.value}</span>
           </span>
         )}
+        {run.racerId === whale && (
+          <span aria-hidden className="badge whale">
+            <Glyph name="whale" tone="#ffffff" />
+          </span>
+        )}
         {run.racerId === "phaethon" && !run.tripped && (
           <span className="badge">
             <svg aria-hidden viewBox="0 0 10 10" className={`size-[80%] ${run.falling ? "rotate-180" : ""}`}>
@@ -339,6 +360,12 @@ export function Track({
           {close && <span aria-hidden className="scene" />}
           {close && around && <Scenery page={around.page} standing={standing.inShot} x={-left} y={-top} />}
           <BoardArt board={board} layout={layout} switched={switched} className={`board-art absolute inset-0 h-full w-full ${burnt ? "burnt" : ""}`} />
+          {unit > 0 &&
+            prints.map((p) => (
+              <span key={`print${p.pos}:${p.high ? 1 : 0}`} aria-hidden className="bootprint" style={{ left: middleOf(p.pos, p.high).x, top: middleOf(p.pos, p.high).y, width: CELL * unit * 0.86, height: CELL * unit * 0.86, rotate: `${headingAt(p) + 90}deg` }}>
+                <Glyph name="bootprint" tone="#8a5a34" />
+              </span>
+            ))}
           {/* Tokens are drawn in the racers' own order, so that a move is a transition and not a new element. */}
           {unit > 0 &&
             runners.map((run) => {
@@ -369,7 +396,7 @@ export function Track({
             // Its trophy or medal flies off to the player: see PrizeFlight.
             <span data-won aria-hidden className="absolute" style={{ left: px(prizeAt.x + CELL / 2), top: px(prizeAt.y + CELL / 2) }} />
           )}
-          {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} kick={bootAt ? { from: middleOf(bootAt), to: middleOf(kickedTo) } : undefined} jumps={jumps} width={width} height={height} track={event.racerId === "surtr" ? [layout.start, ...layout.spaces, ...layout.high, layout.second, layout.first].map((s) => ({ x: px(s.x + s.w / 2), y: px(s.y + s.h / 2) })) : []} />}
+          {event && unit > 0 && <BoardEffects key={`fx${now!.seq}`} event={event} pending={pending} at={pixels} cell={CELL * unit} kick={bootAt ? { from: middleOf(bootAt), to: middleOf(kickedTo) } : undefined} jumps={jumps} width={width} height={height} view={view} track={event.racerId === "surtr" ? [layout.start, ...layout.spaces, ...layout.high, layout.second, layout.first].map((s) => ({ x: px(s.x + s.w / 2), y: px(s.y + s.h / 2) })) : []} />}
         </div>
       </div>
       {event?.type === "rolled" && (

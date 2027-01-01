@@ -27,6 +27,7 @@ func showTime(events []engine.Event, step time.Duration) time.Duration {
 			case e.Leap && e.Ability == "davyjones" && e.RacerID != "davyjones": // into the ground, and up at the start
 				d += step * 3
 			case e.Leap && e.Ability == "davyjones": // he came up along with it
+			case e.Ability == "remora": // she came along with the racer she rides on
 			case e.Leap:
 				d += step * 17 / 10
 			case e.Tile != "" || e.Ability != "" && e.To < e.From: // it slides

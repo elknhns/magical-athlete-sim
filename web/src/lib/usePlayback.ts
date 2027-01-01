@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameEvent, Runner } from "./protocol";
 import type { Logged } from "./useRoom";
 import { isOnce } from "./content";
-import { isDrag, isDragger, lossOf } from "./effects";
+import { isDrag, isDragger, isMidnight, isRide, lossOf } from "./effects";
 import { SLIDE_MS, STEP_MS } from "./useSteppedPositions";
 
 /** Blown by a tile or pushed back by an ability: the token slides instead of walking. */
@@ -50,7 +50,7 @@ function pause(e: GameEvent): number {
   switch (e.type) {
     case "moved":
       if (isDrag(e)) return DRAG_MS;
-      if (isDragger(e)) return 0;
+      if (isDragger(e) || isRide(e)) return 0;
       if (e.leap) return e.tile === "boot" ? KICKED_MS : 850;
       if (slides(e)) return 500 + distance(e) * SLIDE_MS;
       // Let the token walk the whole way, a space at a time, and its count reach 0.
@@ -155,12 +155,24 @@ export function usePlayback(log: Logged[], runners: Runner[]): Playback {
   const leaping = new Set(
     latest?.type === "swapped" ? latest.moves?.map((m) => m.racerId) : latest?.type === "moved" && latest.leap && !isDragger(latest) ? [latest.racerId!, ...(along ? [along.racerId!] : [])] : [],
   );
+  // Remora goes wherever the racer she rides on does, until her own move says where she got off.
+  const mount = pending.some(isRide) ? shown.findLast((x) => x.event.type === "ability" && x.event.racerId === "remora")?.event.target : undefined;
+  if (mount && leaping.has(mount)) leaping.add("remora");
   const sliding = new Set(latest && slides(latest) ? [latest.racerId!] : []);
-  return { shown, pending, runners: undo(runners, pending.filter((e) => e !== along), shown), leaping, sliding, now: last && last.seq > done ? last : undefined };
+  return { shown, pending, runners: ride(undo(runners, pending.filter((e) => e !== along), shown), mount), leaping, sliding, now: last && last.seq > done ? last : undefined };
+}
+
+/** The runners with Remora on the space of the one that carries her, if any does. */
+function ride(runners: Runner[], mount: string | undefined): Runner[] {
+  const under = runners.find((r) => r.racerId === mount);
+  return under ? runners.map((r) => (r.racerId === "remora" ? { ...r, pos: under.pos, high: under.high } : r)) : runners;
 }
 
 /** What each trip adds to an Einherji's moves. */
 const RISE = 2;
+
+/** Bunyan's footprints before he left this space. The start gets none. */
+const unprinted = (r: Runner, from: number) => (from > 0 ? r.prints?.slice(0, -1) : r.prints);
 
 /** The runners as they were before these events, which come after the ones shown. */
 function undo(runners: Runner[], events: GameEvent[], shown: Logged[]): Runner[] {
@@ -168,7 +180,7 @@ function undo(runners: Runner[], events: GameEvent[], shown: Logged[]): Runner[]
   for (const e of [...events].reverse()) {
     for (const m of e.moves ?? []) {
       const r = before.get(m.racerId);
-      if (r) [r.pos, r.high] = [m.from, m.fromHigh];
+      if (r) [r.pos, r.high, r.prints] = [m.from, m.fromHigh, unprinted(r, m.from)];
     }
     const r = e.racerId ? before.get(e.racerId) : undefined;
     if (!r) continue;
@@ -176,10 +188,20 @@ function undo(runners: Runner[], events: GameEvent[], shown: Logged[]): Runner[]
       case "moved":
         r.pos = e.from ?? 0;
         r.high = e.fromHigh;
+        r.prints = unprinted(r, r.pos);
         break;
       case "ability": {
         // Points that an ability gives, takes or loses.
         const n = e.value ?? 0;
+        if (e.racerId === "ahab") {
+          if (n) [r.coins, r.usedOnce] = [(r.coins ?? 0) - n, false];
+          else r.whale = undefined;
+        }
+        if (e.racerId === "cinderella") {
+          r.tokens = n - 1;
+          if (isMidnight(e)) r.coins = (r.coins ?? 0) - 1;
+        }
+        if (e.racerId === "faust") r.tokens = (r.tokens ?? 0) + 1;
         if (e.racerId === "quixote") r.coins = (r.coins ?? 0) - n;
         if (e.racerId === "sisyphus") {
           // What his boulder added to the roll, or took him back.

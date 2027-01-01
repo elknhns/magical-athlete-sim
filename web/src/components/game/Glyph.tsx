@@ -371,6 +371,104 @@ const GLYPHS = {
       <circle cx={6.6} cy={-8.6} r={1.2} fill={INK} stroke="none" />
     </>
   ),
+  // Points right, and its hilt is at the left: Duel swings it from there.
+  rapier: (tone) => (
+    <>
+      <path d="M-5 -0.9L13.5 0L-5 0.9Z" fill={tone} strokeWidth={1.1} />
+      <path d="M-11.5 -1.1H-5V1.1H-11.5Z" fill="#8a4a1f" strokeWidth={1.1} />
+      <path d="M-11 1C-10 5 -6 5 -5 3" fill="none" strokeWidth={2.6} strokeLinecap="round" />
+      <path d="M-11 1C-10 5 -6 5 -5 3" fill="none" stroke="#ffd23f" strokeWidth={1.2} strokeLinecap="round" />
+      <path d="M-6 -4.2C-2.6 -3.4 -2.6 3.4 -6 4.2Z" fill="#ffd23f" strokeWidth={1.1} />
+      <circle cx={-12} r={1.5} fill="#ffd23f" strokeWidth={1.1} />
+    </>
+  ),
+  remora: (tone) => (
+    <>
+      <path d="M-7 1L-13 -4L-11 1L-13 6Z" fill={tone} />
+      <path d="M-3 5L-5 10L3 5.5Z" fill={tone} />
+      <path d="M-8 1C-5 -4 6 -5 12 1C7 7 -4 7 -8 1Z" fill={tone} />
+      <path d="M0 -3C0 -8 11 -7.5 10.5 -2Z" fill="#ffe0b0" />
+      <path d="M3 -6V-3M5.6 -6.4V-3M8.2 -5.6V-2.6" fill="none" strokeWidth={1.1} />
+      <circle cx={7.6} cy={0.8} r={1.2} fill={INK} stroke="none" />
+      <path d="M9 4C8 4.6 7 4.4 6.4 3.6" fill="none" strokeWidth={1.1} />
+    </>
+  ),
+  cannonball: (tone) => (
+    <>
+      <path d="M-13 -5H-5M-14 0H-5M-13 5H-5" fill="none" strokeWidth={4} strokeLinecap="round" />
+      <path d="M-13 -5H-5M-14 0H-5M-13 5H-5" fill="none" stroke="#ffb02e" strokeWidth={1.8} strokeLinecap="round" />
+      <circle cx={3} r={9} fill={tone} />
+      <path d="M-1.5 -3C-0.5 -5.5 2 -6.4 4 -6" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" />
+    </>
+  ),
+  teacup: (tone) => (
+    <>
+      <path d="M6 -2C13 -4 13 5 4.5 4.5" fill="none" strokeWidth={4.6} />
+      <path d="M6 -2C13 -4 13 5 4.5 4.5" fill="none" stroke={tone} strokeWidth={1.8} />
+      <ellipse cx={-1} cy={9} rx={11} ry={2.6} fill={tone} />
+      <path d="M-10 -4H8C8 4 4 8.5 -1 8.5S-10 4 -10 -4Z" fill={tone} />
+      <path d="M-9.4 0H7.4L6.6 3H-8.6Z" fill="#ff7fb6" strokeWidth={1} />
+      <ellipse cx={-1} cy={-4} rx={9} ry={2.4} fill="#b8763a" />
+      <path d="M-4 -8C-6 -10 -2 -11 -4 -13M2 -8C0 -10 4 -11 2 -13" fill="none" strokeLinecap="round" />
+    </>
+  ),
+  // Toes up. Track draws it on the spaces where Bunyan has been.
+  bootprint: (tone) => (
+    <>
+      <path d="M-5.5 -4C-7 -13.5 6.5 -14 6.5 -5C6.5 -1 4.5 0 4.5 4H-4C-4 0 -5 -1 -5.5 -4Z" fill={tone} />
+      <path d="M-4 6.4H4.5V9.6C4.5 13.6 -4 13.6 -4 9.6Z" fill={tone} />
+      <path d="M-3.4 -7H4M-3.6 -3.6H4.4M-2.6 -0.2H3.4M-1.6 9.6H2" fill="none" strokeWidth={1.4} strokeLinecap="round" />
+    </>
+  ),
+  whale: (tone) => (
+    <>
+      <path d="M-5 -6C-5 -10 -9 -12 -11 -9M-5 -6C-5 -10 -1 -12 1 -9" fill="none" strokeWidth={3.8} strokeLinecap="round" />
+      <path d="M-5 -6C-5 -10 -9 -12 -11 -9M-5 -6C-5 -10 -1 -12 1 -9" fill="none" stroke="#7fd4ff" strokeWidth={1.6} strokeLinecap="round" />
+      <path d="M-13 2C-13 -5 -5 -6.5 0 -5C5 -3.4 6 1 8.4 0C9.6 -0.6 9 -3 6.4 -6C9 -7 10.6 -6 11 -4.4C11.6 -6 13 -6.4 14 -5C13.6 1 11 7.6 4 8.6C-4 9.8 -13 9 -13 2Z" fill={tone} />
+      <path d="M-12.4 4.4C-9 5.6 -6 5 -4.4 2.6M-3 8.6C-2 6.6 0 6 2 6.6" fill="none" strokeWidth={1.3} strokeLinecap="round" />
+      <circle cx={-4.6} cy={0} r={1.1} fill={INK} stroke="none" />
+    </>
+  ),
+  porridge: (tone) => (
+    <>
+      <path d="M5 -3L10 -12" fill="none" strokeWidth={4.4} strokeLinecap="round" />
+      <path d="M5 -3L10 -12" fill="none" stroke="#d9925c" strokeWidth={2} strokeLinecap="round" />
+      <path d="M-11 -2H11C11 6 6 10 0 10S-11 6 -11 -2Z" fill={tone} />
+      <path d="M-10.4 1.6C-6 4 -4 0.6 0 2.6S7 4 10.4 1.6" fill="none" stroke="#fff" strokeWidth={1.8} />
+      <ellipse cy={-2} rx={11} ry={3} fill="#fff1c9" />
+      <path d="M-6 -7C-8 -9 -4 -10 -6 -12M0 -7C-2 -9 2 -10 0 -12" fill="none" strokeLinecap="round" />
+    </>
+  ),
+  // Without its hands: Toll turns those.
+  clock: (tone) => (
+    <>
+      <circle r={12} fill={tone} />
+      <circle r={9.6} fill="#fffaf0" strokeWidth={1.2} />
+      {Array.from({ length: 12 }, (_, i) => (
+        <path key={i} d={`M0 -8.6V${i % 3 ? -7.6 : -6.6}`} fill="none" strokeWidth={i % 3 ? 0.9 : 1.6} transform={`rotate(${i * 30})`} />
+      ))}
+    </>
+  ),
+  slipper: (tone) => (
+    <>
+      <path d="M-11.5 -8C-7 -8 -6 0 1 1.6C7 3 12 3 12.5 7.6H1C-4 7 -7 4 -8.6 1.6L-9 8H-11.4Z" fill={tone} />
+      <path d="M-8.6 -4C-6.6 0 -4 2.6 0 3.8" fill="none" stroke="#fff" strokeWidth={1.4} strokeLinecap="round" />
+    </>
+  ),
+  pact: (tone) => (
+    <>
+      <path d="M-7 -8H9V9H-7Z" fill="#ffeeb8" />
+      <path d="M-9 -11H7C10 -11 10 -7 7 -7H-9C-12 -7 -12 -11 -9 -11ZM-7 7H9C12 7 12 11 9 11H-7C-10 11 -10 7 -7 7Z" fill="#f0c878" />
+      <path d="M-4 -4H6M-4 -1H6M-4 2H-1" fill="none" strokeWidth={1.3} strokeLinecap="round" />
+      <path d="M1 1L3 2.6L5.6 0.6L5.8 3.4L9 4L6.6 6L7 9L4 7.6L1.4 9L1.8 6L-0.6 4L1.8 3.6Z" fill={tone} strokeWidth={1.2} />
+    </>
+  ),
+  spring: (tone) => (
+    <>
+      <path d="M-7 10H7L-6 5.4L6 2L-6 -1.4L6 -5L-6 -9.4H7" fill="none" strokeWidth={5.4} strokeLinecap="round" />
+      <path d="M-7 10H7L-6 5.4L6 2L-6 -1.4L6 -5L-6 -9.4H7" fill="none" stroke={tone} strokeWidth={2.4} strokeLinecap="round" />
+    </>
+  ),
   star: path("M0 -11L3.2 -4.4L10.5 -3.4L5.2 1.7L6.5 8.9L0 5.5L-6.5 8.9L-5.2 1.7L-10.5 -3.4L-3.2 -4.4Z"),
   dash: path("M-11 -2H9L11 0L9 2H-11Z"),
   swirl: (tone) => (

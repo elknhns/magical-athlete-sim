@@ -22,7 +22,10 @@ GAME={1:("medusa",455,375,370),2:("wukong",453,262,330),3:("dracula",468,268,340
       39:("tuyul",510,268,390),40:("sisyphus",432,400,310),41:("pegasus",652,304,350),42:("davyjones",498,250,350),43:("quixote",430,245,300),
       44:("skuld",538,215,250),45:("fenrir",597,281,370),46:("vidar",441,242,320),47:("njord",441,371,330),48:("ratatoskr",550,344,340),
       49:("einherji",487,293,330),50:("surtr",558,312,330),51:("valkyrie",511,265,300),52:("andvari",550,312,300),
-      53:("sleipnir",655,265,370),54:("jormungandr",608,305,380),55:("hel",464,227,280)}
+      53:("sleipnir",655,265,370),54:("jormungandr",608,305,380),55:("hel",464,227,280),
+      56:("cyrano",520,320,380),57:("remora",530,335,330),58:("munchausen",490,190,320),59:("hatter",470,390,340),
+      60:("bunyan",465,205,300),61:("ahab",440,285,340),62:("goldilocks",530,360,400),63:("cinderella",575,260,320),
+      64:("faust",600,275,330),65:("springheel",535,205,340)}
 WEB=HERE.resolve().parent.parent/"web"
 PICTURE,FACE=640,192                         # exported widths, for screens with 2 pixels per point
 
@@ -38,8 +41,8 @@ for r in ALL:
     face=out/f"{id_}-face.jpg"
     sips(src,face,"-c",side,side,"--cropOffset",y-side//2,x-side//2); sips(face,face,"-z",FACE,FACE)
     k,ty=place(LAYOUT[key])
-    pack,first=next((p,s[0][0]) for p,s in (("base",RACERS),("nusantara",NUSANTARA),("tales",TALES),("norse",NORSE)) if r in s)
-    art=dict(pack=pack,no=n-first+1,sky=sky,frame=frame,inner=inner,accent=accent,text=text,ability="#b3124e" if n==1 else text,
+    pack,no=next((p,s.index(r)+1) for p,s in (("base",RACERS),("nusantara",NUSANTARA),("tales",TALES),("norse",NORSE)) if r in s)
+    art=dict(pack=pack,no=no,sky=sky,frame=frame,inner=inner,accent=accent,text=text,ability="#b3124e" if n==1 else text,
              x=round(W/2-576*k+(20*k if n==26 else 0),2),y=round(ty,2),width=round(1152*k,2),height=round(1280*k,2))
     rows.append(f"  {id_}: {{ "+", ".join(f"{a}: {json.dumps(v)}" for a,v in art.items())+" },")
 

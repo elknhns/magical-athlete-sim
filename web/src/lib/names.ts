@@ -66,7 +66,7 @@ export function describe(e: GameEvent, l: Lookup): string | null {
       return `Race ${e.race} begins!`;
     case "rolled": {
       const dice = e.dice && e.dice.length > 1 ? ` (${e.dice.join(" + ")})` : "";
-      return `${name} rolled ${e.value}${dice}${e.ability ? " from the box" : ""}${e.auto ? " (auto)" : ""}`;
+      return `${name} rolled ${e.value}${dice}${rolledFor(e.ability)}${e.auto ? " (auto)" : ""}`;
     }
     case "moved":
     case "swapped":
@@ -129,6 +129,20 @@ export function describe(e: GameEvent, l: Lookup): string | null {
       const winners = e.winners ?? [];
       return `${winners.map(l.player).join(" & ")} ${winners.length > 1 ? "share the win" : winners[0] && l.player(winners[0]) === "You" ? "win" : "wins"}!`;
     }
+  }
+}
+
+/** What a roll was for, if it wasn't for a move. */
+function rolledFor(ability: string | undefined): string {
+  switch (ability) {
+    case undefined:
+      return "";
+    case "cyrano":
+      return " in the duel";
+    case "munchausen":
+      return " in secret";
+    default:
+      return " from the box";
   }
 }
 
@@ -229,6 +243,27 @@ function describeAbility(e: GameEvent, l: Lookup): string {
       return `${target} needs a 4 or more to get past Jörmungandr`;
     case "hel":
       return `Another one has fallen: Hel moves ${v}`;
+    case "cyrano":
+      return `En garde! Cyrano challenges ${target} to a duel`;
+    case "remora":
+      return `Remora hitches a ride with ${target} and slows it by 1`;
+    case "munchausen":
+      if (v < 0) return "Caught! Munchausen lied, and doesn't move";
+      return e.dice ? `Munchausen says he rolled ${v}` : `It was true! Munchausen moves ${v}`;
+    case "hatter":
+      return "A 1! Everyone moves one place on, and the front one goes last";
+    case "bunyan":
+      return `${target} steps into Paul Bunyan's footprint`;
+    case "ahab":
+      return v ? `Captain Ahab passes ${target}, his whale: +1 point` : `Captain Ahab names ${target} his whale`;
+    case "goldilocks":
+      return "A 3 is just right: Goldilocks goes again";
+    case "cinderella":
+      return target ? `${target} rolled a 1: the clock strikes ${v} of 5` : "Midnight! The race ends, and Cinderella scores 1 point";
+    case "faust":
+      return `Faust pays a coin and moves ${v}`;
+    case "springheel":
+      return `Springheel leaps over the corner and moves ${v}`;
     case "achilles":
       return v ? `Achilles moves ${v}` : "Someone lands on Achilles' heel";
     default:

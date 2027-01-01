@@ -82,6 +82,7 @@ func (s *State) AutoAct() ([]Event, error) {
 
 // startTurn opens the active racer's turn. Lost turns are skipped here.
 func (s *State) startTurn() {
+	s.nameWhale()
 	for range 4 * len(s.Race.Runners) {
 		a := s.Active()
 		if a.RacerID == "cassandra" {
@@ -134,6 +135,8 @@ func (s *State) getUp(a *Runner) {
 // endTurn ends the race, or starts the next racer's turn as a new step.
 func (s *State) endTurn() {
 	s.settle()
+	s.leftAlone()
+	s.settle()
 	if s.raceOver() {
 		s.endRace()
 		return
@@ -144,7 +147,13 @@ func (s *State) endTurn() {
 }
 
 func (s *State) passTurn() {
-	s.Active().Echoed = false // Echo's and Skuld's round ends with their own turn
+	a := s.Active()
+	a.Echoed = false // Echo's and Skuld's round ends with their own turn
+	if a.Again {
+		if a.Again = false; a.racing() {
+			return
+		}
+	}
 	n := len(s.Race.Runners)
 	for k := 1; k <= n; k++ {
 		i := (s.Race.Active + k) % n
@@ -225,19 +234,30 @@ func (s *State) rollAndMove(dice, extra int) {
 		s.walk(a, steps, 0)
 		return
 	}
-	rolled := s.rollFor(a, dice)
+	var rolled []int
+	caught := false
+	if s.has(a, "munchausen") {
+		rolled, caught = s.boast(a)
+		s.chime(a, rolled...)
+	} else {
+		rolled = s.rollFor(a, dice)
+	}
 	if s.has(a, "leprechaun") && s.ask(prompt(a, DecideReroll, Decision{Roll: total(rolled)})).Use {
 		s.emit(ability(a, nil, total(rolled)))
 		rolled = s.rollFor(a, dice)
 	}
-	// A Hare that fell asleep has no move for Skuld to change.
+	// A Hare that fell asleep has no move for Skuld to change, and nobody has
+	// seen what Munchausen rolled.
 	napping := s.has(a, "hare") && dozed(rolled)
-	if n := s.owner("skuld", a); n != nil && !n.Echoed && !s.sheltered(a) && !napping &&
+	if n := s.owner("skuld", a); n != nil && !n.Echoed && !s.sheltered(a) && !napping && !s.has(a, "munchausen") &&
 		s.ask(prompt(n, DecideCarve, Decision{Roll: total(rolled), Targets: []string{a.RacerID}})).Use {
 		n.Echoed = true
 		s.emit(ability(n, a, total(rolled)))
 		rolled = s.rollFor(a, dice)
 		napping = s.has(a, "hare") && dozed(rolled)
+	}
+	if s.raceOver() {
+		return // midnight
 	}
 	v := total(rolled)
 	first, last := s.remembered(a, rolled)
@@ -271,11 +291,11 @@ func (s *State) rollAndMove(dice, extra int) {
 	} else if asleep != nil {
 		// Announced first, so that everyone sees why it only moves 1.
 		s.emit(ability(asleep, a, 0))
-		if !s.has(a, "atalanta") && !napping {
+		if !s.has(a, "atalanta") && !napping && !caught {
 			s.walk(a, 1, v)
 		}
 		s.trip(a, asleep)
-	} else if !napping {
+	} else if !napping && !caught {
 		s.moveByRoll(a, v, dice, extra)
 	}
 	if napping {
@@ -315,6 +335,7 @@ func (s *State) rollFor(a *Runner, dice int) (rolled []int) {
 		e := event(EvRolled, a)
 		e.Value, e.Dice, e.Auto = total(rolled), slices.Clone(rolled), s.step.Auto
 		s.emit(e)
+		s.chime(a, rolled[len(rolled)-n:]...)
 	}
 	throw(dice)
 	for s.has(a, "wukong") && rolled[len(rolled)-1] == 6 {
@@ -357,6 +378,21 @@ func (s *State) moveByRoll(a *Runner, v, dice, extra int) {
 		a.Tokens = min(a.Tokens+1, sisyphusMax)
 	case s.has(a, "pegasus"):
 		steps = max(1, steps-1)
+	case s.has(a, "hatter") && v == 1:
+		if moves := s.onePlaceOn(a); len(moves) > 0 {
+			s.emit(ability(a, nil, 0))
+			s.reseat(a, moves)
+			return
+		}
+	case s.has(a, "goldilocks") && v == 3:
+		a.Again = true
+		s.emit(ability(a, nil, 0))
+	case s.has(a, "faust") && a.Tokens > 0:
+		to, _ := s.reach(a, v+pactSteps, v, a.High)
+		if s.ask(prompt(a, DecidePact, Decision{Roll: v, To: to})).Use {
+			a.Tokens--
+			steps += pactSteps
+		}
 	case s.has(a, "dracula") && v <= 2:
 		if near := s.nearestAhead(a); near != nil && s.ask(prompt(a, DecideBat, Decision{Roll: v, Targets: []string{near.RacerID}, To: near.Pos})).Use {
 			s.emit(ability(a, near, 0))
@@ -399,12 +435,31 @@ func (s *State) moveByRoll(a *Runner, v, dice, extra int) {
 	s.walk(a, steps, v)
 }
 
+// pactSteps is what a coin buys Faust.
+const pactSteps = 2
+
+// stride is where x's walk of this many spaces takes it, if nothing is in the
+// way. Springheel doesn't count corners.
+func (s *State) stride(x *Runner, steps int, high bool) int {
+	b := s.Board()
+	if !s.has(x, "springheel") {
+		return b.Go(x.Pos, steps, high)
+	}
+	to := x.Pos
+	for range steps {
+		for to = b.Go(to, 1, high); b.IsCorner(to, high); {
+			to = b.Go(to, 1, high)
+		}
+	}
+	return to
+}
+
 // reach is where x gets to by walking this many spaces, on the high road or
 // not if the track splits, and who slows it. A red light stops everyone, and a
 // roll check and Jormungandr whoever rolled too low.
 func (s *State) reach(x *Runner, steps, roll int, high bool) (to int, slowedBy *Runner) {
 	b := s.Board()
-	to = b.Go(x.Pos, steps, high) // maybe past the finish: Naga takes his 1 off the whole move
+	to = s.stride(x, steps, high) // maybe past the finish: Naga takes his 1 off the whole move
 	if c := s.check(x, to, roll, high); c != 0 {
 		to = c
 	}
@@ -483,9 +538,13 @@ func (s *State) road(x *Runner, steps, roll int) (high bool) {
 
 // walk is x's own move along the track, after a roll or with 0 for none.
 func (s *State) walk(x *Runner, steps, roll int) {
+	rider := s.hitch(x, steps, roll)
+	if rider != nil {
+		steps = max(1, steps-1)
+	}
 	high := s.road(x, steps, roll)
 	to, slowedBy := s.reach(x, steps, roll, high)
-	stop := s.check(x, s.Board().Go(x.Pos, steps, high), roll, high)
+	stop := s.check(x, s.stride(x, steps, high), roll, high)
 	// Jormungandr may have stopped it before it got to a check or a light.
 	held := slowedBy != nil && slowedBy.RacerID == "jormungandr"
 	if stop != 0 && !held {
@@ -493,15 +552,23 @@ func (s *State) walk(x *Runner, steps, roll int) {
 		e.Value, e.To, e.High = s.Board().At(stop, true).Check, stop, true
 		s.emit(e)
 	}
+	if s.has(x, "springheel") {
+		if n := s.corners(x.Pos, to, high); n > 0 {
+			s.emit(ability(x, nil, steps+n))
+		}
+	}
 	if slowedBy != nil {
 		s.emit(ability(slowedBy, x, 0))
 	}
-	if want := min(s.Board().Go(x.Pos, steps, high), s.Board().Length); !held && s.stopAtRed(x.Pos, want) < want {
+	if want := min(s.stride(x, steps, high), s.Board().Length); !held && s.stopAtRed(x.Pos, want) < want {
 		e := event(EvTile, x)
 		e.Tile, e.To = content.TileLight, s.stopAtRed(x.Pos, want)+1
 		s.emit(e)
 	}
 	s.finishMove(x, to, how{high: high}, true)
+	if rider != nil {
+		s.carry(rider, x)
+	}
 }
 
 // finishMove makes x's own move to a space and everything that follows.
@@ -572,20 +639,25 @@ func (s *State) place(r *Runner, to int, h how) (moved bool) {
 	}
 	s.put(r, to, h)
 	if r.Pos == finish {
-		s.Race.Finished++
-		r.Place = s.Race.Finished
-		e := event(EvFinished, r)
-		e.Place, e.Points = r.Place, s.pointsFor(r.Place)
-		s.emit(e)
-		if v := s.owner("valkyrie", r); v != nil && r.Place == 1 {
-			v.Coins++
-			s.emit(ability(v, r, 1))
-		}
-		if r.RacerID == "cassandra" {
-			s.liftCurse()
-		}
+		s.finish(r)
 	}
 	return r.Pos != from
+}
+
+// finish gives r the next place.
+func (s *State) finish(r *Runner) {
+	s.Race.Finished++
+	r.Place = s.Race.Finished
+	e := event(EvFinished, r)
+	e.Place, e.Points = r.Place, s.pointsFor(r.Place)
+	s.emit(e)
+	if v := s.owner("valkyrie", r); v != nil && r.Place == 1 {
+		v.Coins++
+		s.emit(ability(v, r, 1))
+	}
+	if r.RacerID == "cassandra" {
+		s.liftCurse()
+	}
 }
 
 // put moves r's figure, if it isn't there already.
@@ -611,6 +683,7 @@ func (s *State) put(r *Runner, to int, h how) {
 	if h.by != nil {
 		e.Ability = h.by.RacerID
 	}
+	s.tread(r)
 	r.Pos = to
 	s.emit(e)
 	s.turnSun(r)

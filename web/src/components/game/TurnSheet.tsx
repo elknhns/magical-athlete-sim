@@ -40,6 +40,7 @@ export function question(d: Decision, l: Lookup, runners: Runner[], board: Board
     case "box":
       return { text: "Make a racer roll a die? On a 1 it trips, on a 6 you move 2.", no: "Keep it shut" };
     case "throw":
+      if (target) return { text: `Cyrano rolled ${d.roll}. The higher moves the difference ahead, and if he wins you trip.`, title: ["En garde!", "has to fence with Cyrano"], yes: "Roll the die", rolls: "yes" };
       if (d.roll) return { text: `${d.roll} so far. Throw the next die.`, title: ["A 6! Roll again", "rolls again"], yes: "Roll the die", rolls: "yes" };
       return { text: "On a 1 you trip, on a 6 Pandora moves 2.", title: ["Pandora makes you roll!", "has to roll for Pandora"], yes: "Roll the die", rolls: "yes" };
     case "swap":
@@ -83,6 +84,23 @@ export function question(d: Decision, l: Lookup, runners: Runner[], board: Board
       return { text: "Strain at your chain? You move your roll +4, but on a 1 you're out of the race.", yes: "Strain", no: "Just roll", rolls: "both" };
     case "wind":
       return { text: "Which way does the wind blow every other racer?", title: ["Fair or foul wind?", "is choosing the wind"], yes: "1 back", no: "1 ahead" };
+    case "duel":
+      return { text: `Duel ${target}? You both roll, and the higher moves the difference ahead. If you win, it also trips.`, yes: "En garde!", no: "Not now", rolls: "yes" };
+    case "ride":
+      return { text: `Ride along with ${target}, to about space ${d.to}? It moves 1 less.`, yes: "Hitch a ride", no: "Stay here" };
+    case "claim":
+      return { text: `You rolled ${d.roll}, and only you know. What do you tell them?`, title: ["What did you roll?", "is thinking up a number"] };
+    case "doubt":
+      return {
+        text: `Munchausen says he rolled ${d.roll}. If that's a lie, he doesn't move. If it's true, he moves 2 more.`,
+        title: ["Do you believe him?", "may doubt Munchausen"],
+        yes: "Liar!",
+        no: "Believe him",
+      };
+    case "whale":
+      return { text: "Name your whale. The first time you pass it, you score 1 point.", title: ["Which one is your whale?", "is naming a whale"] };
+    case "pact":
+      return { text: `You rolled ${d.roll}. Pay a coin to move 2 more, to about space ${d.to}?`, yes: "Pay 1", no: `Move ${d.roll}` };
     case "road":
       return {
         text: `With a ${d.roll} you may climb. ${board.fork?.low}: ${landing(board, d.to)}. ${board.fork?.high}: ${landing(board, d.toHigh, true)}.`,
@@ -111,6 +129,10 @@ function stateNote(run: Runner | undefined): string | null {
       return run.tokens ? `Your number is ${run.tokens}. This roll will be your new one.` : "This roll will be your number: you swap with whoever ahead of you rolls it next.";
     case "einherji":
       return run.tokens ? `You move your roll +${run.tokens}, for all the times you tripped.` : null;
+    case "cinderella":
+      return `The clock has struck ${run.tokens ?? 0} of 5. At 5 the race ends at once, and you score 1 point.`;
+    case "faust":
+      return run.tokens ? `${run.tokens} ${run.tokens === 1 ? "coin" : "coins"} left. After you roll, you may pay 1 to move 2 more.` : "Your coins are gone: you just move your roll.";
     case "surtr":
       return `${run.tokens ?? 0} of 5 trips so far. At 5 the race ends at once, and you score 3 points.`;
     case "arjuna":
@@ -118,6 +140,9 @@ function stateNote(run: Runner | undefined): string | null {
   }
   return null;
 }
+
+/** What happens when the time is up, where that isn't "no" or a roll. */
+const UNDECIDED: Partial<Record<Decision["kind"], string>> = { wind: "then 1 ahead", claim: "then the truth", whale: "then the first" };
 
 /** The sheet at the bottom of the race: whose turn it is, and what you can do now. */
 export function TurnSheet({
@@ -171,8 +196,14 @@ export function TurnSheet({
           {d.choose &&
             d.targets?.map((id) => (
               <Button key={id} onClick={answer(true, id)} className="flex-1 bg-gold! py-1 text-ink!">
-                <Portrait racer={l.racer(id)} className="size-9" />
-                <span className="font-title font-normal">{l.racer(id).name}</span>
+                {d.kind === "claim" ? (
+                  <span className="font-title text-xl font-normal">{id}</span>
+                ) : (
+                  <>
+                    <Portrait racer={l.racer(id)} className="size-9" />
+                    <span className="font-title font-normal">{l.racer(id).name}</span>
+                  </>
+                )}
               </Button>
             ))}
           {!ask.no ? null : ask.rolls === "no" || ask.rolls === "both" ? (
@@ -254,7 +285,7 @@ export function TurnSheet({
       )}
       {actions && <div className="flex flex-col">{actions}</div>}
       <div className={`mt-auto ${moving ? "invisible" : ""}`}>
-        <TimerBar timer={timer} secondsLeft={secondsLeft} label={!yours ? undefined : d?.kind === "wind" ? "then 1 ahead" : d && ask?.no ? "then no" : "then you roll"} />
+        <TimerBar timer={timer} secondsLeft={secondsLeft} label={!yours ? undefined : (d && UNDECIDED[d.kind]) ?? (d && ask?.no ? "then no" : "then you roll")} />
       </div>
     </section>
   );

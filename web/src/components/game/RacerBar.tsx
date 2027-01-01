@@ -16,6 +16,8 @@ function ribbon(run: Runner): { text: string; background: string; color?: string
   if (run.racerId === "echo") return run.echoed ? { text: "Moved", background: "#d9ccf2" } : { text: "Ready", background: "#9be3c2" };
   if (run.ring) return { text: "Ring", background: "#ffc21a" };
   if (run.racerId === "ratatoskr" && run.tokens) return { text: `Hears ${run.tokens}`, background: "#ffc79a" };
+  if (run.racerId === "cinderella") return { text: `${run.tokens ?? 0} of 5`, background: "#a9d8ff" };
+  if (run.racerId === "faust") return run.tokens ? { text: `${run.tokens} ${run.tokens === 1 ? "coin" : "coins"}`, background: "#ffc21a" } : { text: "Broke", background: "#d9ccf2" };
   if (run.racerId === "surtr") return { text: `${run.tokens ?? 0} of 5`, background: "#ff9a4d" };
   if (run.racerId === "einherji" && run.tokens) return { text: `+${run.tokens}`, background: "#9be3c2" };
   if (run.racerId === "skuld") return run.echoed ? { text: "Carved", background: "#d9ccf2" } : { text: "Ready", background: "#9be3c2" };

@@ -719,6 +719,11 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 	if a := m.Active(); a != nil {
 		v.ActivePlayerID, v.ActiveRacerID = a.PlayerID, a.RacerID
 		v.Decision = m.Race.Decision
+		if d := v.Decision; d != nil && d.Kind == engine.DecideClaim && d.PlayerID != youID {
+			hidden := *d
+			hidden.Roll = 0 // only Munchausen's own player knows it
+			v.Decision = &hidden
+		}
 	}
 	if !r.deadline.IsZero() {
 		v.TimeLeftMs = max(0, time.Until(r.deadline).Milliseconds())

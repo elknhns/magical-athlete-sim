@@ -132,7 +132,7 @@ type Race struct {
 	Active   int       `json:"active"`  // index into Runners
 	Finished int       `json:"finished"`
 	LastRoll int       `json:"lastRoll,omitempty"` // the last die thrown for a move; of two at once, the higher
-	Bonus    int       `json:"bonus,omitempty"`    // extra spaces the active racer earned at the start of its turn
+	Bonus    int       `json:"bonus,omitempty"`    // extra spaces the active racer earned at the start of its turn, or Munchausen when he was wrongly doubted
 	Double   bool      `json:"double,omitempty"`   // Garuda had clear sky at the start of its turn
 	Switched bool      `json:"switched,omitempty"` // the traffic lights are the other way round than at the start
 	Burnt    bool      `json:"burnt,omitempty"`    // Surtr has ended the race

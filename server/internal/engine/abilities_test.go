@@ -1283,8 +1283,8 @@ func TestEveryRacerHasRules(t *testing.T) {
 			}
 		}
 	}
-	if n := len(Roster); n != 55 {
-		t.Errorf("%d racers, want 55", n)
+	if n := len(Roster); n != 65 {
+		t.Errorf("%d racers, want 65", n)
 	}
 }
 

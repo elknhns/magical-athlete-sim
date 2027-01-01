@@ -1,7 +1,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { Point } from "@/lib/board";
 import { isOnce, RACERS } from "@/lib/content";
-import { effectAt, isDrag, isSpeared, LAUGHS, originOf, targetsOf } from "@/lib/effects";
+import { effectAt, isDrag, isMidnight, isSpeared, LAUGHS, originOf, targetsOf } from "@/lib/effects";
 import type { GameEvent } from "@/lib/protocol";
 import { UNDER_MS } from "@/lib/usePlayback";
 import { Glyph } from "./Glyph";
@@ -315,6 +315,66 @@ function SerpentWall({ at, cell, delay, tone }: { at: Point; cell: number; delay
   );
 }
 
+/** When the blades meet, in seconds. As fx-blade in globals.css. */
+const CLASHES = [0.3, 0.56, 0.82];
+
+/** Cyrano and his rival cross rapiers, and sparks fly. */
+function Duel({ at, cell, delay, children }: { at: Point; cell: number; delay: number; children: ReactNode }) {
+  const long = cell * 2.9;
+  const cross = { x: at.x, y: at.y - cell * 0.95 };
+  return (
+    <>
+      {[1, -1].map((side) => (
+        <span key={side} className="fx-blade" style={{ left: at.x - side * cell * 1.25, top: at.y - cell * 0.45, width: long, height: long, "--side": side, animationDelay: `${delay}s` } as CSSProperties}>
+          {children}
+        </span>
+      ))}
+      {CLASHES.flatMap((when, k) => [
+        <Ring key={k} at={cross} size={cell * (1.5 + k * 0.5)} tone="#fff6a8" delay={delay + when} />,
+        ...Array.from({ length: 6 }, (_, i) => (
+          <Flying key={`${k}-${i}`} from={cross} to={around(cross, i * 60 + k * 30, cell * (1 + k * 0.3))} size={cell * 0.42} delay={delay + when} time={0.32} spin={160}>
+            <Glyph name="star" tone={i % 2 ? "#ffd23f" : "#ffffff"} />
+          </Flying>
+        )),
+      ])}
+    </>
+  );
+}
+
+/** Cinderella's clock strikes: every stroke brings it five minutes closer to twelve. */
+function Toll({ at, strikes, midnight, cell, delay, tone, children }: { at: Point; strikes: number; midnight: boolean; cell: number; delay: number; tone: string; children: ReactNode }) {
+  const size = cell * (midnight ? 2.9 : 2.3);
+  const [before, after] = [strikes - 6, strikes - 5].map((n) => Math.min(0, n) * 30);
+  const hand = (className: string, from: number, to: number, d: string, width: number) => <path className={className} style={{ "--a": `${from}deg`, "--b": `${to}deg`, animationDelay: `${delay}s` } as CSSProperties} d={d} fill="none" stroke={INK} strokeWidth={width} strokeLinecap="round" />;
+  return (
+    <>
+      <span className="fx-rays" style={{ left: at.x, top: at.y, width: size * 1.9, height: size * 1.9, color: tone, animationDelay: `${delay}s` }} />
+      <span className="fx-pop" style={{ left: at.x, top: at.y, width: size, height: size, animationDelay: `${delay}s` }}>
+        <span className="fx-bong" style={{ animationDelay: `${delay + 0.4}s` }}>
+          {children}
+          <svg viewBox="-13 -13 26 26" className="absolute inset-0 size-full">
+            {hand("fx-hand", before / 12, after / 12, "M0 1.4V-4.6", 2)}
+            {hand("fx-hand", before, after, "M0 2V-7.4", 1.3)}
+            <circle r={1.3} fill="#ff4d5e" stroke={INK} strokeWidth={0.8} />
+          </svg>
+        </span>
+      </span>
+      {[0, 0.16].map((later) => (
+        <Ring key={later} at={at} size={size * 1.7} tone={tone} delay={delay + 0.4 + later} />
+      ))}
+      {midnight &&
+        Array.from({ length: 9 }, (_, i) => {
+          const side = (i - 4) / 4;
+          return (
+            <Flying key={i} from={at} to={{ x: at.x + side * cell * 3, y: at.y + cell * 2.2 }} size={cell * (i % 2 ? 0.9 : 0.6)} delay={delay + 0.4 + (i % 3) * 0.05} time={0.75} lift={-cell * 1.8} spin={side * 200}>
+              <Glyph name={i % 2 ? "slipper" : "star"} tone={i % 2 ? "#bff0ff" : "#ffffff"} />
+            </Flying>
+          );
+        })}
+    </>
+  );
+}
+
 const SPIRIT = "#5dffb0";
 
 /** An Einherji rises: the underworld opens below him, and its fire lifts him up. As .token.rising in globals.css. */
@@ -343,7 +403,7 @@ function Rising({ at, gain, cell, width }: { at: Point; gain: number; cell: numb
 }
 
 /** What an event looks like on the board, in pixels of the board's box. Purely decorative: the card's words and the log say it too. */
-export function BoardEffects({ event, pending, at, cell, kick, jumps, width, height, track }: { event: GameEvent; pending: GameEvent[]; at: (racerId: string | undefined) => Point | undefined; cell: number; /** From the giant's boot to the start. */ kick?: { from: Point; to: Point }; /** From where to where racers go without crossing the board. */ jumps: { from: Point; to: Point }[]; width: number; height: number; /** The middle of every space, where they all matter. */ track: Point[] }) {
+export function BoardEffects({ event, pending, at, cell, kick, jumps, width, height, view, track }: { event: GameEvent; pending: GameEvent[]; at: (racerId: string | undefined) => Point | undefined; cell: number; /** From the giant's boot to the start. */ kick?: { from: Point; to: Point }; /** From where to where racers go without crossing the board. */ jumps: { from: Point; to: Point }[]; width: number; height: number; /** What is on screen of that box. */ view: { left: number; right: number; top: number }; /** The middle of every space, where they all matter. */ track: Point[] }) {
   const from = at(originOf(event));
   if (!from) return null;
   const big = Math.max(34, cell * 1.05);
@@ -506,7 +566,7 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
   const aimed = fx.glyph === "arrow";
 
   let art: ReactNode;
-  switch (targets.length || !["cast", "steal", "swarm", "beam", "reach", "swap", "chain"].includes(fx.motion) ? fx.motion : "burst") {
+  switch (targets.length || !["cast", "steal", "swarm", "beam", "reach", "swap", "chain", "duel"].includes(fx.motion) ? fx.motion : "burst") {
     case "burst":
       art = Array.from({ length: 7 }, (_, i) => {
         // Mostly upwards, so that the glyphs don't hide the racer.
@@ -667,20 +727,23 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
         );
       });
       break;
-    case "strike":
+    case "strike": {
+      // On whoever stepped into Bunyan's footprint, but Gatotkaca's lightning is his own.
+      const hit = targets[0] ?? from;
       art = (
         <>
           {[-1, 1, 0].map((side, i) => (
-            <Flying key={side} from={{ x: from.x + side * cell * 1.3, y: from.y - cell * 3.6 }} to={{ x: from.x + side * cell * 0.75, y: from.y - cell * 0.5 }} size={big * (side ? 1.4 : 2)} delay={start + i * 0.14} time={0.34}>
+            <Flying key={side} from={{ x: hit.x + side * cell * 1.3, y: hit.y - cell * 3.6 }} to={{ x: hit.x + side * cell * 0.75, y: hit.y - cell * 0.5 }} size={big * (side ? 1.4 : 2)} delay={start + i * 0.14} time={0.34}>
               {glyph}
             </Flying>
           ))}
           {[0, 1, 2].map((i) => (
-            <Ring key={i} at={from} size={cell * (2.2 + i * 0.7)} tone={fx.tone} delay={start + 0.28 + i * 0.14} />
+            <Ring key={i} at={hit} size={cell * (2.2 + i * 0.7)} tone={fx.tone} delay={start + 0.28 + i * 0.14} />
           ))}
         </>
       );
       break;
+    }
     case "tumble": {
       // Sisyphus pushes it uphill, until it gets away from him and comes back down.
       const top = { x: from.x + cell * 2.8, y: from.y - cell * 1.6 };
@@ -696,8 +759,8 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
     case "emblem":
       art = (
         <>
-          <span className="fx-rays" style={{ left: from.x, top: Math.max(cell * 0.7, from.y - cell * 1.25), width: cell * 4, height: cell * 4, color: fx.tone, animationDelay: `${start}s` }} />
-          <span className="fx-pop" style={{ left: from.x, top: Math.max(cell * 0.7, from.y - cell * 1.25), width: cell * 2.1, height: cell * 2.1, animationDelay: `${start}s` }}>
+          <span className="fx-rays" style={{ left: from.x, top: Math.max(view.top + cell * 1.05, from.y - cell * 1.25), width: cell * 4, height: cell * 4, color: fx.tone, animationDelay: `${start}s` }} />
+          <span className="fx-pop" style={{ left: from.x, top: Math.max(view.top + cell * 1.05, from.y - cell * 1.25), width: cell * 2.1, height: cell * 2.1, animationDelay: `${start}s` }}>
             {glyph}
           </span>
         </>
@@ -759,6 +822,20 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
     case "wall":
       art = <SerpentWall at={from} cell={cell} delay={start} tone={fx.tone} />;
       break;
+    case "duel":
+      art = targets.map((t, i) => (
+        <Duel key={i} at={{ x: (from.x + t.x) / 2, y: (from.y + t.y) / 2 }} cell={cell} delay={start}>
+          {glyph}
+        </Duel>
+      ));
+      break;
+    case "toll":
+      art = (
+        <Toll at={{ x: Math.min(Math.max(from.x, view.left + cell * 1.4), view.right - cell * 1.4), y: Math.max(view.top + cell * 1.4, from.y - cell * 1.5) }} strikes={event.value ?? 0} midnight={isMidnight(event)} cell={cell} delay={start} tone={fx.tone}>
+          {glyph}
+        </Toll>
+      );
+      break;
     case "wave":
       art = (
         <span className="absolute inset-0 overflow-hidden rounded-xl">
@@ -793,12 +870,16 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
   }
 
   // The word goes over the racer, or out of the way of what flies there.
-  const wordAt = fx.motion === "steal" ? from.y + cell * 1.35 : fx.motion === "emblem" ? (from.y > cell * 3 ? from.y - cell * 2.6 : from.y + cell * 1.3) : Math.max(28, from.y - cell * 1.3);
+  const over = fx.motion === "strike" && targets[0] ? targets[0] : from;
+  const wordAt =
+    fx.motion === "steal" ? from.y + cell * 1.35 : fx.motion === "duel" || fx.motion === "toll" ? from.y + cell * 1.1 : fx.motion === "emblem" ? (from.y > view.top + cell * 3 ? from.y - cell * 2.6 : from.y + cell * 1.3) : Math.max(view.top + 28, over.y - cell * 1.3);
+  // Room for half of the word at the board's sides.
+  const aside = Math.max(70, (fx.word?.length ?? 0) * 11);
   return (
     <div aria-hidden className="fx">
       {art}
       {fx.word && (
-        <span className="fx-word sign-text" style={{ left: Math.min(Math.max(from.x, 70), width - 70), top: wordAt, color: fx.tone, animationDelay: `${start}s` }}>
+        <span className="fx-word sign-text" style={{ left: Math.min(Math.max(over.x, view.left + aside), view.right - aside), top: wordAt, color: fx.tone, animationDelay: `${start}s` }}>
           {fx.word}
         </span>
       )}

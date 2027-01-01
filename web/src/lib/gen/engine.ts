@@ -91,7 +91,7 @@ export interface Event {
   playerId?: string;
   racerId?: string;
   value?: number /* int */;
-  dice?: number /* int */[];
+  dice?: number /* int */[]; // of an ability: the number Munchausen claims
   from?: number /* int */;
   to?: number /* int */;
   high?: boolean; // To is on the high road of a fork
@@ -171,6 +171,12 @@ export type DecisionKind =
   | typeof DecideCarve
   | typeof DecideStrain
   | typeof DecideWind
+  | typeof DecideDuel
+  | typeof DecideRide
+  | typeof DecideClaim
+  | typeof DecideDoubt
+  | typeof DecideWhale
+  | typeof DecidePact
   | typeof DecideRoad;
 export const DecideStone = "stone"; // Medusa: trip one of Targets
 export const DecideBat = "bat"; // Dracula: fly to To instead of moving Roll
@@ -181,7 +187,7 @@ export const DecideEcho = "echo"; // Echo: move Roll, as Targets[0] just did
 export const DecideDice = "dice"; // Icarus: roll 2 dice; declining rolls 1
 export const DecideCurse = "curse"; // Cassandra: switch off one of Targets
 export const DecideBox = "box"; // Pandora: make one of Targets roll
-export const DecideThrow = "throw"; // roll a die: for Pandora's box, or Sun Wukong after a 6, with Roll so far; there is no declining
+export const DecideThrow = "throw"; // roll a die: for Pandora's box, Sun Wukong after a 6, with Roll so far, or a duel with Targets[0], who threw Roll; there is no declining
 export const DecideDiscord = "discord"; // Eris: flip the order of Targets and herself
 export const DecideLeap = "leap"; // Hanuman: leap to To; declining rolls
 export const DecideJump = "jump"; // Kancil: jump to one of Targets; declining rolls
@@ -191,11 +197,18 @@ export const DecideDrag = "drag"; // Davy Jones: take one of Targets down to the
 export const DecideCarve = "carve"; // Skuld: make Targets[0] roll again, after a Roll
 export const DecideStrain = "strain"; // Fenrir: roll for 4 more, and out on a 1; declining just rolls
 export const DecideWind = "wind"; // Njord: blow Targets back 1; declining blows them ahead 1
+export const DecideDuel = "duel"; // Cyrano: duel Targets[0]
+export const DecideRide = "ride"; // Remora: ride along with Targets[0], about to To
+export const DecideClaim = "claim"; // Munchausen: claim one of Targets, which are numbers, after a secret Roll; declining tells the truth
+export const DecideDoubt = "doubt"; // whoever is next: doubt that Targets[0] rolled Roll
+export const DecideWhale = "whale"; // Ahab: name one of Targets; declining names the first
+export const DecidePact = "pact"; // Faust: pay a coin to move 2 more than Roll, to To
 export const DecideRoad = "road"; // any racer at a fork: take the high road; declining takes the low one
 /**
  * Decision is an open ability prompt. It can be for a player whose turn it
  * isn't. Declining is always allowed, and is what happens on a timeout,
- * except for DecideThrow: then the server rolls.
+ * except for DecideThrow: then the server rolls. Everybody may see a Decision
+ * but the Roll of a DecideClaim, which is for its own player.
  */
 export interface Decision {
   playerId: string;
@@ -207,6 +220,13 @@ export interface Decision {
   last?: number /* int */; // the last die of Roll, for the Hare
   to?: number /* int */; // where the racer would end up
   toHigh?: number /* int */; // the same by the high road, at a fork
+}
+/**
+ * Spot is a space, on the high road of a fork or not.
+ */
+export interface Spot {
+  pos: number /* int */;
+  high?: boolean;
 }
 /**
  * Runner is one racer in the current race. Everything here would be visible
@@ -228,7 +248,11 @@ export interface Runner {
   echoed?: boolean; // Echo has moved, or Skuld has carved, this round
   resting?: boolean; // Arjuna shot last turn, so he must roll now
   rising?: boolean; // an Einherji that tripped: his Tokens count already, and clients show it when he gets up
-  tokens?: number /* int */; // what Si Kabayan or Sisyphus adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted
+  again?: boolean; // Goldilocks takes another turn
+  whale?: string; // the racer Ahab named
+  foe?: string; // the racer Cyrano is alone with, once he has had his chance to duel it
+  prints?: Spot[]; // where Bunyan's footprints are, the oldest first
+  tokens?: number /* int */; // what Si Kabayan or Sisyphus adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted, or Cinderella's strikes; Faust's coins
   ring?: boolean; // bears Andvari's ring
   laurels?: number /* int */; // points picked up on the track
   coins?: number /* int */; // points on its card: earned by its ability, or below 0 when robbed

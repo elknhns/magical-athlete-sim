@@ -65,7 +65,7 @@ type Event struct {
 	PlayerID string           `json:"playerId,omitempty"`
 	RacerID  string           `json:"racerId,omitempty"`
 	Value    int              `json:"value,omitempty"`
-	Dice     []int            `json:"dice,omitempty"`
+	Dice     []int            `json:"dice,omitempty"` // of an ability: the number Munchausen claims
 	From     int              `json:"from,omitempty"`
 	To       int              `json:"to,omitempty"`
 	High     bool             `json:"high,omitempty"`     // To is on the high road of a fork
@@ -135,7 +135,7 @@ const (
 	DecideDice    DecisionKind = "dice"    // Icarus: roll 2 dice; declining rolls 1
 	DecideCurse   DecisionKind = "curse"   // Cassandra: switch off one of Targets
 	DecideBox     DecisionKind = "box"     // Pandora: make one of Targets roll
-	DecideThrow   DecisionKind = "throw"   // roll a die: for Pandora's box, or Sun Wukong after a 6, with Roll so far; there is no declining
+	DecideThrow   DecisionKind = "throw"   // roll a die: for Pandora's box, Sun Wukong after a 6, with Roll so far, or a duel with Targets[0], who threw Roll; there is no declining
 	DecideDiscord DecisionKind = "discord" // Eris: flip the order of Targets and herself
 	DecideLeap    DecisionKind = "leap"    // Hanuman: leap to To; declining rolls
 	DecideJump    DecisionKind = "jump"    // Kancil: jump to one of Targets; declining rolls
@@ -145,12 +145,19 @@ const (
 	DecideCarve   DecisionKind = "carve"   // Skuld: make Targets[0] roll again, after a Roll
 	DecideStrain  DecisionKind = "strain"  // Fenrir: roll for 4 more, and out on a 1; declining just rolls
 	DecideWind    DecisionKind = "wind"    // Njord: blow Targets back 1; declining blows them ahead 1
+	DecideDuel    DecisionKind = "duel"    // Cyrano: duel Targets[0]
+	DecideRide    DecisionKind = "ride"    // Remora: ride along with Targets[0], about to To
+	DecideClaim   DecisionKind = "claim"   // Munchausen: claim one of Targets, which are numbers, after a secret Roll; declining tells the truth
+	DecideDoubt   DecisionKind = "doubt"   // whoever is next: doubt that Targets[0] rolled Roll
+	DecideWhale   DecisionKind = "whale"   // Ahab: name one of Targets; declining names the first
+	DecidePact    DecisionKind = "pact"    // Faust: pay a coin to move 2 more than Roll, to To
 	DecideRoad    DecisionKind = "road"    // any racer at a fork: take the high road; declining takes the low one
 )
 
 // Decision is an open ability prompt. It can be for a player whose turn it
 // isn't. Declining is always allowed, and is what happens on a timeout,
-// except for DecideThrow: then the server rolls.
+// except for DecideThrow: then the server rolls. Everybody may see a Decision
+// but the Roll of a DecideClaim, which is for its own player.
 type Decision struct {
 	PlayerID string       `json:"playerId"`
 	RacerID  string       `json:"racerId"`
@@ -161,6 +168,12 @@ type Decision struct {
 	Last     int          `json:"last,omitempty"`    // the last die of Roll, for the Hare
 	To       int          `json:"to,omitempty"`      // where the racer would end up
 	ToHigh   int          `json:"toHigh,omitempty"`  // the same by the high road, at a fork
+}
+
+// Spot is a space, on the high road of a fork or not.
+type Spot struct {
+	Pos  int  `json:"pos"`
+	High bool `json:"high,omitempty"`
 }
 
 // Runner is one racer in the current race. Everything here would be visible
@@ -181,7 +194,11 @@ type Runner struct {
 	Echoed   bool   `json:"echoed,omitempty"`   // Echo has moved, or Skuld has carved, this round
 	Resting  bool   `json:"resting,omitempty"`  // Arjuna shot last turn, so he must roll now
 	Rising   bool   `json:"rising,omitempty"`   // an Einherji that tripped: his Tokens count already, and clients show it when he gets up
-	Tokens   int    `json:"tokens,omitempty"`   // what Si Kabayan or Sisyphus adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted
+	Again    bool   `json:"again,omitempty"`    // Goldilocks takes another turn
+	Whale    string `json:"whale,omitempty"`    // the racer Ahab named
+	Foe      string `json:"foe,omitempty"`      // the racer Cyrano is alone with, once he has had his chance to duel it
+	Prints   []Spot `json:"prints,omitempty"`   // where Bunyan's footprints are, the oldest first
+	Tokens   int    `json:"tokens,omitempty"`   // what Si Kabayan or Sisyphus adds to his next move, or an Einherji to all of his; Ratatoskr's number; the trips Surtr has counted, or Cinderella's strikes; Faust's coins
 	Ring     bool   `json:"ring,omitempty"`     // bears Andvari's ring
 	Laurels  int    `json:"laurels,omitempty"`  // points picked up on the track
 	Coins    int    `json:"coins,omitempty"`    // points on its card: earned by its ability, or below 0 when robbed

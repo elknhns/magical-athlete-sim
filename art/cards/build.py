@@ -32,7 +32,7 @@ def hammer():                                # set symbol of the Norse pack: Tho
 # racers, title, set symbol, page file, artboard file, preview height
 SETS=[(RACERS,"Base set, 26 cards",laurel,"cards.html","CardsArt.dc.html",2210),
       (NUSANTARA,"Nusantara pack, 13 cards",kawung,"cards-nusantara.html","CardsNusantara.dc.html",1381),
-      (TALES,"Tall Tales pack, 4 cards",book,"cards-tales.html","CardsTales.dc.html",551),
+      (TALES,"Tall Tales pack, 14 cards",book,"cards-tales.html","CardsTales.dc.html",1381),
       (NORSE,"Norse pack, 12 cards",hammer,"cards-norse.html","CardsNorse.dc.html",1381)]
 def rr(x,y,w,h,q): return f'M{x+q} {y}H{x+w-q}A{q} {q} 0 0 1 {x+w} {y+q}V{y+h-q}A{q} {q} 0 0 1 {x+w-q} {y+h}H{x+q}A{q} {q} 0 0 1 {x} {y+h-q}V{y+q}A{q} {q} 0 0 1 {x+q} {y}Z'
 def art_hole():
@@ -70,7 +70,7 @@ def picture(key,canvas):                     # the canvas links its uploaded cop
     if hashlib.sha256(p.read_bytes()).hexdigest()!=sha: sys.exit(f"{p.name} differs from its copy on the canvas: upload it and update canvas_images.json")
     return url
 def card(r_,racers,symbol,canvas):
-    no,of=r_[0]-racers[0][0]+1,len(racers)       # printed as no/of
+    no,of=racers.index(r_)+1,len(racers)       # printed as no/of
     n,name,ab,text,SKY,_,OUT,INN,YEL,_=r_; key=slug(n,name); alt=f'{name} in a silly race scene'; k,ty=place(LAYOUT[key]); b=picture(key,canvas); a=art_hole(); fx=rr(X0,F,X1-X0,Y1-F,R); e=EDGE; m=e+BAND; q=m+L
     return f'''<article class="c k{n}" aria-label="{html.escape(name)}">
 <svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{alt}">

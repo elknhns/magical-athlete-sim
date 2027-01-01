@@ -1,7 +1,9 @@
 package engine
 
 import (
+	"hash/fnv"
 	"slices"
+	"strconv"
 
 	"github.com/mythmarathon/content"
 )
@@ -68,6 +70,16 @@ var botRank = map[string]int{
 	"hel":         13,
 	"ratatoskr":   16,
 	"jormungandr": 11,
+	"cyrano":      12,
+	"remora":      14,
+	"munchausen":  14,
+	"hatter":      10,
+	"bunyan":      9,
+	"ahab":        13,
+	"goldilocks":  15,
+	"cinderella":  12,
+	"faust":       13,
+	"springheel":  15,
 }
 
 // BotAct makes one move for playerID, if the game is waiting on them.
@@ -155,11 +167,45 @@ func (s *State) botAnswer(d *Decision) (use bool, target string) {
 		return lead != nil && lead.Pos > me.Pos, ""
 	case DecideWind:
 		return true, ""
+	case DecideDuel:
+		return true, ""
+	case DecideRide:
+		return gain > 0, ""
+	case DecideClaim:
+		return true, strconv.Itoa(s.botClaim(d.Roll))
+	case DecideDoubt:
+		return s.botDoubts(d.Roll), ""
+	case DecideWhale:
+		// The strongest is ahead the most, and worth the hunt.
+		return true, slices.MaxFunc(d.Targets, func(a, b string) int { return botRank[a] - botRank[b] })
+	case DecidePact:
+		return true, ""
 	case DecideRoad:
 		return s.botRoad(me, d), ""
 	}
 	return false, ""
 }
+
+// botChance is a number from 0 up to 1 that only depends on the state of the
+// dice and on salt. Drawing from the dice themselves would tell what they will show.
+func (s *State) botChance(salt string) float64 {
+	h := fnv.New64a()
+	h.Write(s.RNG)
+	h.Write([]byte(salt))
+	return float64(h.Sum64()%10000) / 10000
+}
+
+// botClaim: Munchausen lies about 2 in 5 of his low rolls. A doubt costs a liar
+// what he claimed and gives an honest one 2 more, so with more lies it would pay
+// to doubt him always, and with fewer never.
+func (s *State) botClaim(roll int) int {
+	if roll <= 3 && s.botChance("lie") < 0.4 {
+		return roll + 3
+	}
+	return roll
+}
+
+func (s *State) botDoubts(claim int) bool { return claim >= 4 && s.botChance("doubt") < 0.5 }
 
 // farBehind is how many spaces behind the leader a bot stops racing for a
 // place, and goes for the laurels instead.

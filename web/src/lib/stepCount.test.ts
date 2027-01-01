@@ -42,3 +42,16 @@ test("Sisyphus' boulder adds to his count, but shows none when it rolls back", (
   const back = logged({ type: "rolled", racerId: "sisyphus", value: 1 }, { type: "ability", racerId: "sisyphus", value: -3 });
   expect(stepCount(back, back[1], new Map(), none, true)).toBeUndefined();
 });
+
+test("carrying Remora takes 1 off, but never the last one", () => {
+  const log = logged({ type: "rolled", racerId: "hare", value: 4 }, { type: "ability", racerId: "remora", target: "hare" }, { type: "ability", racerId: "naga", target: "hare" });
+  expect(stepCount(log.slice(0, 2), log[1], new Map(), none, true)).toEqual({ racerId: "hare", was: 4, value: 3 });
+  expect(stepCount(log, log[2], new Map(), none, true)).toEqual({ racerId: "hare", was: 3, value: 2 });
+  const one = logged({ type: "rolled", racerId: "hare", value: 1 }, { type: "ability", racerId: "remora", target: "hare" });
+  expect(stepCount(one, one[1], new Map(), none, true)).toBeUndefined();
+});
+
+test("the strokes of Cinderella's clock are not her steps", () => {
+  const log = logged({ type: "rolled", racerId: "cinderella", value: 1 }, { type: "ability", racerId: "cinderella", value: 5 });
+  expect(stepCount(log, log[1], new Map(), none, true)).toBeUndefined();
+});

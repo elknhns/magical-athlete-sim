@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 	"sort"
+	"strconv"
 )
 
 // The racers' abilities, grouped by when they happen. What the players read
@@ -15,6 +16,8 @@ func (s *State) setOff(x *Runner) []Event {
 	switch x.RacerID {
 	case "andvari":
 		x.Ring = true
+	case "faust":
+		x.Tokens = 2
 	case "pegasus":
 		for !s.Board().IsCorner(x.Pos, false) {
 			x.Pos++
@@ -24,6 +27,24 @@ func (s *State) setOff(x *Runner) []Event {
 		return []Event{ability(x, nil, 0), e}
 	}
 	return nil
+}
+
+// nameWhale has Ahab name his whale, once everyone is on the start.
+func (s *State) nameWhale() {
+	a := s.runner("ahab")
+	if a == nil || a.Whale != "" || !a.racing() {
+		return
+	}
+	others := s.others(a)
+	if len(others) == 0 {
+		return
+	}
+	w := others[0]
+	if t := s.choose(a, DecideWhale, others); t != nil {
+		w = t
+	}
+	a.Whale = w.RacerID
+	s.emit(ability(a, w, 0))
 }
 
 // ---- At the start of a turn ----
@@ -47,6 +68,8 @@ func (s *State) startBonus(a *Runner) (bonus int, double bool) {
 
 func (s *State) startAbilities(a *Runner) {
 	switch {
+	case s.has(a, "cyrano"):
+		s.challenge(a)
 	case s.has(a, "medusa"):
 		targets := keep(s.within(a, 1, 2), func(r *Runner) bool { return !r.Tripped && s.canTrip(a, r) })
 		if t := s.choose(a, DecideStone, targets); t != nil {
@@ -111,6 +134,7 @@ func (s *State) openBox(a, t *Runner) {
 	e.Value = s.rollDie()
 	e.Dice, e.Ability, e.Auto = []int{e.Value}, a.RacerID, !thrown
 	s.emit(e)
+	s.chime(t, e.Value)
 	switch e.Value {
 	case 1:
 		s.trip(t, a)
@@ -153,6 +177,7 @@ func (r *Runner) takesPlaceOf(o *Runner) Move {
 func (s *State) swap(by *Runner, moves []Move) {
 	for _, m := range moves {
 		r := s.runner(m.RacerID)
+		s.tread(r)
 		r.Pos, r.High = m.To, m.High
 	}
 	e := event(EvSwapped, by)
@@ -161,6 +186,52 @@ func (s *State) swap(by *Runner, moves []Move) {
 	for _, m := range moves {
 		s.turnSun(s.runner(m.RacerID))
 	}
+}
+
+// reseat is swap for many racers, with the tiles they come to. Only those that
+// a tile moves on land there.
+func (s *State) reseat(a *Runner, moves []Move) {
+	s.swap(a, moves)
+	var blown []*Runner
+	for _, r := range append([]*Runner{a}, s.others(a)...) {
+		i := slices.IndexFunc(moves, func(m Move) bool { return m.RacerID == r.RacerID })
+		if i >= 0 && s.tile(r, moves[i].From) {
+			blown = append(blown, r)
+		}
+	}
+	for _, r := range blown {
+		s.land(r)
+	}
+	s.makeRoom()
+}
+
+// onePlaceOn is where the Mad Hatter sends everyone, himself included: to the
+// next space ahead that has somebody on it, and from the front one to the last.
+// As with Eris, it leaves out whoever can't be touched or moved back.
+func (s *State) onePlaceOn(a *Runner) (moves []Move) {
+	in := s.touchable(a, append(s.others(a), a))
+	sort.SliceStable(in, func(i, j int) bool { return in[i].Pos > in[j].Pos })
+	for len(in) > 0 {
+		front := in[0].Pos
+		able := keep(in, func(r *Runner) bool { return r.Pos < front || !s.has(r, "hermes") && !s.has(r, "gatotkaca") })
+		if len(able) == len(in) {
+			break
+		}
+		in = able
+	}
+	var next *Runner // on the space ahead of r's
+	for i, r := range in {
+		if i > 0 && in[i-1].Pos > r.Pos {
+			next = in[i-1]
+		}
+		switch last := in[len(in)-1]; {
+		case next != nil:
+			moves = append(moves, r.takesPlaceOf(next))
+		case last.Pos < r.Pos:
+			moves = append(moves, r.takesPlaceOf(last))
+		}
+	}
+	return moves
 }
 
 // replaceRoll offers a the power it has instead of a normal roll. It
@@ -203,18 +274,7 @@ func (s *State) replaceRoll(a *Runner) bool {
 		if s.ask(prompt(a, DecideDiscord, d)).Use {
 			a.UsedOnce = true
 			s.emit(ability(a, nil, 0))
-			s.swap(a, moves)
-			var blown []*Runner
-			for _, r := range append([]*Runner{a}, s.others(a)...) {
-				i := slices.IndexFunc(moves, func(m Move) bool { return m.RacerID == r.RacerID })
-				if i >= 0 && s.tile(r, moves[i].From) {
-					blown = append(blown, r)
-				}
-			}
-			for _, r := range blown {
-				s.land(r)
-			}
-			s.makeRoom()
+			s.reseat(a, moves)
 			return true
 		}
 	case s.has(a, "kancil"):
@@ -248,7 +308,102 @@ func (s *State) replaceRoll(a *Runner) bool {
 	return true
 }
 
+// boast: Munchausen rolls in secret and says what it was, and the next player
+// may doubt it. What he says counts as his roll, unless he is caught lying. If
+// he told the truth, the doubt speeds him up.
+func (s *State) boast(a *Runner) (rolled []int, caught bool) {
+	die := s.rollDie()
+	claim := die
+	var faces []string
+	for v := range 6 {
+		faces = append(faces, strconv.Itoa(v+1))
+	}
+	if ans := s.ask(prompt(a, DecideClaim, Decision{Roll: die, Targets: faces, Choose: true})); ans.Use {
+		claim, _ = strconv.Atoi(ans.Target)
+	}
+	says := ability(a, nil, claim)
+	says.Dice = []int{claim}
+	s.emit(says)
+	next := s.others(a)
+	if len(next) == 0 || !s.ask(prompt(next[0], DecideDoubt, Decision{Roll: claim, Targets: []string{a.RacerID}})).Use {
+		return []int{claim}, false
+	}
+	e := event(EvRolled, a)
+	e.Value, e.Dice, e.Ability = die, []int{die}, a.RacerID
+	s.emit(e)
+	if die != claim {
+		s.emit(ability(a, nil, -claim))
+		return []int{die}, true
+	}
+	s.Race.Bonus += 2
+	return []int{die}, false
+}
+
 // ---- When someone else rolls ----
+
+// midnight is how many 1s Cinderella's clock waits for.
+const midnight = 5
+
+// chime: r has rolled these dice, and Cinderella's clock strikes for every 1.
+func (s *State) chime(r *Runner, dice ...int) {
+	c := s.runner("cinderella")
+	if c == nil || !c.racing() {
+		return
+	}
+	for _, v := range dice {
+		if v == 1 && c.Tokens < midnight && !s.raceOver() {
+			c.Tokens++
+			if c.Tokens < midnight || c.Cursed {
+				s.emit(ability(c, r, c.Tokens))
+			}
+			s.strikeTwelve()
+		}
+	}
+}
+
+// strikeTwelve gives Cinderella her point and ends the race once the clock has struck often enough. Racers on
+// the same space finish in turn order, from the active one.
+func (s *State) strikeTwelve() {
+	c := s.runner("cinderella")
+	if c == nil || !s.has(c, "cinderella") || c.Tokens < midnight || s.raceOver() {
+		return
+	}
+	c.Coins++
+	s.emit(ability(c, nil, midnight))
+	left := s.others(nil)
+	sort.SliceStable(left, func(i, j int) bool { return left[i].Pos > left[j].Pos })
+	for _, r := range left {
+		if !s.raceOver() {
+			s.finish(r)
+		}
+	}
+}
+
+// hitch: x is about to walk off on its own turn, and Remora may ride along.
+func (s *State) hitch(x *Runner, steps, roll int) *Runner {
+	r := s.owner("remora", x)
+	if r == nil || x != s.Active() || r.Tripped || r.Pos == 0 || steps < 1 || !s.together(r, x) || s.sheltered(x) || s.raceOver() {
+		return nil
+	}
+	to, _ := s.reach(x, max(1, steps-1), roll, x.High)
+	if to <= x.Pos || !s.ask(prompt(r, DecideRide, Decision{Roll: roll, Targets: []string{x.RacerID}, To: to})).Use {
+		return nil
+	}
+	s.emit(ability(r, x, 0))
+	return r
+}
+
+// carry brings Remora to where x ended up.
+func (s *State) carry(r, x *Runner) {
+	if x.Out || s.together(r, x) {
+		return
+	}
+	from := r.Pos
+	if s.place(r, x.Pos, how{by: r, beside: x}) {
+		s.tile(r, from)
+		s.land(r)
+	}
+}
 
 // earshot is how far away Echo hears another racer.
 const earshot = 3
@@ -304,6 +459,12 @@ func (s *State) pass(x *Runner, passed []*Runner) {
 		}
 	}
 	switch {
+	case s.has(x, "ahab") && !x.UsedOnce:
+		if i := slices.IndexFunc(passed, func(r *Runner) bool { return r.RacerID == x.Whale }); i >= 0 {
+			x.UsedOnce = true
+			x.Coins++
+			s.emit(ability(x, passed[i], 1))
+		}
 	case s.has(x, "robin") && len(passed) > 0:
 		rich := s.leader(x)
 		s.emit(ability(x, rich, 0))
@@ -378,6 +539,11 @@ func (s *State) arrive(x *Runner, bumped bool) {
 			}
 		}
 	}
+	if b := s.owner("bunyan", x); b != nil && x.racing() && slices.ContainsFunc(b.Prints, func(p Spot) bool {
+		return s.together(x, &Runner{Pos: p.Pos, High: p.High})
+	}) {
+		s.spring(x, b)
+	}
 	if s.has(x, "horseman") && x.Pos > 0 {
 		for _, o := range s.within(x, 0, 0) {
 			s.spring(o, x)
@@ -388,6 +554,83 @@ func (s *State) arrive(x *Runner, bumped bool) {
 	}
 	s.fight(x)
 	s.takeRing(x)
+	if c := s.runner("cyrano"); c != nil && x.racing() && s.together(c, x) {
+		s.challenge(c)
+	}
+}
+
+// tread: r is about to leave its space, where Bunyan leaves a footprint.
+func (s *State) tread(r *Runner) {
+	if r.RacerID == "bunyan" && r.Pos > 0 {
+		// A new slice: a step that runs again needs the old one.
+		n := len(r.Prints)
+		r.Prints = append(slices.Clone(r.Prints[max(0, n-2):]), Spot{Pos: r.Pos, High: r.High})
+	}
+}
+
+// rival is the one racer Cyrano is alone with, if he may challenge it.
+func (s *State) rival(c *Runner) *Runner {
+	if !s.has(c, "cyrano") || c.Pos == 0 || c.Tripped || s.raceOver() {
+		return nil
+	}
+	if foes := s.within(c, 0, 0); len(foes) == 1 && !s.sheltered(foes[0]) {
+		return foes[0]
+	}
+	return nil
+}
+
+// leftAlone: a crowd on Cyrano's space has come down to one other racer. He
+// had his chance already if they met alone.
+func (s *State) leftAlone() {
+	c := s.runner("cyrano")
+	if c == nil {
+		return
+	}
+	if foe := s.rival(c); foe == nil {
+		c.Foe = ""
+	} else if foe.RacerID != c.Foe {
+		s.challenge(c)
+	}
+}
+
+// challenge: Cyrano may duel the racer he is alone with. He gets the chance
+// when they meet, when the others leave, and at the start of his turn.
+func (s *State) challenge(c *Runner) {
+	foe := s.rival(c)
+	if foe == nil {
+		return
+	}
+	c.Foe = foe.RacerID
+	if !s.ask(prompt(c, DecideDuel, Decision{Targets: []string{foe.RacerID}})).Use {
+		return
+	}
+	s.emit(ability(c, foe, 0))
+	mine := s.fence(c, c, false)
+	theirs := s.fence(foe, c, !s.ask(prompt(foe, DecideThrow, Decision{Roll: mine, Targets: []string{c.RacerID}})).Use)
+	switch {
+	case mine > theirs:
+		s.trip(foe, c)
+		s.shift(c, mine-theirs, c)
+	case theirs > mine:
+		s.shift(foe, theirs-mine, c)
+	}
+	if mine == 6 {
+		s.hut(c)
+	}
+	if theirs == 6 {
+		s.hut(foe)
+	}
+}
+
+// fence is r's roll in Cyrano's duel. Like the one for Pandora's box it moves
+// nobody by itself, so only Baba Yaga and Cinderella care about it.
+func (s *State) fence(r, c *Runner, auto bool) int {
+	e := event(EvRolled, r)
+	e.Value = s.rollDie()
+	e.Dice, e.Ability, e.Auto = []int{e.Value}, c.RacerID, auto
+	s.emit(e)
+	s.chime(r, e.Value)
+	return e.Value
 }
 
 // fight: an Einherji trips when he and another racer meet on a space.
@@ -525,9 +768,11 @@ func (s *State) trade(x, t *Runner) {
 // ---- Once things have calmed down ----
 
 // settle is what has to wait until a move or a start of a turn is over: Hel's
-// moves, Kumbakarna's room, and Surtr's count if a curse kept him from it.
+// moves, Kumbakarna's room, and Surtr's count or Cinderella's clock if a curse
+// kept them from it.
 func (s *State) settle() {
 	s.doom()
+	s.strikeTwelve()
 	s.makeRoom()
 	for ; s.Race.Fallen > 0 && !s.raceOver(); s.Race.Fallen-- {
 		if h := s.runner("hel"); h != nil && s.has(h, "hel") && !h.Tripped {

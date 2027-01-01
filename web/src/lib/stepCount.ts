@@ -1,3 +1,4 @@
+import { isMidnight } from "./effects";
 import type { GameEvent } from "./protocol";
 import type { Logged } from "./useRoom";
 
@@ -11,13 +12,16 @@ export interface StepCount {
 
 /** How far a racer was about to go before this point: its roll, or what an ability made of it. */
 function planned(before: Logged[], racerId: string): number | undefined {
+  let less = 0;
   for (const { event: e } of [...before].reverse()) {
     if (e.type === "ability" && e.racerId === "naga" && e.target === racerId) continue;
-    if (e.type === "ability" && e.racerId === "andvari" && e.target === racerId && (e.value ?? 0) > 0) return e.value;
+    // Whoever carries Remora goes 1 less, but always at least 1.
+    if (e.type === "ability" && e.racerId === "remora" && e.target === racerId) less = 1;
+    if (e.type === "ability" && e.racerId === "andvari" && e.target === racerId && (e.value ?? 0) > 0) return Math.max(1, e.value! - less);
     if (e.racerId !== racerId) continue;
     if (e.type === "moved" || e.type === "skipped" || e.type === "slept") break;
-    if (e.type === "rolled" && !e.ability) return e.value;
-    if (e.type === "ability" && e.value && (!e.target || racerId === "echo")) return e.value;
+    if (e.type === "rolled" && !e.ability) return e.value && Math.max(1, e.value - less);
+    if (e.type === "ability" && e.value && (!e.target || racerId === "echo")) return Math.max(1, e.value - less);
   }
   // The Tortoise always goes 3.
   return racerId === "tortoise" ? 3 : undefined;
@@ -28,14 +32,15 @@ function changed(shown: Logged[], now: Logged): StepCount | undefined {
   const e = now.event;
   if (e.type !== "ability") return undefined;
   const before = shown.filter((x) => x.seq < now.seq);
-  if (e.racerId === "naga" && e.target) {
+  if ((e.racerId === "naga" || e.racerId === "remora") && e.target) {
     const was = planned(before, e.target);
-    return was ? { racerId: e.target, was, value: was - 1 } : undefined;
+    return was && was > 1 ? { racerId: e.target, was, value: was - 1 } : undefined;
   }
   if (e.racerId === "andvari" && e.target && (e.value ?? 0) > 0) {
     const was = planned(before, e.target);
     return was ? { racerId: e.target, was, value: e.value! } : undefined;
   }
+  if (isMidnight(e)) return undefined; // that number is the clock's
   // With a target, the number is about something else. Below 0, it goes back instead of taking its steps.
   if (!e.racerId || e.target || !e.value || e.value < 0) return undefined;
   const was = planned(before, e.racerId);

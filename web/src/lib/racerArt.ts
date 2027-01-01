@@ -46,7 +46,7 @@ export const BOOK = ["M11 6.6C8.4 4.2 5 3.6 1.6 4.4V18.6C5 17.8 8.4 18.2 11 20.6
 export const HAMMER = "M10 2H14V11H19.5L22 14V21H14.5L12 22.5L9.5 21H2V14L4.5 11H10Z";
 
 /** Cards in each set. */
-export const SET_SIZE = { base: 26, nusantara: 13, tales: 4, norse: 12 };
+export const SET_SIZE = { base: 26, nusantara: 13, tales: 14, norse: 12 };
 
 export const RACER_ART: Partial<Record<string, RacerArt>> = {
   medusa: { pack: "base", no: 1, sky: "#ff9ec4", frame: "#12a08f", inner: "#ff6a4d", accent: "#ffd23f", text: "#4a1d96", ability: "#b3124e", x: -0.62, y: 21.24, width: 281.25, height: 312.5 },
@@ -104,4 +104,14 @@ export const RACER_ART: Partial<Record<string, RacerArt>> = {
   sleipnir: { pack: "norse", no: 10, sky: "#ffdf9e", frame: "#4a3f8a", inner: "#ff6fa5", accent: "#c9f0ff", text: "#3e3575", ability: "#3e3575", x: -0.62, y: 15.74, width: 281.25, height: 312.5 },
   jormungandr: { pack: "norse", no: 11, sky: "#fff0b0", frame: "#0f4a55", inner: "#ff5c4d", accent: "#ffd98a", text: "#0d3f49", ability: "#0d3f49", x: -0.62, y: 17.57, width: 281.25, height: 312.5 },
   hel: { pack: "norse", no: 12, sky: "#ffd8ec", frame: "#1f4a3a", inner: "#b06fe0", accent: "#d8ffd9", text: "#1a3e31", ability: "#1a3e31", x: 2.8, y: 25.73, width: 274.39, height: 304.88 },
+  cyrano: { pack: "tales", no: 5, sky: "#ffe6a6", frame: "#5c1a3a", inner: "#3fa66b", accent: "#ffd24a", text: "#4c1530", ability: "#4c1530", x: -0.62, y: 29.54, width: 281.25, height: 312.5 },
+  remora: { pack: "tales", no: 6, sky: "#ffeab0", frame: "#0f4a6b", inner: "#ff8fb8", accent: "#ffe27a", text: "#0d3f5c", ability: "#0d3f5c", x: -0.62, y: 17.94, width: 281.25, height: 312.5 },
+  munchausen: { pack: "tales", no: 7, sky: "#ffe0b0", frame: "#23503a", inner: "#e0453a", accent: "#ffe08a", text: "#1d4330", ability: "#1d4330", x: 14.76, y: 31.37, width: 250.48, height: 278.31 },
+  hatter: { pack: "tales", no: 8, sky: "#d6efc0", frame: "#8a1f6a", inner: "#37b27a", accent: "#ffe27a", text: "#731a58", ability: "#731a58", x: 2.53, y: 22.35, width: 274.93, height: 305.48 },
+  bunyan: { pack: "tales", no: 9, sky: "#fff0b8", frame: "#7c2414", inner: "#f0b02e", accent: "#ffdf95", text: "#671e11", ability: "#671e11", x: 10.69, y: 23.5, width: 258.61, height: 287.35 },
+  ahab: { pack: "tales", no: 10, sky: "#ffd8c2", frame: "#1d3557", inner: "#e9573f", accent: "#cfeef5", text: "#182c49", ability: "#182c49", x: -0.62, y: 27.71, width: 281.25, height: 312.5 },
+  goldilocks: { pack: "tales", no: 11, sky: "#cdeee4", frame: "#a83a1c", inner: "#ffc933", accent: "#fff0a8", text: "#8a2f16", ability: "#8a2f16", x: -0.62, y: 18.92, width: 281.25, height: 312.5 },
+  cinderella: { pack: "tales", no: 12, sky: "#dcd8f7", frame: "#2c2f6b", inner: "#ffb52e", accent: "#ffd9ec", text: "#25285b", ability: "#25285b", x: 6.23, y: 35.75, width: 267.55, height: 297.27 },
+  faust: { pack: "tales", no: 13, sky: "#f6e3b4", frame: "#4a1d12", inner: "#d8322b", accent: "#ffd23f", text: "#3f190f", ability: "#3f190f", x: -0.62, y: 23.56, width: 281.25, height: 312.5 },
+  springheel: { pack: "tales", no: 14, sky: "#f9d9e6", frame: "#2b2b3d", inner: "#7ed957", accent: "#d9f7a8", text: "#2b2b3d", ability: "#2b2b3d", x: 12.93, y: 37.12, width: 254.13, height: 282.37 },
 };

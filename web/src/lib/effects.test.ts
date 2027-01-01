@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { RACERS } from "./content";
 import { effectAt, EFFECTS, lossOf, lying, originOf } from "./effects";
+import type { GameEvent } from "./protocol";
 
 test("every racer has an effect with a prop that no other racer uses", () => {
   expect(Object.keys(EFFECTS).sort()).toEqual(RACERS.map((r) => r.id).sort());
@@ -31,4 +32,11 @@ test("Sisyphus only shouts when the boulder gets away from him", () => {
 
 test("the Hare's earlier dice stay on the table when he rolls on", () => {
   expect([[2], [2, 4], [2, 4, 5]].map((dice) => lying({ type: "rolled", racerId: "hare", dice }))).toEqual([0, 1, 2]);
+});
+
+test("some of the Tall Tales do more than one thing", () => {
+  const at = (racerId: string, more: Partial<GameEvent>) => effectAt({ type: "ability", racerId, ...more });
+  expect([at("munchausen", { value: 6, dice: [6] }), at("munchausen", { value: 8 }), at("munchausen", { value: -6 })].map((fx) => fx.word)).toEqual(["TRUST ME!", "TRUE!", "LIAR!"]);
+  expect([at("ahab", { target: "hare" }), at("ahab", { target: "hare", value: 1 })].map((fx) => fx.motion)).toEqual(["cast", "emblem"]);
+  expect([at("cinderella", { target: "hare", value: 4 }), at("cinderella", { value: 5 })].map((fx) => fx.word)).toEqual(["BONG!", "MIDNIGHT!"]);
 });

@@ -29,8 +29,10 @@ import type { GameEvent } from "./protocol";
  * - coil: the glyphs circle the target
  * - inferno: the whole board burns, and the racer laughs
  * - wall: a serpent closes a circle round its space
+ * - duel: two rapiers clash over the racer and its target
+ * - toll: a big clock strikes
  */
-export type Motion = "burst" | "fountain" | "drift" | "streak" | "rise" | "strike" | "tumble" | "emblem" | "wings" | "chomp" | "swap" | "chain" | "gale" | "cast" | "steal" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "reap" | "dawn" | "coil" | "inferno" | "wall";
+export type Motion = "burst" | "fountain" | "drift" | "streak" | "rise" | "strike" | "tumble" | "emblem" | "wings" | "chomp" | "swap" | "chain" | "gale" | "cast" | "steal" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "reap" | "dawn" | "coil" | "inferno" | "wall" | "duel" | "toll";
 
 /** When Surtr goes "Ha!", in seconds after the board catches fire. */
 export const LAUGHS = [2, 2.65, 3.3];
@@ -103,14 +105,40 @@ export const EFFECTS: Record<string, Effect> = {
   jormungandr: { motion: "wall", glyph: "fang", tone: "#2fb8a8" },
   hel: { motion: "rise", glyph: "skull", tone: "#e9f3ff" },
   naga: { motion: "coil", glyph: "snake", tone: "#3fbf5a" },
+  cyrano: { motion: "duel", glyph: "rapier", tone: "#e6eefc", word: "EN GARDE!" },
+  remora: { motion: "cast", glyph: "remora", tone: "#8fb4c9", word: "SLURP!" },
+  munchausen: { motion: "streak", glyph: "cannonball", tone: "#8f9ac0", word: "TRUST ME!" },
+  hatter: { motion: "coil", glyph: "teacup", tone: "#ffffff", word: "TEA TIME!" },
+  bunyan: { motion: "strike", glyph: "bootprint", tone: "#b8763a", word: "TIMBER!", shake: true },
+  ahab: { motion: "emblem", glyph: "whale", tone: "#f4f8ff", word: "+1" },
+  goldilocks: { motion: "emblem", glyph: "porridge", tone: "#7fc4ff", word: "JUST RIGHT!" },
+  cinderella: { motion: "toll", glyph: "clock", tone: "#ffd23f", word: "BONG!" },
+  faust: { motion: "rise", glyph: "pact", tone: "#ff4a3d", word: "DEAL!" },
+  springheel: { motion: "fountain", glyph: "spring", tone: "#c9d3e6", word: "BOING!" },
 };
 
 export const effectOf = (racerId: string | undefined): Effect => EFFECTS[racerId ?? ""] ?? { motion: "burst", glyph: "star", tone: "#ffd23f" };
 
-/** The effect of this event: Sisyphus only shouts when his boulder gets away from him. */
+/** Cinderella's clock has struck for the last time. */
+export const isMidnight = (e: GameEvent) => e.type === "ability" && e.racerId === "cinderella" && !e.target;
+
+/** The effect of this event, as some abilities do more than one thing. */
 export function effectAt(e: GameEvent): Effect {
   const fx = effectOf(e.racerId);
-  return e.racerId === "sisyphus" && (e.value ?? 0) > 0 ? { ...fx, word: undefined, shake: false } : fx;
+  const n = e.value ?? 0;
+  switch (e.racerId) {
+    case "sisyphus": // only shouts when his boulder gets away from him
+      return n > 0 ? { ...fx, word: undefined, shake: false } : fx;
+    case "munchausen": // says a number (with dice), is caught lying, or turns out to be honest
+      if (n < 0) return { ...fx, motion: "strike", word: "LIAR!", shake: true };
+      return e.dice ? fx : { ...fx, word: "TRUE!" };
+    case "ahab": // names his whale, and later passes it
+      return n ? fx : { ...fx, motion: "cast", word: "THAR SHE BLOWS!" };
+    case "cinderella":
+      return isMidnight(e) ? { ...fx, word: "MIDNIGHT!", shake: true } : fx;
+    default:
+      return fx;
+  }
 }
 
 /** Racers that throw their dice one after the other. The last one stays on the table (see remembered in turn.go). */
@@ -127,6 +155,9 @@ const byDavy = (e: GameEvent | undefined) => e?.type === "moved" && !!e.leap && 
 export const isDrag = (e: GameEvent | undefined) => byDavy(e) && e?.racerId !== "davyjones";
 /** His own move there. It has been shown with the one before. */
 export const isDragger = (e: GameEvent | undefined) => byDavy(e) && e?.racerId === "davyjones";
+
+/** Remora arrives with the racer she rides on. It has been shown with that racer's own move: see usePlayback. */
+export const isRide = (e: GameEvent | undefined) => e?.type === "moved" && e.racerId === "remora" && e.ability === "remora";
 
 /** Points that an ability takes from a player: whose racer loses them, and which racer gets them, if any. The server's losesPoints (pace.go) follows this. */
 export function lossOf(e: GameEvent | undefined): { racerId: string; points: number; to?: string } | undefined {

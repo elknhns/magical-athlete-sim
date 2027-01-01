@@ -1,6 +1,6 @@
 // What the rest of the game sounds like: dice, tiles, abilities and jingles.
 import { isOnce } from "../content";
-import { effectAt, effectOf, isDrag, isDragger, isSpeared, LAUGHS, lossOf, lying, type Motion } from "../effects";
+import { effectAt, effectOf, isDrag, isDragger, isMidnight, isSpeared, LAUGHS, lossOf, lying, type Motion } from "../effects";
 import type { GameEvent } from "../protocol";
 import { lossAt, UNDER_MS } from "../usePlayback";
 import { stepOf } from "./steps";
@@ -54,6 +54,9 @@ function ha(at: number, hz: number, length: number): Sound {
   ];
 }
 
+/** One stroke of a big clock. */
+const STROKE: Sound = [...bell(196, 1.2, 0.6), ...bell(294, 0.8, 0.26), noise(1200, 0.04, 0.5, { q: 2 })];
+
 /** How each kind of ability sounds. High is 1 for most racers, and a little more or less to tell them apart. */
 const MOTIONS: Record<Motion, (high: number) => Sound> = {
   burst: (h) => [noise([700, 3200], 0.22, 0.5, { attack: 0.05 }), ...[0, 0.06, 0.12, 0.18].map((at, i) => tone("triangle", 523 * h * [1, 1.25, 1.5, 2][i], 0.16, 0.32, { at }))],
@@ -96,6 +99,14 @@ const MOTIONS: Record<Motion, (high: number) => Sound> = {
     thud(70, 0.6, 1, 1.25),
     noise([500, 200], 0.4, 0.9, { at: 1.25, q: 0.7 }),
   ],
+  // Steel on steel, three times, and then they slide apart.
+  duel: () => [
+    noise([1200, 5200], 0.24, 0.4, { attack: 0.1, q: 1.2 }),
+    ...[0.3, 0.56, 0.82].flatMap((at, i) => [...bell(2300 + i * 330, 0.28, 0.3, at), ...bell(3170 + i * 270, 0.2, 0.2, at), noise(5200, 0.04, 0.9, { at, q: 1.5 })]),
+    noise([6500, 2800], 0.3, 0.3, { at: 0.84, q: 3 }),
+  ],
+  // Tick, tock, and it strikes.
+  toll: () => [...knock(0, 0.5, 2300), ...knock(0.2, 0.5, 1800), ...later(0.4, STROKE)],
   coil: (h) => [tone("sine", [330 * h, 990 * h], 0.28, 0.4, { wobble: [12, 0.08] }), tone("sine", [990 * h, 440 * h], 0.3, 0.4, { at: 0.26, wobble: [12, 0.08] })],
 };
 
@@ -115,14 +126,29 @@ const SHOUTS: Record<string, Sound> = {
   einherji: [...bell(1250, 0.4, 0.35), ...bell(1610, 0.3, 0.25, 0.12), thud(130, 0.2, 0.8, 0.1)],
   sleipnir: Array.from({ length: 8 }, (_, i) => noise(700 + (i % 2) * 250, 0.045, 0.7, { at: i * 0.07 })),
   hel: [tone("sine", [330, 300], 0.8, 0.35, { attack: 0.15, wobble: [5, 0.03] }), tone("sine", [392, 350], 0.8, 0.25, { attack: 0.2, wobble: [5.5, 0.03] }), ...bell(147, 0.9, 0.35)],
+  cyrano: [noise([700, 3400], 0.18, 0.4, { at: 0.02, attack: 0.05 })],
+  remora: [noise([400, 2600], 0.26, 0.6, { at: 0.42, attack: 0.18, q: 2.5 }), tone("sine", [260, 980], 0.09, 0.5, { at: 0.68 })],
+  // The cannon goes off.
+  munchausen: [thud(85, 0.5, 1), noise([900, 200], 0.4, 0.9, { q: 0.6 })],
+  // Cups and spoons.
+  hatter: [0.05, 0.17, 0.24, 0.41, 0.53].flatMap((at, i) => bell(2093 * [1, 1.26, 1.5, 1.12, 1.68][i], 0.16, 0.24, at)),
+  // A tree creaks, and comes down.
+  bunyan: [tone("sawtooth", [140, 95], 0.4, 0.3, { soft: 1100, attack: 0.1, wobble: [31, 0.12] }), noise([3000, 700], 0.3, 0.6, { at: 0.4 }), thud(62, 0.6, 1, 0.56)],
+  // It blows, and sings.
+  ahab: [noise([900, 3600], 0.5, 0.5, { attack: 0.1, q: 0.8 }), tone("sine", [190, 420], 0.5, 0.45, { at: 0.2, attack: 0.15, wobble: [5, 0.04] }), tone("sine", [420, 240], 0.4, 0.4, { at: 0.6, attack: 0.08, wobble: [5, 0.04] })],
+  // A spoon rings on a bowl: mmm!
+  goldilocks: [...bell(1760, 0.2, 0.24), ...bell(1760, 0.25, 0.24, 0.13), tone("triangle", [330, 440], 0.4, 0.4, { at: 0.35, attack: 0.08, soft: 900 })],
+  // The devil chuckles, and a coin drops.
+  faust: [...[0.1, 0.24, 0.38, 0.52].map((at, i) => tone("sawtooth", [150 - i * 8, 105 - i * 6], 0.11, 0.8, { at, mouth: 640, q: 3, attack: 0.02 })), ...bell(2637, 0.3, 0.26, 0.62), ...bell(2637, 0.2, 0.18, 0.76)],
+  springheel: [tone("triangle", [140, 620], 0.6, 0.6, { wobble: [16, 0.22] })],
   babayaga: [tone("square", [620, 1000], 0.1, 0.24, { soft: 2400 }), tone("square", [700, 520], 0.08, 0.2, { soft: 2400, at: 0.14 })],
 };
 
 /** 0.8 to 1.3, always the same for a racer. */
 const highOf = (id: string) => 0.8 + ([...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 11) / 20;
 
-function ability(id: string, quiet = false): Sound {
-  const effect: Sound = [...MOTIONS[effectOf(id).motion](highOf(id)), ...(quiet ? [] : (SHOUTS[id] ?? []))];
+function ability(id: string, motion: Motion, quiet = false): Sound {
+  const effect: Sound = [...MOTIONS[motion](highOf(id)), ...(quiet ? [] : (SHOUTS[id] ?? []))];
   if (!isOnce(id)) return later(0.1, effect);
   // The big card builds up first; the effect comes when it is gone.
   const roll = Array.from({ length: 20 }, (_, i) => noise(1800, 0.05, 0.08 + i * 0.014, { at: 0.1 + i * 0.075 }));
@@ -221,8 +247,9 @@ export function soundOf(e: GameEvent): Sound | undefined {
       return e.ability === "hare" ? SNORE : [tone("triangle", [420, 700], 0.18, 0.6), noise(1100, 0.05, 0.5, { at: 0.12 })];
     case "ability":
       // A spear whistles in, and sticks.
+      if (isMidnight(e)) return [...ability("cinderella", "toll"), ...[0.62, 1.1].flatMap((at) => later(at, STROKE)), ...[1568, 1976, 2349, 3136].flatMap((f, i) => bell(f, 0.4, 0.16, 0.7 + i * 0.08))];
       if (isSpeared(e)) return [tone("sine", [1900, 700], 0.26, 0.3, { at: 0.46 }), noise([3800, 900], 0.26, 0.5, { at: 0.46, attack: 0.1 }), thud(150, 0.2, 1, 0.72), noise(1300, 0.06, 0.9, { at: 0.72, q: 2 }), tone("triangle", [210, 180], 0.5, 0.4, { at: 0.74, wobble: [19, 0.12] })];
-      return e.racerId ? [...ability(e.racerId, !!effectOf(e.racerId).word && !effectAt(e).word), ...(lossOf(e) ? later(lossAt(e) / 1000, LOSS) : [])] : undefined;
+      return e.racerId ? [...ability(e.racerId, effectAt(e).motion, !!effectOf(e.racerId).word && !effectAt(e).word), ...(lossOf(e) ? later(lossAt(e) / 1000, LOSS) : [])] : undefined;
     case "blocked":
       return [tone("square", 740, 0.3, 0.2, { soft: 3500 }), tone("square", 1107, 0.24, 0.16, { soft: 3500 }), noise(4200, 0.12, 0.6, { q: 2 }), thud(190, 0.12, 0.4)];
     case "flipped":

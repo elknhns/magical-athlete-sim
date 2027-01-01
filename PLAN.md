@@ -34,7 +34,7 @@ All numbers live in one rules config so they are easy to tune.
 
 ## 3. Roster and boards
 
-55 racers: a base set of 26, a Nusantara pack of 13, a Tall Tales pack of 4 and a Norse pack of 12. Characters are mythological, folklore, or public-domain literary figures, with original abilities. The list with rulings is in [docs/roster-v2.md](docs/roster-v2.md); the eight boards and their tiles are in [docs/boards.md](docs/boards.md); how the code is set up for both is in [docs/tech-design.md](docs/tech-design.md).
+65 racers: a base set of 26, a Nusantara pack of 13, a Tall Tales pack of 14 and a Norse pack of 12. Characters are mythological, folklore, or public-domain literary figures, with original abilities. The list with rulings is in [docs/roster-v2.md](docs/roster-v2.md); the eight boards and their tiles are in [docs/boards.md](docs/boards.md); how the code is set up for both is in [docs/tech-design.md](docs/tech-design.md).
 
 What players read (names, ability texts, boards) lives in [`content/`](content), and both the server and the website use it from there.
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react";
 import type { Timer } from "@/lib/useRoom";
 import { Logo } from "./Logo";
+import { Signature } from "./Signature";
 
 const BUTTONS = {
   primary: "bg-accent text-white",
@@ -54,6 +55,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </p>
       </Link>
       {children}
+      <Signature />
     </main>
   );
 }
