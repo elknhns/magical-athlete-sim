@@ -558,8 +558,8 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
   }
 
   const fx = { ...effectAt(event) };
-  // The ring goes from its bearer to whoever takes it. Otherwise it only shines over the bearer.
-  if (event.racerId === "andvari") Object.assign(fx, event.value ? { motion: "emblem", word: event.value > 0 ? "+2" : undefined } : { motion: "steal" });
+  // The ring goes from its bearer to whoever takes it. Otherwise it shines on the bearer, who wears it: see Worn.
+  if (event.racerId === "andvari") Object.assign(fx, event.value ? { motion: "wear", word: event.value > 0 ? "+2" : undefined } : { motion: "steal" });
   const start = isOnce(event.racerId) ? DELAY_ONCE : DELAY;
   const targets = targetsOf(event, pending).flatMap((id) => at(id) ?? []);
   const glyph = <Glyph name={fx.glyph} tone={fx.tone} />;
@@ -765,6 +765,10 @@ export function BoardEffects({ event, pending, at, cell, kick, jumps, width, hei
           </span>
         </>
       );
+      break;
+    case "wear":
+      // The prop is drawn with its token: see Worn.
+      art = <Ring at={from} size={cell * 2.8} tone={fx.tone} delay={start} />;
       break;
     case "wings":
       art = [-1, 1].map((side) => (

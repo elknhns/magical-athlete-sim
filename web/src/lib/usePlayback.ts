@@ -173,7 +173,7 @@ function ride(runners: Runner[], mount: string | undefined): Runner[] {
 /** What each trip adds to an Einherji's moves. */
 const RISE = 2;
 
-/** Bunyan's footprints before he left this space. The start gets none. */
+/** Bunyan's footprints before he left this space. The start gets none, and neither does a tile that moves him on. */
 const unprinted = (r: Runner, from: number) => (from > 0 ? r.prints?.slice(0, -1) : r.prints);
 
 /** The runners as they were before these events, which come after the ones shown. */
@@ -190,7 +190,7 @@ function undo(runners: Runner[], events: GameEvent[], shown: Logged[]): Runner[]
       case "moved":
         r.pos = e.from ?? 0;
         r.high = e.fromHigh;
-        r.prints = unprinted(r, r.pos);
+        if (!e.tile) r.prints = unprinted(r, r.pos);
         break;
       case "ability": {
         // Points that an ability gives, takes or loses.
@@ -216,6 +216,8 @@ function undo(runners: Runner[], events: GameEvent[], shown: Logged[]): Runner[]
         if (e.racerId === "andvari" && e.source) {
           for (const x of before.values()) if (x.racerId === e.source || x.racerId === e.target) x.ring = x.racerId === e.source;
         }
+        const named = e.racerId === "cassandra" ? before.get(e.target ?? "") : undefined;
+        if (named) named.cursed = false;
         const robbed = e.racerId === "tuyul" ? before.get(e.target ?? "") : undefined;
         const dragged = e.racerId === "davyjones" ? before.get(e.target ?? "") : undefined;
         if (dragged) dragged.coins = (dragged.coins ?? 0) + n;

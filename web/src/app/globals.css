@@ -555,6 +555,100 @@ html:has(.ceremony) {
   border-radius: 50%;
   background: #ffd23f;
 }
+/* What a racer wears: see Worn.tsx. */
+.token .worn {
+  position: absolute;
+  pointer-events: none;
+  animation: put-on 0.45s var(--wait, 0.4s) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+@keyframes put-on {
+  0% { opacity: 0; scale: 1.9; }
+  40% { opacity: 1; }
+}
+.token .worn.gold-ring {
+  inset: -0.23em;
+}
+.token .worn.gold-ring.shines > svg {
+  animation: ring-shines 0.9s 0.45s ease-in-out;
+}
+@keyframes ring-shines {
+  30%, 60% { scale: 1.28; filter: brightness(1.25) drop-shadow(0 0 0.2em #ffe14d); }
+}
+/* Behind the racer, who looks out of it. */
+.token .worn.shell {
+  z-index: -1;
+  left: -0.5em;
+  top: -0.62em;
+  width: 2em;
+  height: 2em;
+}
+.token .worn.cowbell {
+  left: 0.16em;
+  top: 0.66em;
+  width: 0.68em;
+  height: 0.68em;
+}
+.token .worn.cowbell > svg {
+  transform-origin: 50% 0;
+  animation: bell-swings 0.5s ease-in-out infinite alternate;
+}
+@keyframes bell-swings {
+  from { rotate: -24deg; }
+  to { rotate: 24deg; }
+}
+.token .worn.caping {
+  left: -0.02em;
+  top: -0.72em;
+  width: 1.04em;
+  height: 1.04em;
+}
+/* The step count goes over the hat. */
+.token .worn.caping ~ .count {
+  bottom: 138%;
+}
+/* Cassandra's curse: a dark haze, with her orb going round in it. */
+.token .worn.curse {
+  inset: -0.1em;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 38%, #7c3affb8 72%);
+  box-shadow: 0 0 0.3em 0.08em #7c3aed;
+}
+.token .worn.curse > span {
+  position: absolute;
+  inset: 0;
+  animation: curse-turns 3.2s linear infinite;
+}
+.token .worn.curse svg {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0.42em;
+  height: 0.42em;
+  translate: -50% -50%;
+}
+@keyframes curse-turns {
+  to { rotate: 360deg; }
+}
+/* The Hare, fast asleep. */
+.token .worn.sleep {
+  left: 0.72em;
+  top: -0.3em;
+  width: 0.55em;
+  height: 0.55em;
+}
+.token .worn.sleep > svg {
+  position: absolute;
+  inset: 0;
+  animation: snores 2.2s linear infinite;
+}
+.token .worn.sleep > svg + svg {
+  animation-delay: 1.1s;
+}
+@keyframes snores {
+  0% { opacity: 0; scale: 0.5; }
+  25%, 65% { opacity: 1; }
+  100% { opacity: 0; scale: 1.25; translate: 0.35em -0.65em; }
+}
 /* On the racer that Ahab hunts. */
 .token .badge.whale {
   right: auto;

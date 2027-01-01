@@ -666,6 +666,9 @@ func (s *State) put(r *Runner, to int, h how) {
 	if to == r.Pos {
 		return
 	}
+	if h.tile == "" { // Bunyan only stood where he stopped, not on a tile that moved him on
+		s.tread(r)
+	}
 	e := event(EvMoved, r)
 	e.From, e.To, e.Leap, e.Tile = r.Pos, to, h.leap, h.tile
 	e.FromHigh = r.High
@@ -693,7 +696,6 @@ func (s *State) put(r *Runner, to int, h how) {
 	if h.by != nil {
 		e.Ability = h.by.RacerID
 	}
-	s.tread(r)
 	r.Pos = to
 	s.emit(e)
 	s.turnSun(r)

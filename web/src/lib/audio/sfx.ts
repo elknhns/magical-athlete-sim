@@ -67,6 +67,7 @@ const MOTIONS: Record<Motion, (high: number) => Sound> = {
   strike: () => [0, 0.14, 0.28].flatMap((at) => [noise([6000, 1200], 0.12, 0.7, { at: at + 0.2 }), thud(110, 0.25, 0.8, at + 0.26)]),
   tumble: () => [noise([180, 320], 0.95, 0.8, { attack: 0.2, q: 0.8 })],
   emblem: (h) => [523, 784, 1047].flatMap((f, i) => bell(f * h, 0.6, 0.24, i * 0.05)).concat(noise([900, 4200], 0.35, 0.3, { attack: 0.12 })),
+  wear: (h) => [523, 784, 1047].flatMap((f, i) => bell(f * h, 0.6, 0.24, i * 0.05)).concat(noise([900, 4200], 0.35, 0.3, { attack: 0.12 })),
   wings: () => [0, 0.24, 0.48].flatMap((at) => [noise([260, 900], 0.2, 0.9, { at, attack: 0.08, q: 0.7 })]).concat(tone("sawtooth", [1500, 900], 0.4, 0.2, { at: 0.1, soft: 2600, attack: 0.04 })),
   chomp: () => [noise([400, 1200], 0.24, 0.4, { attack: 0.18 }), thud(140, 0.16, 1, 0.3), noise(2000, 0.05, 0.9, { at: 0.3 })],
   swap: (h) => [tone("sine", [400 * h, 1200 * h], 0.7, 0.34, { attack: 0.05, wobble: [10, 0.04] }), tone("sine", [1200 * h, 400 * h], 0.7, 0.34, { attack: 0.05, wobble: [10, 0.04] })],

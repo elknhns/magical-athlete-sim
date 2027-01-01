@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { RACERS } from "./content";
-import { effectAt, EFFECTS, lossOf, lying, originOf } from "./effects";
+import { effectAt, EFFECTS, lossOf, lying, originOf, wearerOf } from "./effects";
 import type { GameEvent } from "./protocol";
 
 test("every racer has an effect with a prop that no other racer uses", () => {
@@ -39,4 +39,12 @@ test("some of the Tall Tales do more than one thing", () => {
   expect([at("munchausen", { value: 6, dice: [6] }), at("munchausen", { value: 8 }), at("munchausen", { value: -6 })].map((fx) => fx.word)).toEqual(["TRUST ME!", "TRUE!", "LIAR!"]);
   expect([at("ahab", { target: "hare" }), at("ahab", { target: "hare", value: 1 })].map((fx) => fx.motion)).toEqual(["cast", "emblem"]);
   expect([at("cinderella", { target: "hare", value: 4 }), at("cinderella", { value: 5 })].map((fx) => fx.word)).toEqual(["BONG!", "MIDNIGHT!"]);
+});
+
+test("a racer keeps its prop on for the move that its ability gives it", () => {
+  const shell: GameEvent = { type: "ability", racerId: "tortoise", value: 5 };
+  expect(wearerOf(shell, undefined)).toBe("tortoise");
+  expect(wearerOf({ type: "moved", racerId: "tortoise", from: 0, to: 5 }, shell)).toBe("tortoise");
+  expect(wearerOf({ type: "moved", racerId: "hare", from: 0, to: 5 }, shell)).toBeUndefined();
+  expect(wearerOf({ type: "ability", racerId: "hare", value: 5 }, shell)).toBeUndefined();
 });

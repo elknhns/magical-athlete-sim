@@ -11,6 +11,7 @@ import type { GameEvent } from "./protocol";
  * - strike: glyphs crash down on it
  * - tumble: one big glyph rolls over it
  * - emblem: one big glyph shines over it
+ * - wear: the racer puts it on, and keeps it on while it moves (Worn.tsx)
  * - wings: a pair of wings beats behind it
  * - chomp: a mouth snaps shut
  * - swap: the glyphs of the racer and its target change sides
@@ -32,7 +33,7 @@ import type { GameEvent } from "./protocol";
  * - duel: two rapiers clash over the racer and its target
  * - toll: a big clock strikes
  */
-export type Motion = "burst" | "fountain" | "drift" | "streak" | "rise" | "strike" | "tumble" | "emblem" | "wings" | "chomp" | "swap" | "chain" | "gale" | "cast" | "steal" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "reap" | "dawn" | "coil" | "inferno" | "wall" | "duel" | "toll";
+export type Motion = "burst" | "fountain" | "drift" | "streak" | "rise" | "strike" | "tumble" | "emblem" | "wear" | "wings" | "chomp" | "swap" | "chain" | "gale" | "cast" | "steal" | "swarm" | "rain" | "beam" | "reach" | "rings" | "wave" | "reap" | "dawn" | "coil" | "inferno" | "wall" | "duel" | "toll";
 
 /** When Surtr goes "Ha!", in seconds after the board catches fire. */
 export const LAUGHS = [2, 2.65, 3.3];
@@ -54,7 +55,7 @@ export const EFFECTS: Record<string, Effect> = {
   wukong: { motion: "burst", glyph: "cloud", tone: "#ffffff" },
   dracula: { motion: "swarm", glyph: "bat", tone: "#5b2a7a" },
   hare: { motion: "streak", glyph: "carrot", tone: "#ff8a2b" },
-  tortoise: { motion: "emblem", glyph: "shell", tone: "#4fd68e" },
+  tortoise: { motion: "wear", glyph: "shell", tone: "#4fd68e" },
   cyclops: { motion: "rings", glyph: "impact", tone: "#ffb648", word: "STOMP!", shake: true },
   robin: { motion: "cast", glyph: "arrow", tone: "#4fd68e" },
   piper: { motion: "burst", glyph: "note", tone: "#7fc4ff" },
@@ -75,14 +76,14 @@ export const EFFECTS: Record<string, Effect> = {
   charon: { motion: "reap", glyph: "scythe", tone: "#dfe6f2" },
   eris: { motion: "cast", glyph: "chaos", tone: "#ffc21a", shake: true },
   phaethon: { motion: "burst", glyph: "sun", tone: "#ffb81f" },
-  mooncow: { motion: "emblem", glyph: "cowbell", tone: "#ffcf3f", word: "MOOO!", shake: true },
+  mooncow: { motion: "wear", glyph: "cowbell", tone: "#ffcf3f", word: "MOOO!", shake: true },
   kancil: { motion: "fountain", glyph: "cucumber", tone: "#4fb84a" },
   kidul: { motion: "wave", glyph: "conch", tone: "#2fb8a8" },
   gatotkaca: { motion: "strike", glyph: "bolt", tone: "#ffe14d" },
   butoijo: { motion: "chomp", glyph: "bone", tone: "#ffffff", word: "NOM!" },
   malin: { motion: "wings", glyph: "sail", tone: "#ffb184", word: "WHO?" },
   ondel: { motion: "emblem", glyph: "ondel", tone: "#ffd23f" },
-  kabayan: { motion: "drift", glyph: "caping", tone: "#f0c878" },
+  kabayan: { motion: "wear", glyph: "caping", tone: "#f0c878" },
   kumbakarna: { motion: "cast", glyph: "zzz", tone: "#ff8fb0", word: "GRR!", shake: true },
   kuntilanak: { motion: "rings", glyph: "kamboja", tone: "#fffdf0", word: "HIHIHI!" },
   jonggrang: { motion: "dawn", glyph: "candi", tone: "#a79a93" },
@@ -118,6 +119,12 @@ export const EFFECTS: Record<string, Effect> = {
 };
 
 export const effectOf = (racerId: string | undefined): Effect => EFFECTS[racerId ?? ""] ?? { motion: "burst", glyph: "star", tone: "#ffd23f" };
+
+/** The racer that has put on its own prop: while its ability plays, and on the move that follows. */
+export function wearerOf(now: GameEvent | undefined, before: GameEvent | undefined): string | undefined {
+  const e = now?.type === "moved" && before?.racerId === now.racerId ? before : now;
+  return e?.type === "ability" && effectOf(e.racerId).motion === "wear" ? e.racerId : undefined;
+}
 
 /** Cinderella's clock has struck for the last time. */
 export const isMidnight = (e: GameEvent) => e.type === "ability" && e.racerId === "cinderella" && !e.target;

@@ -215,6 +215,27 @@ func TestBunyan(t *testing.T) {
 	if got := s.runner("bunyan").Prints; !slices.Equal(got, []Spot{{Pos: 2}, {Pos: 3}, {Pos: 4}}) {
 		t.Fatalf("got %+v", got)
 	}
+	// A tile that moves him on is no place he stood on, only where it takes him:
+	// on Mountain Pass +2 on space 5, and -3 on space 15 of the high road.
+	s = raceOn(t, "mount-meru", []int{2, 1}, nil, at{"bunyan", 3}, at{"tortoise", 20})
+	roll(t, s)
+	wantPos(t, s, map[string]int{"bunyan": 7})
+	if got := s.runner("bunyan").Prints; !slices.Equal(got, []Spot{{Pos: 3}}) {
+		t.Fatalf("after a tailwind: %+v", got)
+	}
+	s = raceOn(t, "mount-meru", []int{3}, nil, at{"bunyan", 6}, at{"tortoise", 20})
+	roll(t, s)
+	decide(t, s, DecideRoad, true, "")
+	wantPos(t, s, map[string]int{"bunyan": 6})
+	if got := s.runner("bunyan").Prints; !slices.Equal(got, []Spot{{Pos: 6}}) {
+		t.Fatalf("after a pitfall: %+v", got)
+	}
+	// Off the high road, his footprint stays up there.
+	s = raceOn(t, "mount-meru", []int{6}, func(s *State) { s.runner("bunyan").High = true }, at{"bunyan", 22}, at{"tortoise", 1})
+	roll(t, s)
+	if got := s.runner("bunyan").Prints; !slices.Equal(got, []Spot{{Pos: 22, High: true}}) {
+		t.Fatalf("after the high road: %+v", got)
+	}
 	// Whoever stood there already is safe, and so is Hermes.
 	s = raceOn(t, "meadow-run", []int{2, 2}, func(s *State) { s.runner("bunyan").Prints = []Spot{{Pos: 7}} },
 		at{"hermes", 5}, at{"bunyan", 12}, at{plain2, 12})

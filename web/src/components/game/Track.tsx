@@ -7,7 +7,7 @@ import { boardById, hopped, isOnce, nextSpace, spaceAt, splits, stepsTo } from "
 import type { Decision, MatchView, Runner } from "@/lib/protocol";
 import { type Playback, UNDER_MS } from "@/lib/usePlayback";
 import type { Logged } from "@/lib/useRoom";
-import { isDrag, isDragger, isSpeared, lying, originOf, reapedBy } from "@/lib/effects";
+import { isDrag, isDragger, isSpeared, lying, originOf, reapedBy, wearerOf } from "@/lib/effects";
 import { ordinal, type Lookup } from "@/lib/names";
 import { setScenery, type Rect } from "@/lib/scenery";
 import { seatColor } from "@/lib/seats";
@@ -21,6 +21,7 @@ import { Die } from "./Die";
 import { Glyph } from "./Glyph";
 import { RacerFace } from "./RacerFace";
 import { Scenery, useSurroundings } from "./Scenery";
+import { Worn } from "./Worn";
 
 /** A space's side on screen, at most, and a token's, at least, in pixels. */
 const MAX_CELL = 72;
@@ -221,6 +222,7 @@ export function Track({
     }
     return "";
   };
+  const wearer = wearerOf(event, shown.at(-2)?.event);
   // Once Surtr has burned the board, it stays black until the race is over.
   const burnt = shown.findLast((x) => x.event.type === "raceStarted" || (x.event.type === "ability" && x.event.racerId === "surtr"))?.event.type === "ability";
   // As the traffic lights are at this point of the playback.
@@ -290,7 +292,7 @@ export function Track({
     const style = {
       translate: `calc(${px(x)}px - 50%) calc(${px(y)}px - 50%)`,
       fontSize: Math.max(MIN_TOKEN, CELL * unit * 0.94) * scale * (active ? 1.15 : 1),
-      zIndex: ghost !== undefined ? 36 : count?.racerId === run.racerId ? 41 : walking.has(run.racerId) || leaping.has(run.racerId) ? 40 : target ? 35 : active ? 30 : 10,
+      zIndex: ghost !== undefined ? 36 : count?.racerId === run.racerId ? 41 : walking.has(run.racerId) || leaping.has(run.racerId) ? 40 : target ? 35 : run.ring ? 31 : active ? 30 : 10,
       "--seat": seatColor(match, run.playerId).color,
     } as CSSProperties;
     const face = (
@@ -314,9 +316,10 @@ export function Track({
         className={cls}
         style={style}
         onClick={() => (choose ? onChoose(run.racerId) : onCard(run.racerId))}
-        aria-label={`${choose ? "Choose " : ""}${racer.name} (${l.player(run.playerId)}), ${where}${run.tripped ? ", tripped" : run.asleep ? ", asleep" : ""}`}
+        aria-label={`${choose ? "Choose " : ""}${racer.name} (${l.player(run.playerId)}), ${where}${run.tripped ? ", tripped" : run.asleep ? ", asleep" : ""}${run.cursed ? ", cursed" : ""}${run.ring ? ", bears the ring" : ""}`}
       >
         {face}
+        <Worn run={run} own={wearer === run.racerId} event={event} />
         {event?.type === "ferried" && event.ability === "fenrir" && event.racerId === run.racerId && <Chains />}
         {isSpeared(event) && event?.racerId === run.racerId && (
           // One element for both his events, so that it stays in him.

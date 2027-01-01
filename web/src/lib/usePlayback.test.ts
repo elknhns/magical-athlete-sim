@@ -168,6 +168,17 @@ test("Remora goes along with the racer she rides on, also where a tile takes it"
   expect(seen).toEqual([[2, 2], [5, 5], [3, 3]]);
 });
 
+test("Bunyan leaves no footprint on a tile that moves him on", () => {
+  const log = logged({ type: "moved", racerId: "bunyan", from: 3, to: 5 }, { type: "tile", racerId: "bunyan", tile: "tailwind", value: 2 }, { type: "moved", racerId: "bunyan", from: 5, to: 7, tile: "tailwind" });
+  const { result, rerender } = play([], [{ ...runner("bunyan", 3), prints: [{ pos: 1 }] }]);
+  rerender({ log, runners: [{ ...runner("bunyan", 7), prints: [{ pos: 1 }, { pos: 3 }] }] });
+  wait(100);
+  expect(result.current.now?.event.to).toBe(5);
+  expect(result.current.runners[0].prints).toEqual([{ pos: 1 }, { pos: 3 }]);
+  wait(9000);
+  expect(result.current.runners[0].prints).toEqual([{ pos: 1 }, { pos: 3 }]);
+});
+
 test("Bunyan leaves a footprint only once he has gone", () => {
   const log = logged({ type: "rolled", racerId: "bunyan", value: 3 }, { type: "moved", racerId: "bunyan", from: 4, to: 7 });
   const { result, rerender } = play([], [{ ...runner("bunyan", 4), prints: [{ pos: 1 }] }]);
