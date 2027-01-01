@@ -32,6 +32,10 @@ export interface CreateRoomRequest {
    * Visitor is a random id the browser made up, for counting players.
    */
   visitor?: string;
+  /**
+   * Bots is for a race against so many bots, which starts right away.
+   */
+  bots?: number /* int */;
 }
 export interface JoinRoomRequest {
   name: string;

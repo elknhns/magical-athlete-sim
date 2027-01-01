@@ -22,6 +22,21 @@ func (r *Room) botNameLocked() string {
 	return r.uniqueName(botNames[0])
 }
 
+func (r *Room) addBotLocked() {
+	r.players = append(r.players, &player{id: randomHex(8), token: randomHex(24), name: r.botNameLocked(), bot: true})
+}
+
+// againstBots fills n seats with bots and starts the match as soon as the
+// host is there to draft.
+func (r *Room) againstBots(n int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for range min(n, MaxPlayers-len(r.players)) {
+		r.addBotLocked()
+	}
+	r.startOnArrival = true
+}
+
 func (r *Room) hasHumansLocked() bool {
 	for _, p := range r.players {
 		if !p.bot {

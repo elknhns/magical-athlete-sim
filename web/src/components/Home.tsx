@@ -10,22 +10,26 @@ import { VERSION } from "@/lib/news";
 import { NameField } from "./NameField";
 import { Button, Card, ErrorText, Input } from "./ui";
 
+/** How many bots you race against: with you, a table of four. */
+const BOTS = 3;
+
 export function Home() {
   use(browser("Reads the saved player name from localStorage."));
   const router = useRouter();
   const [name, setName] = useState(getSavedName);
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState<"create" | "join" | "watch" | null>(null);
+  const [busy, setBusy] = useState<"create" | "bots" | "join" | "watch" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const nameOk = name.trim().length > 0;
 
-  async function enter(kind: "create" | "join") {
+  async function enter(kind: "create" | "bots" | "join") {
     setBusy(kind);
     setError(null);
     try {
-      const seat = kind === "create" ? await api.createRoom(name) : await api.joinRoom(code, name);
-      saveName(name.trim());
+      // Nobody else sees your name in a race against bots, so you may skip it.
+      const seat = kind === "join" ? await api.joinRoom(code, name) : await api.createRoom(name.trim() || "Player", kind === "bots" ? BOTS : 0);
+      if (nameOk) saveName(name.trim());
       saveSeat(seat);
       router.push(`/room?code=${seat.code}`);
     } catch (err) {
@@ -60,6 +64,9 @@ export function Home() {
           {busy === "create" ? "Creating…" : "Host a new race"}
         </Button>
         <p className="text-center text-xs font-bold text-muted">You’ll get a 4-letter code to share with friends.</p>
+        <Button variant="secondary" onClick={() => enter("bots")} disabled={busy !== null}>
+          {busy === "bots" ? "Starting…" : "Play against bots"}
+        </Button>
       </div>
 
       <div className="flex items-center gap-3 text-xs font-black uppercase tracking-widest text-muted">

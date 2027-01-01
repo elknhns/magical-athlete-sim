@@ -19,13 +19,13 @@ test("the high road leaves at the fork, skips numbers and comes back", () => {
 
   const walk = (from: number, to: number, high: boolean) => {
     const way = [from];
-    while (way.at(-1) !== to) way.push(nextSpace(board, way.at(-1)!, to, high));
+    while (way.at(-1) !== to) way.push(nextSpace(board, way.at(-1)!, to, { high }));
     return way;
   };
   expect(walk(6, 15, true)).toEqual([6, 7, 14, 15]);
   expect(walk(15, 6, true)).toEqual([15, 14, 7, 6]);
   expect(walk(6, 9, false)).toEqual([6, 7, 8, 9]);
-  expect([stepsTo(board, 6, 15, true), stepsTo(board, 15, 6, true), stepsTo(board, 6, 15), stepsTo(board, 16, 27, true)]).toEqual([3, 3, 9, 11]);
+  expect([stepsTo(board, 6, 15, { high: true }), stepsTo(board, 15, 6, { high: true }), stepsTo(board, 6, 15), stepsTo(board, 16, 27, { high: true })]).toEqual([3, 3, 9, 11]);
   expect(walk(27, 24, true)).toEqual([27, 26, 25, 24]);
 });
 

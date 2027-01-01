@@ -111,6 +111,8 @@ export interface Playback {
   leaping: Set<string>;
   /** Racers that are being blown or pushed along the track. */
   sliding: Set<string>;
+  /** The racer that carries Remora right now. */
+  mount?: string;
   /** The event playing right now. Unset once everything has played out. */
   now?: Logged;
 }
@@ -159,7 +161,7 @@ export function usePlayback(log: Logged[], runners: Runner[]): Playback {
   const mount = pending.some(isRide) ? shown.findLast((x) => x.event.type === "ability" && x.event.racerId === "remora")?.event.target : undefined;
   if (mount && leaping.has(mount)) leaping.add("remora");
   const sliding = new Set(latest && slides(latest) ? [latest.racerId!] : []);
-  return { shown, pending, runners: ride(undo(runners, pending.filter((e) => e !== along), shown), mount), leaping, sliding, now: last && last.seq > done ? last : undefined };
+  return { shown, pending, runners: ride(undo(runners, pending.filter((e) => e !== along), shown), mount), leaping, sliding, mount, now: last && last.seq > done ? last : undefined };
 }
 
 /** The runners with Remora on the space of the one that carries her, if any does. */
@@ -194,7 +196,7 @@ function undo(runners: Runner[], events: GameEvent[], shown: Logged[]): Runner[]
         // Points that an ability gives, takes or loses.
         const n = e.value ?? 0;
         if (e.racerId === "ahab") {
-          if (n) [r.coins, r.usedOnce] = [(r.coins ?? 0) - n, false];
+          if (n) r.coins = (r.coins ?? 0) - n;
           else r.whale = undefined;
         }
         if (e.racerId === "cinderella") {

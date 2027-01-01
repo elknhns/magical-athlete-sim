@@ -89,7 +89,7 @@ Status column: **implemented** (in the game today), **changes v1** (in the game,
 | 58 | **Munchausen** | *Tall Tale.* I roll in secret and move what I claim. The next player may doubt it: if I lied, I don't move. If not, I move 2 more. | own roll, decision, others' decision |
 | 59 | **Mad Hatter** | *One Place On.* When I roll a 1, everyone moves to the space of the racer next ahead, and the leader to the last one's. | own roll, swap |
 | 60 | **Paul Bunyan** | *Giant Footprints.* I leave footprints on the last 3 spaces I stood on. Any other racer that ends its move in one trips. | landing, trips |
-| 61 | **Captain Ahab** | *White Whale.* Before the race, I name a racer as my whale. The first time I pass it, I score 1 point. | race start, passing, points |
+| 61 | **Captain Ahab** | *White Whale.* Before the race, I name a racer as my whale. Each time I pass it, I score 1 point. | race start, passing, points |
 | 62 | **Goldilocks** | *Just Right.* When I roll a 3, I take another turn after this one. | own roll, extra turn |
 | 63 | **Cinderella** | *Midnight.* When anyone rolls a 1, the clock strikes. On the 5th strike I score 1 point, and the race ends as it stands. | everyone's rolls, race end, points |
 | 64 | **Faust** | *Devil's Bargain.* I start each race with 2 coins. Once per turn, after I roll, I may pay 1 to move 2 more. | decision, own roll |

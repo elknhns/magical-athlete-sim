@@ -98,7 +98,7 @@ export function question(d: Decision, l: Lookup, runners: Runner[], board: Board
         no: "Believe him",
       };
     case "whale":
-      return { text: "Name your whale. The first time you pass it, you score 1 point.", title: ["Which one is your whale?", "is naming a whale"] };
+      return { text: "Name your whale. Each time you pass it, you score 1 point.", title: ["Which one is your whale?", "is naming a whale"] };
     case "pact":
       return { text: `You rolled ${d.roll}. Pay a coin to move 2 more, to about space ${d.to}?`, yes: "Pay 1", no: `Move ${d.roll}` };
     case "road":

@@ -21,7 +21,7 @@ One-time setup (needs a [Fly.io](https://fly.io) account with a card on file; th
 
 The game is then at `https://<app>.fly.dev`. Useful commands: `fly logs`, `fly status`, `fly ssh console`.
 
-Keep it to **one machine**: rooms live in that machine's memory. `fly.toml` turns off auto-stop, and deploys use `--ha=false`.
+Keep it to **one machine**: rooms live in that machine's memory. So that nobody can fill it up, there are at most 1,000 rooms at once (`MaxRooms`), and one address can open 30 every 10 minutes (`httpapi/limit.go`). Before that, Fly stops at 500 connections (`hard_limit`), about 100 full tables. `fly.toml` turns off auto-stop, and deploys use `--ha=false`.
 
 ## Numbers
 

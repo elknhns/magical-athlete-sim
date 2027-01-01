@@ -162,7 +162,8 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 16. **Norse pack ✅** — 12 racers who play with fate, trips, the prizes and the end of the race.
 17. **Ready for the public, part 1 ✅** — Moon Cow, Malin Kundang and Ondel-Ondel take over from Hanuman, Garuda and Barong with the same abilities; a credits page; an anonymous match log, and `/stats` with play rates, win rates and who comes back.
 18. **After that: racers meet on the cards** — see [Racers meet on the cards](#racers-meet-on-the-cards).
-19. **Later:** print export for paper playtests.
+19. **Ready for the public, part 2 ✅** — limits on new rooms, a button to race against bots right away, a picture for link previews (`web/scripts/share-image.mjs`), and bots that no longer go round in circles at a traffic light.
+20. **Later:** print export for paper playtests.
 
 ### Racers meet on the cards
 

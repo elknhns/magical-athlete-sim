@@ -459,9 +459,8 @@ func (s *State) pass(x *Runner, passed []*Runner) {
 		}
 	}
 	switch {
-	case s.has(x, "ahab") && !x.UsedOnce:
+	case s.has(x, "ahab"):
 		if i := slices.IndexFunc(passed, func(r *Runner) bool { return r.RacerID == x.Whale }); i >= 0 {
-			x.UsedOnce = true
 			x.Coins++
 			s.emit(ability(x, passed[i], 1))
 		}

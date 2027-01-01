@@ -70,7 +70,9 @@ type Event struct {
 	To       int              `json:"to,omitempty"`
 	High     bool             `json:"high,omitempty"`     // To is on the high road of a fork
 	FromHigh bool             `json:"fromHigh,omitempty"` // and From is
-	Skip     int              `json:"skip,omitempty"`     // numbers between From and To that its road doesn't have
+	Skip     int              `json:"skip,omitempty"`     // numbers between From and To that are no steps: its road doesn't have them, or it hops over them
+	Via      bool             `json:"via,omitempty"`      // came along the whole high road, from before the fork to behind it
+	Hops     bool             `json:"hops,omitempty"`     // Springheel: over every corner on the way
 	Leap     bool             `json:"leap,omitempty"`     // moved straight there, not along the track
 	Moves    []Move           `json:"moves,omitempty"`
 	Place    int              `json:"place,omitempty"`

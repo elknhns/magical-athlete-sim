@@ -10,8 +10,12 @@ const title = Titan_One({ variable: "--font-title", subsets: ["latin"], weight: 
 const card = Grandstander({ variable: "--font-card", subsets: ["latin"], weight: "800" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://myth-marathon.fly.dev"),
   title: "Myth Marathon",
-  description: "A wacky online race between creatures of myth and folklore.",
+  description: "Draft legends, roll dice, cheat a little. A free online racing game for 2 to 5 friends, or you against bots.",
+  // Link previews show opengraph-image.jpg, made by scripts/share-image.mjs.
+  openGraph: { type: "website", siteName: "Myth Marathon" },
+  twitter: { card: "summary_large_image" },
 };
 
 // Draws the lot for the background (globals.css) before the first paint. The

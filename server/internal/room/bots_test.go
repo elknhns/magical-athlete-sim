@@ -175,3 +175,43 @@ func waitForLong(t *testing.T, what string, cond func() bool) {
 		time.Sleep(5 * time.Millisecond)
 	}
 }
+
+func TestAgainstBotsStartsWhenTheHostArrives(t *testing.T) {
+	m := NewManager(slowCfg())
+	host, _ := m.Create("Host")
+	m.AgainstBots(host, 3)
+	r, _ := m.Get(host.Code)
+	if r.match != nil {
+		t.Fatal("started before the host was there, who would miss their pick")
+	}
+	hc := &fakeConn{}
+	if _, _, err := r.Attach(host.Token, hc); err != nil {
+		t.Fatal(err)
+	}
+	if v := hc.lastState(t); v.Phase != protocol.Phase(engine.PhaseDraft) || len(v.Players) != 4 {
+		t.Fatalf("phase %s with %d players, want the draft with 4", v.Phase, len(v.Players))
+	}
+}
+
+func TestAgainstTooManyBots(t *testing.T) {
+	m := NewManager(slowCfg())
+	host, _ := m.Create("Host")
+	m.AgainstBots(host, 99)
+	if r, _ := m.Get(host.Code); len(r.players) != MaxPlayers {
+		t.Fatalf("%d players", len(r.players))
+	}
+}
+
+func TestNoMoreRoomsThanFit(t *testing.T) {
+	cfg := slowCfg()
+	cfg.MaxRooms = 1
+	m := NewManager(cfg)
+	host, _ := m.Create("Host")
+	if _, err := m.Create("Late"); err != ErrBusy {
+		t.Fatalf("second room: %v", err)
+	}
+	m.remove(host.Code)
+	if _, err := m.Create("Late"); err != nil {
+		t.Fatal(err)
+	}
+}

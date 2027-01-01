@@ -18,6 +18,8 @@ const codeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ"
 const codeLength = 4
 
 type Config struct {
+	// MaxRooms is how many rooms there can be at once; 0 means no limit.
+	MaxRooms int
 	// LobbyGrace is how long a lobby seat is held for a disconnected player.
 	LobbyGrace time.Duration
 	// IdleTTL is how long a room with nobody connected is kept.
@@ -51,6 +53,7 @@ type Config struct {
 
 func DefaultConfig() Config {
 	return Config{
+		MaxRooms:           1000,
 		LobbyGrace:         60 * time.Second,
 		IdleTTL:            30 * time.Minute,
 		DraftTimeout:       45 * time.Second,
@@ -105,6 +108,10 @@ func (m *Manager) Create(hostName string) (protocol.SeatResponse, error) {
 		return protocol.SeatResponse{}, err
 	}
 	m.mu.Lock()
+	if m.cfg.MaxRooms > 0 && len(m.rooms) >= m.cfg.MaxRooms {
+		m.mu.Unlock()
+		return protocol.SeatResponse{}, ErrBusy
+	}
 	var code string
 	for {
 		code = randomCode()
@@ -141,6 +148,14 @@ func (m *Manager) Join(code, name string) (protocol.SeatResponse, error) {
 func (m *Manager) Recognise(seat protocol.SeatResponse, visitor string) {
 	if r, err := m.Get(seat.Code); err == nil {
 		r.recognise(seat.PlayerID, visitor)
+	}
+}
+
+// AgainstBots seats n bots next to a new room's host. The match starts once
+// the host connects.
+func (m *Manager) AgainstBots(seat protocol.SeatResponse, n int) {
+	if r, err := m.Get(seat.Code); err == nil {
+		r.againstBots(n)
 	}
 }
 

@@ -86,7 +86,7 @@ The five that are built, before version 1.2.1, in the real game (bots, 180,000 m
 The second part of Tall Tales, version 1.3, in the real game (bots, 60,000 matches with all racers and boards, average racer = 100): **Springheel 111, Goldilocks 108, Remora 107, Cyrano 106, Munchausen 105, Ahab 101, Cinderella 101, Faust 100, Mad Hatter 82, Paul Bunyan 78**. What was tried first (20,000 matches each):
 
 - **Faust** with 2 points to spend or keep: 176 without ever paying, because the points alone are worth that much. Letting him pay with his player's earlier points as well never helped: 119 instead of 129 when he saved it for the last stretch, and 25 when he always paid. So his coins aren't points.
-- **Ahab** with +1 behind his whale and 2 points for passing it: 173. With 1 point 136, with only the +1 99.
+- **Ahab** with +1 behind his whale and 2 points for passing it: 173. With 1 point 136, with only the +1 99. Without the +1, since version 1.4.1, he scores 1 point **every** time he passes it, not just the first (210,000 matches each): **126** instead of 104, the strongest of all 65, just ahead of Valkyrie (123). Hunting a weak racer, which is passed more often, makes it 132. If that turns out to be too much, at most 2 points a race gives 117.
 - **Munchausen** moving double when wrongly doubted: 140. With 2 more it makes no difference how often he is doubted, as long as he lies about 2 in 5 of his low rolls.
 - **Cyrano** challenging only when he or the other racer ends a move there: 97. Since he may also do so when a crowd leaves him alone with one, and at the start of his turn, 106 (12,000 matches).
 - **Cinderella** without her point: 64.

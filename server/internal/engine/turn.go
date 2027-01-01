@@ -554,7 +554,7 @@ func (s *State) walk(x *Runner, steps, roll int) {
 	}
 	if s.has(x, "springheel") {
 		if n := s.corners(x.Pos, to, high); n > 0 {
-			s.emit(ability(x, nil, steps+n))
+			s.emit(ability(x, nil, 0))
 		}
 	}
 	if slowedBy != nil {
@@ -565,7 +565,7 @@ func (s *State) walk(x *Runner, steps, roll int) {
 		e.Tile, e.To = content.TileLight, s.stopAtRed(x.Pos, want)+1
 		s.emit(e)
 	}
-	s.finishMove(x, to, how{high: high}, true)
+	s.finishMove(x, to, how{high: high, hops: s.has(x, "springheel")}, true)
 	if rider != nil {
 		s.carry(rider, x)
 	}
@@ -597,6 +597,7 @@ type how struct {
 	beside *Runner // it goes to this racer's space
 	high   bool    // it takes the high road if it comes to the fork
 	thrown bool    // it may end up on a red light (see bump)
+	hops   bool    // it goes over the corners instead of counting them
 }
 
 // shift moves r because of by's ability: no passing, but it lands.
@@ -677,8 +678,17 @@ func (s *State) put(r *Runner, to int, h how) {
 		r.High = h.high
 	}
 	e.High = r.High
-	if f := s.Board().Fork; f != nil && !h.leap && (e.High || e.FromHigh) && min(e.From, to) < f.From {
-		e.Skip = f.Enter() - f.From
+	if f := s.Board().Fork; f != nil && !h.leap {
+		e.Via = h.high && e.From < f.From && to >= f.To
+		if (e.High || e.FromHigh || e.Via) && min(e.From, to) < f.From {
+			e.Skip = f.Enter() - f.From
+		}
+	}
+	if h.hops {
+		// If something stopped him on a corner, that one is a step.
+		over := s.corners(e.From, to-1, e.High || e.FromHigh || e.Via)
+		e.Skip += over
+		e.Hops = over > 0
 	}
 	if h.by != nil {
 		e.Ability = h.by.RacerID

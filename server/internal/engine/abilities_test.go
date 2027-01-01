@@ -1877,3 +1877,22 @@ func TestFork(t *testing.T) {
 		t.Error("the mountain's 14 isn't ahead of the river's 13")
 	}
 }
+
+// Arjuna's volley used up every green round at the light on space 5, and then
+// Cyclops and Njord put everyone back where they were: bots did that for ever.
+func TestBotArjunaGetsPastTheLights(t *testing.T) {
+	for seed := range uint64(50) {
+		s := raceOn(t, "night-market", nil, func(s *State) {
+			s.RNG, _ = rand.NewPCG(seed, 2).MarshalBinary()
+			s.Race.Runners[3].Place, s.Race.Finished = 1, 1
+		}, at{"arjuna", 1}, at{"cyclops", 3}, at{"njord", 2}, at{"hermes", 32})
+		for n := 0; s.Phase == PhaseRacing; n++ {
+			if n > 1000 {
+				t.Fatalf("seed %d: still racing: %+v", seed, s.Race.Runners)
+			}
+			if _, err := s.BotAct(s.WaitingOn()[0]); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}

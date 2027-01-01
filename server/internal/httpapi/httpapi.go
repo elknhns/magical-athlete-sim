@@ -30,10 +30,11 @@ type Server struct {
 	staticDir      string // exported web site to serve at /, if set
 	matches        *stats.Log
 	statsKey       string // opens GET /api/stats; empty turns it off
+	creating       *limiter
 }
 
 func New(rooms *room.Manager, allowedOrigins []string, log *slog.Logger) *Server {
-	return &Server{rooms: rooms, allowedOrigins: allowedOrigins, log: log, pingEvery: 20 * time.Second}
+	return &Server{rooms: rooms, allowedOrigins: allowedOrigins, log: log, pingEvery: 20 * time.Second, creating: newLimiter(roomsPerWindow, window)}
 }
 
 // ServeSite makes the server also host the exported web app from dir.
@@ -99,6 +100,10 @@ func writeError(w http.ResponseWriter, err error) {
 		status, code = http.StatusConflict, "room_full"
 	case errors.Is(err, room.ErrStarted):
 		status, code = http.StatusConflict, "game_started"
+	case errors.Is(err, room.ErrBusy):
+		status, code = http.StatusServiceUnavailable, "server_busy"
+	case errors.Is(err, errTooFast):
+		status, code = http.StatusTooManyRequests, "too_many_rooms"
 	case errors.Is(err, room.ErrBadName):
 		code = "bad_name"
 	}
@@ -119,12 +124,19 @@ func (s *Server) createRoom(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	if !s.creating.allow(clientOf(r), time.Now()) {
+		writeError(w, errTooFast)
+		return
+	}
 	seat, err := s.rooms.Create(req.Name)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
 	s.rooms.Recognise(seat, req.Visitor)
+	if req.Bots > 0 {
+		s.rooms.AgainstBots(seat, req.Bots)
+	}
 	s.log.Info("room created", "code", seat.Code)
 	writeJSON(w, http.StatusCreated, seat)
 }

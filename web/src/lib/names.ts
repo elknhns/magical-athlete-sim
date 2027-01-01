@@ -263,7 +263,7 @@ function describeAbility(e: GameEvent, l: Lookup): string {
     case "faust":
       return `Faust pays a coin and moves ${v}`;
     case "springheel":
-      return `Springheel leaps over the corner and moves ${v}`;
+      return "Springheel leaps over every corner on his way";
     case "achilles":
       return v ? `Achilles moves ${v}` : "Someone lands on Achilles' heel";
     default:

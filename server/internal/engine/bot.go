@@ -146,7 +146,9 @@ func (s *State) botAnswer(d *Decision) (use bool, target string) {
 				return false, ""
 			}
 		}
-		return len(d.Targets) >= 2, ""
+		// Now and then he rolls anyway: always the same answer can go round in
+		// circles with a traffic light and racers that throw everyone back.
+		return len(d.Targets) >= 2 && s.botChance("volley") < 0.85, ""
 	case DecideDiscord:
 		// Once per race, and it costs her roll: save it for a long way.
 		return gain >= 8, ""

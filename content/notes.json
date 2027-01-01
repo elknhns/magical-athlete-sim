@@ -59,7 +59,7 @@
   "munchausen": ["What he claims counts as his roll for everyone else's ability. If he is caught lying, the real number does.", "If nobody doubts him, nobody ever learns what he rolled.", "Skuld can't make him roll again."],
   "hatter": ["He doesn't move 1 as well. If everyone else stands on his space, he just moves 1.", "Racers on the same space move on together.", "Racers that can't be moved back don't go last: the next one behind them does. They stay where they are, like anyone next to Ondel-Ondel."],
   "bunyan": ["The start gets no footprint, and a racer that already stands in one is safe.", "His footprints are gone once he finishes."],
-  "ahab": ["Only his own move passes his whale, not one that a tile or another racer causes.", "He scores once a race."],
+  "ahab": ["Only his own move passes his whale, not one that a tile or another racer causes."],
   "goldilocks": ["If she trips on the way, that costs her the extra turn.", "Another 3 on the extra turn gives her one more."],
   "cinderella": ["Every die counts: rerolls, duels and Pandora's box too.", "At midnight the racers furthest ahead take the places still open. On the same space they finish in turn order, from whoever's turn it is."],
   "faust": ["His coins aren't points: nobody can steal them, and what is left is worth nothing."],

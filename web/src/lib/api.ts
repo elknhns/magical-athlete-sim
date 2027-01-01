@@ -55,8 +55,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  createRoom: (name: string) =>
-    request<SeatResponse>("/api/rooms", { method: "POST", body: JSON.stringify({ name, visitor: visitorId() }) }),
+  /** With bots, the match against them starts as soon as the host connects. */
+  createRoom: (name: string, bots = 0) =>
+    request<SeatResponse>("/api/rooms", { method: "POST", body: JSON.stringify({ name, bots, visitor: visitorId() }) }),
   joinRoom: (code: string, name: string) =>
     request<SeatResponse>(`/api/rooms/${encodeURIComponent(code)}/join`, {
       method: "POST",
@@ -77,6 +78,10 @@ export function friendlyError(err: unknown): string {
       return "That room is full.";
     case "game_started":
       return "That game has already started.";
+    case "server_busy":
+      return "The game is full right now. Try again in a few minutes.";
+    case "too_many_rooms":
+      return "Too many new rooms from your network. Try again in a few minutes.";
     case "bad_name":
       return "Pick a name of 1–16 characters.";
     default:

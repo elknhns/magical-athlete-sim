@@ -235,12 +235,12 @@ func TestAhab(t *testing.T) {
 	if s.runner("ahab").Coins != 1 || !fired(ev, "ahab") {
 		t.Fatalf("he passed his whale: %+v", ev)
 	}
-	// Only the first time.
+	// And every time after that.
 	s.runner("ahab").Pos = 2
 	roll(t, s)
 	roll(t, s)
 	roll(t, s)
-	if got := s.runner("ahab").Coins; got != 1 {
+	if got := s.runner("ahab").Coins; got != 2 {
 		t.Fatalf("%d points", got)
 	}
 	// Out of time, he hunts whoever is next. Passing another earns nothing.
@@ -388,5 +388,26 @@ func TestOthersHearMunchausensClaim(t *testing.T) {
 		if m.Pos != tc.pos || m.Tripped != tc.trips || s.Race.LastRoll != tc.last {
 			t.Errorf("%s: on %d, tripped %v, last roll %d", tc.name, m.Pos, m.Tripped, s.Race.LastRoll)
 		}
+	}
+}
+
+// On Mountain Pass he can cross the whole high road in one move, from before
+// the fork to behind it. What players see has to follow him up there.
+func TestSpringheelOverTheMountain(t *testing.T) {
+	s := raceOn(t, "mount-meru", []int{6}, nil, at{"springheel", 6}, at{plain, 1})
+	roll(t, s)
+	ev := decide(t, s, DecideRoad, true, "")
+	wantPos(t, s, map[string]int{"springheel": 31})
+	i := slices.IndexFunc(ev, func(e Event) bool { return e.Type == EvMoved })
+	if m := ev[i]; !m.Via || !m.Hops || m.To-m.From-m.Skip != 6 {
+		t.Fatalf("6 steps along the high road: %+v", m)
+	}
+	// The low road, which is longer.
+	s = raceOn(t, "mount-meru", []int{6}, nil, at{"springheel", 6}, at{plain, 1})
+	roll(t, s)
+	ev = decide(t, s, DecideRoad, false, "")
+	i = slices.IndexFunc(ev, func(e Event) bool { return e.Type == EvMoved })
+	if m := ev[i]; m.Via || m.High || m.To-m.From-m.Skip != 6 {
+		t.Fatalf("6 steps along the low road: %+v", m)
 	}
 }

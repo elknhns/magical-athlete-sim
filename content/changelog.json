@@ -1,5 +1,20 @@
 [
   {
+    "id": "2027-01-02-ahab",
+    "version": "1.4.1",
+    "date": "2027-01-02",
+    "title": "Captain Ahab scores every time he passes his whale",
+    "changes": [
+      {
+        "kind": "changed",
+        "about": "racer",
+        "id": "ahab",
+        "before": "Before the race, I name a racer as my whale. The first time I pass it, I score 1 point.",
+        "after": "Before the race, I name a racer as my whale. Each time I pass it, I score 1 point."
+      }
+    ]
+  },
+  {
     "id": "2027-01-01-new-faces",
     "version": "1.4",
     "date": "2027-01-01",

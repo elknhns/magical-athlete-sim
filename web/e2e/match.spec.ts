@@ -130,3 +130,14 @@ test("news shows on any page until it is closed", async ({ page }) => {
   await expect(page.getByLabel("Your name")).toBeVisible();
   await expect(bar).toHaveCount(0);
 });
+
+test("one click starts a race against bots, also without a name", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play against bots" }).click();
+  await expect(page.getByRole("heading", { name: "Snake draft" })).toBeVisible();
+  await draft(page);
+  await page.getByRole("region", { name: "Your racers left" }).getByRole("button").first().click();
+  await page.getByRole("button", { name: /^Lock in / }).click();
+  await race([page], 1);
+  await expect(page.getByText("Race 1 of 4")).toBeVisible();
+});

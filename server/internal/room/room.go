@@ -27,6 +27,7 @@ const (
 var (
 	ErrRoomNotFound = errors.New("room not found")
 	ErrRoomFull     = errors.New("room is full")
+	ErrBusy         = errors.New("the server has no space for another room right now")
 	ErrTooMany      = errors.New("too many people are watching this room")
 	ErrStarted      = errors.New("game already started")
 	ErrBadName      = errors.New("name must be 1-16 characters")
@@ -74,9 +75,11 @@ type Room struct {
 	settings engine.Settings // for the next match
 	match    *engine.State
 	matchID  string // of the match in the match log
-	closed   bool
-	nextConn uint64
-	lastSeen time.Time
+	// startOnArrival: a race against bots, which starts as soon as its host connects.
+	startOnArrival bool
+	closed         bool
+	nextConn       uint64
+	lastSeen       time.Time
 
 	// The one pending game timer (auto-roll or next race).
 	timer    *time.Timer
@@ -222,6 +225,12 @@ func (r *Room) Attach(token string, c Conn) (string, func(), error) {
 	r.lastSeen = time.Now()
 	if r.offlineTimer && r.waitingOnLocked(p.id) {
 		r.scheduleLocked() // back while we were rushing them: full timer again
+	}
+	if r.startOnArrival && p.id == r.hostID {
+		r.startOnArrival = false
+		if r.inLobbyLocked() && r.startLocked() == nil {
+			return p.id, func() { r.detach(p.id, id) }, nil
+		}
 	}
 	r.broadcastLocked(nil)
 	playerID := p.id
@@ -498,32 +507,7 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		if !isHost {
 			return ErrNotHost
 		}
-		if !r.inLobbyLocked() {
-			return ErrStarted
-		}
-		if len(r.players) < MinPlayers {
-			return ErrNotEnough
-		}
-		if !r.allReadyLocked() {
-			return ErrNotReady
-		}
-		ids := make([]string, len(r.players))
-		for k, p := range r.players {
-			ids[k] = p.id
-			if p.dropTimer != nil {
-				p.dropTimer.Stop()
-				p.dropTimer = nil
-			}
-		}
-		m, events, err := engine.NewMatch(ids, r.seed(), r.cfg.Engine, r.settings)
-		if err != nil {
-			return err
-		}
-		r.match = m
-		r.clearReadyLocked()
-		r.scheduleLocked()
-		r.broadcastLocked(events)
-		return nil
+		return r.startLocked()
 
 	case protocol.MsgDraftPick, protocol.MsgSecretPick, protocol.MsgRoll, protocol.MsgDecide:
 		if r.match == nil {
@@ -640,7 +624,7 @@ func (r *Room) Handle(playerID string, msg protocol.ClientMessage) error {
 		if len(r.players) >= MaxPlayers {
 			return ErrRoomFull
 		}
-		r.players = append(r.players, &player{id: randomHex(8), token: randomHex(24), name: r.botNameLocked(), bot: true})
+		r.addBotLocked()
 		r.broadcastLocked(nil)
 		return nil
 
@@ -772,6 +756,36 @@ func (r *Room) Summary() protocol.RoomSummary {
 
 // idle reports when the room last saw activity and whether nobody is
 // connected right now.
+// startLocked starts a match with everyone in the lobby.
+func (r *Room) startLocked() error {
+	if !r.inLobbyLocked() {
+		return ErrStarted
+	}
+	if len(r.players) < MinPlayers {
+		return ErrNotEnough
+	}
+	if !r.allReadyLocked() {
+		return ErrNotReady
+	}
+	ids := make([]string, len(r.players))
+	for k, p := range r.players {
+		ids[k] = p.id
+		if p.dropTimer != nil {
+			p.dropTimer.Stop()
+			p.dropTimer = nil
+		}
+	}
+	m, events, err := engine.NewMatch(ids, r.seed(), r.cfg.Engine, r.settings)
+	if err != nil {
+		return err
+	}
+	r.match = m
+	r.clearReadyLocked()
+	r.scheduleLocked()
+	r.broadcastLocked(events)
+	return nil
+}
+
 func (r *Room) idle() (time.Time, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

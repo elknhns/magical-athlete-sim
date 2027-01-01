@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CELL, layoutBoard, shapeAt, standAt, type BoardLayout, type Point } from "@/lib/board";
 import { focusOf, frame } from "@/lib/camera";
-import { boardById, isOnce, nextSpace, spaceAt, splits, stepsTo } from "@/lib/content";
+import { boardById, hopped, isOnce, nextSpace, spaceAt, splits, stepsTo } from "@/lib/content";
 import type { Decision, MatchView, Runner } from "@/lib/protocol";
 import { type Playback, UNDER_MS } from "@/lib/usePlayback";
 import type { Logged } from "@/lib/useRoom";
@@ -102,13 +102,16 @@ export function Track({
   children?: ReactNode;
 }) {
   const board = boardById(match.board);
-  const { runners, leaping, sliding, shown, pending, now } = playback;
+  const { runners, leaping, sliding, shown, pending, mount, now } = playback;
   const { ref, size } = useSize();
   const around = useSurroundings(ref);
   const layouts = useMemo(() => [layoutBoard(board, false), layoutBoard(board, true)], [board]);
   // Whether the racer that is on its way now comes along the high road.
-  const viaHigh = now?.event.type === "moved" && !!(now.event.fromHigh || now.event.high);
-  const { pos, walking, landed } = useSteppedPositions(runners, leaping, sliding, quiet ? undefined : step, (id, at, want) => nextSpace(board, at, want, viaHigh && now?.event.racerId === id));
+  const viaHigh = now?.event.type === "moved" && !!(now.event.fromHigh || now.event.high || now.event.via);
+  const route = { high: viaHigh, hops: now?.event.type === "moved" && !!now.event.hops };
+  // Remora goes the way of the racer that carries her.
+  const onRoute = (id: string) => now?.event.type === "moved" && (now.event.racerId === id || (id === "remora" && now.event.racerId === mount));
+  const { pos, walking, landed } = useSteppedPositions(runners, leaping, sliding, quiet ? undefined : step, (id, at, want) => nextSpace(board, at, want, onRoute(id) ? route : undefined));
 
   // Pixels per unit of the drawing, both ways round. The board stands the way
   // that shows it bigger, and only turns again if that makes a real difference.
@@ -149,7 +152,7 @@ export function Track({
     return `${tile?.kind === "light" ? Math.min(at, tile.to!) : at}:${place}:${high && splits(board, at) ? 1 : 0}`;
   };
   // Which road a racer is on at this point of its way: the one it is leaving, or the one it takes.
-  const onHigh = (run: Runner, at: number) => (at !== run.pos && now?.event.type === "moved" && now.event.racerId === run.racerId ? viaHigh : run.high);
+  const onHigh = (run: Runner, at: number) => (at !== run.pos && onRoute(run.racerId) ? viaHigh : run.high);
   for (const run of runners) {
     if (run.out && run.racerId !== leaving) continue;
     const at = pos.get(run.racerId) ?? run.pos;
@@ -189,11 +192,11 @@ export function Track({
     return (Math.atan2(dir.y, dir.x) * 180) / Math.PI;
   };
   const ahab = inRace("ahab");
-  const whale = ahab && !ahab.usedOnce ? ahab.whale : undefined;
+  const whale = ahab?.whale;
 
   // What is happening to a racer's token right now.
   const event = now?.event;
-  const count = stepCount(shown, now, pos, sliding, landed, (from, to) => stepsTo(board, from, to, viaHigh));
+  const count = stepCount(shown, now, pos, sliding, landed, (from, to) => stepsTo(board, from, to, route));
   const doing = (racerId: string): string => {
     if (isDrag(event) && leaping.has(racerId)) return "dragged";
     if (reapedBy(event) === racerId) return "reaped";
@@ -213,6 +216,7 @@ export function Track({
       case "moved":
         if (event.tile === "boot") return "kicked";
         if (event.tile === "ring") return "warped";
+        if (!landed && hopped(board, event.from ?? 0, pos.get(racerId) ?? 0, route)) return "vaulting";
         return sliding.has(racerId) ? ((event.to ?? 0) > (event.from ?? 0) ? "boosted" : "pushed") : "";
     }
     return "";

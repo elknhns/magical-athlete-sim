@@ -160,7 +160,7 @@ TALES = [
      "I leave footprints on the last 3 spaces I stood on. Any other racer that ends its move in one trips.",
      "#fff0b8", "#e6c08e", "#7c2414", "#f0b02e", "#ffdf95", "#671e11"),
     (61, "Captain Ahab", "White Whale",
-     "Before the race, I name a racer as my whale. The first time I pass it, I score 1 point.",
+     "Before the race, I name a racer as my whale. Each time I pass it, I score 1 point.",
      "#ffd8c2", "#8fc6cf", "#1d3557", "#e9573f", "#cfeef5", "#182c49"),
     (62, "Goldilocks", "Just Right",
      "When I roll a 3, I take another turn after this one.",

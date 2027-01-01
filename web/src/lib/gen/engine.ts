@@ -96,7 +96,9 @@ export interface Event {
   to?: number /* int */;
   high?: boolean; // To is on the high road of a fork
   fromHigh?: boolean; // and From is
-  skip?: number /* int */; // numbers between From and To that its road doesn't have
+  skip?: number /* int */; // numbers between From and To that are no steps: its road doesn't have them, or it hops over them
+  via?: boolean; // came along the whole high road, from before the fork to behind it
+  hops?: boolean; // Springheel: over every corner on the way
   leap?: boolean; // moved straight there, not along the track
   moves?: Move[];
   place?: number /* int */;

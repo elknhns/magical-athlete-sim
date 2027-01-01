@@ -41,16 +41,41 @@ export const splits = (b: Board, pos: number) => !!b.fork && pos >= b.fork.from 
 /** The number of the high road's first space. The numbers before it are only on the low road. */
 export const enter = (b: Board) => (b.fork ? b.fork.to - b.fork.spaces.length : 0);
 
+/** Which way a move goes: along the high road of a fork, and over the corners (Springheel). */
+export interface Way {
+  high?: boolean;
+  hops?: boolean;
+}
+
 /** The space next to this one, on the way to another. */
-export function nextSpace(b: Board, pos: number, want: number, high = false): number {
+function beside(b: Board, pos: number, want: number, high = false): number {
   const forward = want > pos;
   if (b.fork && high && forward && pos === b.fork.from - 1) return enter(b);
   if (b.fork && high && !forward && pos === enter(b)) return b.fork.from - 1;
   return pos + (forward ? 1 : -1);
 }
 
+/** Where the next step takes a racer on its way to another space. Over the corners, unless it has to stop on one. */
+export function nextSpace(b: Board, pos: number, want: number, { high, hops }: Way = {}): number {
+  let at = beside(b, pos, want, high);
+  while (hops && at !== want && spaceAt(b, at, high)?.zone === "corner") at = beside(b, at, want, high);
+  return at;
+}
+
+/** Whether the step that took a racer here went over a corner. */
+export function hopped(b: Board, from: number, at: number, { high, hops }: Way): boolean {
+  if (!hops || at === from) return false;
+  const before = beside(b, at, from, high);
+  return before !== from && spaceAt(b, before, high)?.zone === "corner";
+}
+
 /** How many steps it is from one space to another. */
-export function stepsTo(b: Board, from: number, to: number, high = false): number {
+export function stepsTo(b: Board, from: number, to: number, { high, hops }: Way = {}): number {
+  if (hops) {
+    let steps = 0;
+    for (let at = from; at !== to; at = nextSpace(b, at, to, { high, hops })) steps++;
+    return steps;
+  }
   const [low, far] = from < to ? [from, to] : [to, from];
   return far - low - (b.fork && high && low < b.fork.from && far >= enter(b) ? enter(b) - b.fork.from : 0);
 }

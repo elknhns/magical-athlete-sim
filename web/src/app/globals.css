@@ -471,6 +471,10 @@ html:has(.ceremony) {
 .token.walking .disc {
   animation: hop 0.5s ease-in-out infinite;
 }
+/* Springheel, over a corner. */
+.token.vaulting .disc {
+  animation: leap 0.5s ease-in-out infinite;
+}
 .token.leaping .disc {
   animation: leap 0.75s ease-in-out;
 }
