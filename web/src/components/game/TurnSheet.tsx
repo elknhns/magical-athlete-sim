@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { boardById, spaceAt } from "@/lib/content";
 import type { Board, ClientMessage, Decision, RoomView, Runner } from "@/lib/protocol";
 import { rollsOn } from "@/lib/effects";
 import { TILE_NAMES, type Lookup } from "@/lib/names";
 import { seatColor } from "@/lib/seats";
+import { getAutoRoll, saveAutoRoll } from "@/lib/session";
 import type { Logged, Timer } from "@/lib/useRoom";
 import { Button, TimerBar } from "../ui";
 import { Portrait } from "./Portrait";
@@ -144,6 +145,9 @@ function stateNote(run: Runner | undefined): string | null {
 /** What happens when the time is up, where that isn't "no" or a roll. */
 const UNDECIDED: Partial<Record<Decision["kind"], string>> = { wind: "then 1 ahead", claim: "then the truth", whale: "then the first" };
 
+/** How long an automatic roll waits, so that you see that it's your turn. */
+const AUTO_MS = 800;
+
 /** The sheet at the bottom of the race: whose turn it is, and what you can do now. */
 export function TurnSheet({
   room,
@@ -180,6 +184,19 @@ export function TurnSheet({
     onThrow(t.power);
     send({ ...m, throw: t.seed });
   };
+
+  // Only what leaves you nothing to choose goes by itself: your roll, or one that an ability demands.
+  const [auto, setAuto] = useState(getAutoRoll);
+  const demanded = d?.kind === "throw";
+  const rolling = auto && yours && (!d || demanded);
+  useEffect(() => {
+    if (!rolling) return;
+    const id = setTimeout(() => {
+      onThrow(0.5);
+      send({ ...(demanded ? { type: "decide", use: true } : { type: "roll" }), throw: 1 + Math.floor(Math.random() * 0x3fffffff) });
+    }, AUTO_MS);
+    return () => clearTimeout(id);
+  }, [rolling, demanded, onThrow, send]);
 
   let title: string;
   let text: string;
@@ -249,6 +266,14 @@ export function TurnSheet({
     text = `${racer.name}: ${racer.text}`;
   }
 
+  if (rolling) {
+    actions = (
+      <Button disabled className="min-h-15 rounded-[18px] font-title text-[22px] font-normal">
+        Rolling for you…
+      </Button>
+    );
+  }
+
   return (
     <section className="race-sheet panel flex flex-col gap-3 px-4 pt-3 pb-4" aria-label="This turn">
       <div className="flex items-center gap-3">
@@ -284,8 +309,27 @@ export function TurnSheet({
         </ul>
       )}
       {actions && <div className="flex flex-col">{actions}</div>}
-      <div className={`mt-auto ${moving ? "invisible" : ""}`}>
+      <div className="mt-auto flex items-center gap-3">
+        <div className={`min-w-0 flex-1 ${moving ? "invisible" : ""}`}>
         <TimerBar timer={timer} secondsLeft={secondsLeft} label={!yours ? undefined : (d && UNDECIDED[d.kind]) ?? (d && ask?.no ? "then no" : "then you roll")} />
+        </div>
+        {room.youId && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={auto}
+            onClick={() => {
+              setAuto(!auto);
+              saveAutoRoll(!auto);
+            }}
+            className="-my-2 flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 text-xs font-extrabold"
+          >
+            Auto roll
+            <span aria-hidden className={`flex h-6 w-10.5 rounded-full border-[2.5px] border-ink p-0.5 ${auto ? "justify-end bg-[#9be3c2]" : "bg-mist"}`}>
+              <span className="aspect-square h-full rounded-full border-2 border-ink bg-white" />
+            </span>
+          </button>
+        )}
       </div>
     </section>
   );

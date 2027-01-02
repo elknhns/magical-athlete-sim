@@ -64,9 +64,14 @@ export function Home() {
           {busy === "create" ? "Creating…" : "Host a new race"}
         </Button>
         <p className="text-center text-xs font-bold text-muted">You’ll get a 4-letter code to share with friends.</p>
-        <Button variant="secondary" onClick={() => enter("bots")} disabled={busy !== null}>
-          {busy === "bots" ? "Starting…" : "Play against bots"}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => enter("bots")} disabled={busy !== null} className="flex-1 whitespace-nowrap">
+            {busy === "bots" ? "Starting…" : "Play against bots"}
+          </Button>
+          <Link href="/simulate" className="btn flex-1 bg-white text-ink">
+            Simulate
+          </Link>
+        </div>
       </div>
 
       <div className="flex items-center gap-3 text-xs font-black uppercase tracking-widest text-muted">

@@ -10,6 +10,14 @@ import type * as content from "./content";
  */
 export const RacersPerPlayer = 4;
 /**
+ * How many players or, in a simulation, teams there can be.
+ */
+export const MinPlayers = 2;
+/**
+ * How many players or, in a simulation, teams there can be.
+ */
+export const MaxPlayers = 5;
+/**
  * BoardMode is how a match picks the board of each race.
  */
 export type BoardMode =
@@ -26,9 +34,11 @@ export interface Settings {
   boardMode: BoardMode;
   boards: string[]; // board ids; with "one", only the first is used
   packs: content.Pack[]; // expansion packs in the draft, on top of the base set
+  dealt?: boolean; // no draft: everyone gets their racers at random
 }
 export type EventType =
   | typeof EvDraftStarted
+  | typeof EvHandedOut
   | typeof EvDrafted
   | typeof EvDealt
   | typeof EvDraftEnded
@@ -55,6 +65,7 @@ export type EventType =
   | typeof EvRaceEnded
   | typeof EvMatchEnded;
 export const EvDraftStarted = "draftStarted";
+export const EvHandedOut = "handedOut"; // a match without a draft began: everyone has their racers
 export const EvDrafted = "drafted";
 export const EvDealt = "dealt"; // the next racers to draft from are on the table
 export const EvDraftEnded = "draftEnded";

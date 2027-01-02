@@ -131,6 +131,36 @@ test("news shows on any page until it is closed", async ({ page }) => {
   await expect(bar).toHaveCount(0);
 });
 
+test("auto roll plays a dealt match until there is something to choose", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Your name").fill("Ann");
+  await page.getByRole("button", { name: "Host a new race" }).click();
+  await page.getByRole("button", { name: "+ Add a bot" }).click();
+  await page.getByRole("button", { name: "Dealt at random" }).click();
+  await page.getByRole("button", { name: "Deal the racers" }).click();
+  await page.getByRole("region", { name: "Your racers left" }).getByRole("button").first().click();
+  await page.getByRole("button", { name: /^Lock in / }).click();
+  const sheet = page.getByRole("region", { name: "This turn" });
+  await sheet.getByRole("switch", { name: "Auto roll" }).click();
+  // Either it rolls for you, or it asks you something that only you can answer.
+  await expect(sheet.getByRole("button", { name: "Rolling for you…" }).or(sheet.getByRole("button", { disabled: false }).first())).toBeVisible({ timeout: 30_000 });
+});
+
+test("bots race the teams of a simulation", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Simulate" }).click();
+  await page.getByRole("button", { name: "Icarus", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Take Icarus out" })).toBeVisible();
+  await page.getByRole("button", { name: "+ Add a team" }).click();
+  await page.getByRole("button", { name: "Fill at random" }).click();
+  await page.getByRole("button", { name: /^Crossroads/ }).click();
+  await page.getByRole("button", { name: "Start the simulation" }).click();
+  await expect(page).toHaveURL(/code=[A-Z]{4}&watch=1/);
+  await expect(page.getByText("simulation")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Crossroads" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^🤖 Team \d/ })).toBeVisible({ timeout: 30_000 });
+});
+
 test("one click starts a race against bots, also without a name", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Play against bots" }).click();

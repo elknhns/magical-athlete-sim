@@ -173,7 +173,7 @@ function TakenCard({ playerId, racerId, room, l }: { playerId: string; racerId: 
     <div className="grid rounded-[20px] border-[3px] border-ink p-1.5" style={{ background: seat.color, color: seat.ink }}>
       <p className="truncate px-1 pb-1 text-center font-title text-[15px]">{playerId === room.youId ? "You take" : `${l.shortPlayer(playerId)} takes`}</p>
       <div className="grid text-ink">
-        <PlayingCard racer={l.racer(racerId)} roomy />
+        <PlayingCard racer={l.racer(racerId)} />
       </div>
     </div>
   );

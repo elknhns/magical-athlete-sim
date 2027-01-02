@@ -3,25 +3,12 @@ import type { Racer } from "@/lib/protocol";
 import { BOOK, CARD, FRAME, HAMMER, KAWUNG, RACER_ART, SET_SIZE, WREATH } from "@/lib/racerArt";
 import { RacerFace } from "./RacerFace";
 
-/** How much taller the words' box is on a roomy card, of the card's 391. */
-const ROOM = 58;
-
-/** The frame with its box that much taller, and the art that much shorter. */
-const ROOMY = {
-  ...FRAME,
-  art: `M31 10.2H249A20.8 20.8 0 0 1 269.8 31V${303.3 - ROOM}A23.3 23.3 0 0 0 249 ${290.5 - ROOM}H31A23.3 23.3 0 0 0 10.2 ${303.3 - ROOM}V31A20.8 20.8 0 0 1 31 10.2Z`,
-  box: `M31 ${293 - ROOM}H249A20.8 20.8 0 0 1 269.8 ${313.8 - ROOM}V360A20.8 20.8 0 0 1 249 380.8H31A20.8 20.8 0 0 1 10.2 360V${313.8 - ROOM}A20.8 20.8 0 0 1 31 ${293 - ROOM}Z`,
-};
-
-/** The largest letters that fit a roomy card's box, of the card's 280 across. */
-const roomyLetters = (text: string) => (text.length <= 80 ? 18 : text.length <= 100 ? 17 : text.length <= 120 ? 15.5 : 14.5);
-
 /**
  * A racer's illustrated card, as wide as its box. The art and frame come
  * from art/cards; the words come from the server, so the card always states
- * the rules in play. A roomy one has bigger words, to read it when it's small.
+ * the rules in play.
  */
-export function PlayingCard({ racer, roomy }: { racer: Racer; roomy?: boolean }) {
+export function PlayingCard({ racer }: { racer: Racer }) {
   const clip = useId();
   const art = RACER_ART[racer.id];
 
@@ -36,7 +23,6 @@ export function PlayingCard({ racer, roomy }: { racer: Racer; roomy?: boolean })
   }
 
   const { line, band } = CARD;
-  const frame = roomy ? ROOMY : FRAME;
   const rings = (d: string, id: string) => (
     <g clipPath={`url(#${id})`} fill="none" strokeLinejoin="round">
       <path d={d} stroke="#141414" strokeWidth={2 * (2 * line + band)} />
@@ -46,27 +32,27 @@ export function PlayingCard({ racer, roomy }: { racer: Racer; roomy?: boolean })
   );
 
   return (
-    <article className={`playing-card ${roomy ? "roomy" : ""}`} style={{ "--frame": art.frame, "--inner": art.inner, "--text": art.text, "--ability": art.ability, "--room": ROOM, "--letters": roomyLetters(racer.text) } as CSSProperties}>
+    <article className="playing-card" style={{ "--frame": art.frame, "--inner": art.inner, "--text": art.text, "--ability": art.ability } as CSSProperties}>
       <svg viewBox={`0 0 ${CARD.width} ${CARD.height}`} aria-hidden>
         <defs>
           <clipPath id={`${clip}a`}>
-            <path d={frame.art} />
+            <path d={FRAME.art} />
           </clipPath>
           <clipPath id={`${clip}b`}>
-            <path d={frame.box} />
+            <path d={FRAME.box} />
           </clipPath>
         </defs>
-        <path d={frame.outer} fill="#141414" />
-        <path d={frame.band} fill={art.frame} />
-        <path d={frame.line} fill="#141414" />
-        <path d={frame.inner} fill={art.inner} />
+        <path d={FRAME.outer} fill="#141414" />
+        <path d={FRAME.band} fill={art.frame} />
+        <path d={FRAME.line} fill="#141414" />
+        <path d={FRAME.inner} fill={art.inner} />
         <g clipPath={`url(#${clip}a)`}>
-          <path d={frame.art} fill={art.sky} />
+          <path d={FRAME.art} fill={art.sky} />
           <image href={`/racers/${racer.id}.jpg`} x={art.x} y={art.y} width={art.width} height={art.height} />
         </g>
-        <path d={frame.box} fill="#fffdf2" />
-        {rings(frame.art, `${clip}a`)}
-        {rings(frame.box, `${clip}b`)}
+        <path d={FRAME.box} fill="#fffdf2" />
+        {rings(FRAME.art, `${clip}a`)}
+        {rings(FRAME.box, `${clip}b`)}
       </svg>
       <div className="playing-card-words">
         <h3 className={racer.name.length > 14 ? "long" : ""}>{racer.name}</h3>

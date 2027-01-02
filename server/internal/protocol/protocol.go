@@ -30,6 +30,17 @@ type CreateRoomRequest struct {
 	Bots int `json:"bots,omitempty"`
 }
 
+// SimulationRequest is for a match that bots play with teams somebody put
+// together, to watch. It starts once the first spectator is there.
+type SimulationRequest struct {
+	Teams    [][]string      `json:"teams"`    // racer ids, as many for each team as there are races
+	Settings engine.Settings `json:"settings"` // only its boards matter
+}
+
+type SimulationResponse struct {
+	Code string `json:"code"`
+}
+
 type JoinRoomRequest struct {
 	Name    string `json:"name"`
 	Visitor string `json:"visitor,omitempty"` // as in CreateRoomRequest
@@ -121,9 +132,10 @@ type RoomView struct {
 	Players    []PlayerView    `json:"players"`
 	MinPlayers int             `json:"minPlayers"`
 	MaxPlayers int             `json:"maxPlayers"`
-	Watchers   int             `json:"watchers,omitempty"` // spectators here now
-	Settings   engine.Settings `json:"settings"`           // for the next match, or the one being played
-	Match      *MatchView      `json:"match,omitempty"`    // nil in the lobby
+	Watchers   int             `json:"watchers,omitempty"`   // spectators here now
+	Settings   engine.Settings `json:"settings"`             // for the next match, or the one being played
+	Match      *MatchView      `json:"match,omitempty"`      // nil in the lobby
+	Simulation bool            `json:"simulation,omitempty"` // bots race teams that somebody put together
 }
 
 type MatchPlayerView struct {
@@ -152,7 +164,7 @@ type MatchView struct {
 	Prizes     [][]int             `json:"prizes"` // race by race: points for finishing 1st, 2nd…
 
 	// Draft, while drafting and until the first race, so that clients can
-	// show the last pick.
+	// show the last pick. Nil in a match without one.
 	Draft *DraftView `json:"draft,omitempty"`
 	// Secret pick, while picking: who has locked in (not what), and your own pick.
 	Picked   []string `json:"picked,omitempty"`

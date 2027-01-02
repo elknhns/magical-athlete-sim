@@ -17,6 +17,14 @@ test("only the host can start", async () => {
   expect(send).toHaveBeenCalledWith({ type: "start" });
 });
 
+test("the host can have the racers dealt instead of drafted", async () => {
+  const { send } = open(roomFor("a"));
+  await userEvent.click(screen.getByRole("button", { name: "Dealt at random" }));
+  expect(send).toHaveBeenCalledWith({ type: "settings", settings: { ...roomFor("a").settings, dealt: true } });
+  open({ ...roomFor("a"), settings: { ...roomFor("a").settings, dealt: true } });
+  expect(screen.getByRole("button", { name: "Deal the racers" })).toBeTruthy();
+});
+
 test("a guest waits, and can leave", async () => {
   const { send } = open(roomFor("b"));
   expect(screen.queryByRole("button", { name: "Start the draft" })).toBeNull();

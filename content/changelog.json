@@ -1,5 +1,41 @@
 [
   {
+    "id": "2027-01-02-simulate",
+    "version": "1.5",
+    "date": "2027-01-02",
+    "title": "Simulate a match, skip the draft and roll automatically",
+    "changes": [
+      {
+        "kind": "new",
+        "about": "game",
+        "id": "simulate",
+        "name": "Simulate a match",
+        "note": "Put 2 to 5 teams together, pick the tracks, and watch bots race them. It’s on the home page."
+      },
+      {
+        "kind": "new",
+        "about": "game",
+        "id": "dealt",
+        "name": "Play without a draft",
+        "note": "The host can have everyone’s racers dealt at random. Then you go straight to the first track."
+      },
+      {
+        "kind": "new",
+        "about": "game",
+        "id": "auto-roll",
+        "name": "Auto roll",
+        "note": "A switch under your turn rolls the die for you. Whenever there’s something to choose, it still asks you."
+      },
+      {
+        "kind": "changed",
+        "about": "game",
+        "id": "bots",
+        "name": "Smarter bots",
+        "note": "Bots now think ahead before they use an ability, and save the ones that work once per race for a good moment."
+      }
+    ]
+  },
+  {
     "id": "2027-01-02-ahab",
     "version": "1.4.1",
     "date": "2027-01-02",

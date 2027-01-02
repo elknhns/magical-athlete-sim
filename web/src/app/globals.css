@@ -2102,15 +2102,6 @@ html:has(.ceremony) {
   font-size: calc(10 * var(--u));
   line-height: 1.2;
 }
-.playing-card.roomy .box {
-  top: calc((297.2 - var(--room)) * var(--u));
-}
-.playing-card.roomy .box p {
-  height: calc((56 + var(--room)) * var(--u));
-  padding-inline: calc(9 * var(--u));
-  font-size: calc(var(--letters) * var(--u));
-  line-height: 1.2;
-}
 .playing-card .ability,
 .playing-card .number {
   position: absolute;

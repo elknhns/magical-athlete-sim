@@ -9,6 +9,12 @@ import "github.com/mythmarathon/content"
 // number of races.
 const RacersPerPlayer = 4
 
+// How many players or, in a simulation, teams there can be.
+const (
+	MinPlayers = 2
+	MaxPlayers = 5
+)
+
 // BoardMode is how a match picks the board of each race.
 type BoardMode string
 
@@ -21,14 +27,16 @@ const (
 // Settings are the host's choices for a match.
 type Settings struct {
 	BoardMode BoardMode      `json:"boardMode"`
-	Boards    []string       `json:"boards"` // board ids; with "one", only the first is used
-	Packs     []content.Pack `json:"packs"`  // expansion packs in the draft, on top of the base set
+	Boards    []string       `json:"boards"`          // board ids; with "one", only the first is used
+	Packs     []content.Pack `json:"packs"`           // expansion packs in the draft, on top of the base set
+	Dealt     bool           `json:"dealt,omitempty"` // no draft: everyone gets their racers at random
 }
 
 type EventType string
 
 const (
 	EvDraftStarted EventType = "draftStarted"
+	EvHandedOut    EventType = "handedOut" // a match without a draft began: everyone has their racers
 	EvDrafted      EventType = "drafted"
 	EvDealt        EventType = "dealt" // the next racers to draft from are on the table
 	EvDraftEnded   EventType = "draftEnded"

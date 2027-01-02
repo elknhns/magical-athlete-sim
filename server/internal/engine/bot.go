@@ -8,7 +8,9 @@ import (
 	"github.com/mythmarathon/content"
 )
 
-// Bot play: simple, sensible rules, not a search. Bots use the match's own
+// Bot play by simple, sensible rules. In a room, bots also think their answers
+// to prompts through (think.go), with these rules as their idea of how everyone
+// plays on. Bots use the match's own
 // seeded RNG, so a game with bots is as replayable as any other.
 
 // botRank is how much a bot wants each racer in the draft (higher first).

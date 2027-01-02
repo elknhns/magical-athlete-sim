@@ -19,7 +19,7 @@ All numbers live in one rules config so they are easy to tune.
 
 **Draft size (racers per player = races per match).** 4 racers and 4 races for every player count. The base set has 26 racers, so even 5 players (20 picks) have some left over.
 
-**Room settings (host, in the lobby).** Which boards to race on (one, a rotation, or drawn at random), and which racer packs (Nusantara, Tall Tales, Norse) join the draft.
+**Room settings (host, in the lobby).** Which boards to race on (one, a rotation, or drawn at random), and which racer packs (Nusantara, Tall Tales, Norse) join in. And whether racers are drafted or dealt at random.
 
 **Match flow**
 1. **Lobby.** The host starts the game once at least 2 players have joined and everyone is ready.
@@ -113,6 +113,7 @@ TypeScript types are generated from the Go structs with `tygo` (`pnpm gen`), and
 
 - `POST /api/rooms {name}` returns `{code, playerId, token}`. The creator becomes host.
 - `POST /api/rooms/{code}/join {name}` returns `{playerId, token}`.
+- `POST /api/simulations {teams, settings}` returns `{code}` of a room to watch.
 - `GET /ws?code=…&token=…` opens the WebSocket.
   - **Client → server:** `start`, `kick`, `addBot`, `settings`, `draftPick`, `secretPick`, `roll`, `decide`, `rematch`
   - **Server → client:** a `snapshot` on connect, then `events` (event list + new view) per change, and `error` on rejected actions
@@ -164,6 +165,7 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 18. **After that: racers meet on the cards** — see [Racers meet on the cards](#racers-meet-on-the-cards).
 19. **Ready for the public, part 2 ✅** — limits on new rooms, a button to race against bots right away, a picture for link previews (`web/scripts/share-image.mjs`), and bots that no longer go round in circles at a traffic light.
 20. **Print export ✅** — `node scripts/print.mjs` in `web` makes A4 PDFs for playtests on paper in `print/` (not in git): cards, boards, tokens and rules, from the same content and drawings as the game.
+21. **More ways to play ✅** — simulations of teams you put together, matches without a draft, and auto roll.
 
 ### Racers meet on the cards
 

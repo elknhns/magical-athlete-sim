@@ -20,6 +20,11 @@ const MODES: [BoardMode, string][] = [
   ["random", "Random"],
 ];
 
+const DRAFTS: [boolean, string][] = [
+  [false, "Snake draft"],
+  [true, "Dealt at random"],
+];
+
 export function Lobby({ room, send, onSit }: { room: RoomView; send: (m: ClientMessage) => void; /** A spectator wants to play. */ onSit: () => void }) {
   useScrollToTop("lobby");
   const isHost = room.youId === room.hostId;
@@ -34,13 +39,13 @@ export function Lobby({ room, send, onSit }: { room: RoomView; send: (m: ClientM
       <RoomCode code={room.code} />
       <Players room={room} isHost={isHost} send={send} />
       <Boards settings={room.settings} change={change} />
-      <Packs settings={room.settings} change={change} />
+      <Racers settings={room.settings} change={change} />
 
       {/* The boards take more than a screen, so the start stays in reach. */}
       <div className="sticky bottom-3 z-10 mt-auto flex flex-col pt-1">
         {isHost ? (
           <Button onClick={() => send({ type: "start" })} disabled={!enough || waiting.length > 0} className="min-h-14 text-lg">
-            {!enough ? `Waiting for at least ${room.minPlayers} players` : waiting.length ? `Waiting for ${waiting.length === 1 ? waiting[0].name : `${waiting.length} players`} to be ready` : "Start the draft"}
+            {!enough ? `Waiting for at least ${room.minPlayers} players` : waiting.length ? `Waiting for ${waiting.length === 1 ? waiting[0].name : `${waiting.length} players`} to be ready` : room.settings.dealt ? "Deal the racers" : "Start the draft"}
           </Button>
         ) : watching ? (
           <Card className="text-center font-extrabold">Waiting for the host to start</Card>
@@ -147,7 +152,28 @@ function Players({ room, isHost, send }: { room: RoomView; isHost: boolean; send
 
 type Change = ((s: Partial<Settings>) => void) | undefined;
 
-function Boards({ settings, change }: { settings: Settings; change: Change }) {
+/** A row of choices, of which one is on. */
+function Choice<T>({ label, options, value, onPick }: { label: string; options: [T, string][]; value: T; onPick?: (v: T) => void }) {
+  return (
+    <div className="flex gap-1 rounded-[14px] border-2 border-ink bg-mist p-1" role="group" aria-label={label}>
+      {options.map(([v, name]) => (
+        <button
+          key={name}
+          type="button"
+          disabled={!onPick}
+          aria-pressed={value === v}
+          onClick={() => onPick?.(v)}
+          className={`min-h-11 flex-1 rounded-[10px] text-sm font-extrabold ${onPick ? "cursor-pointer" : ""} ${value === v ? "bg-accent text-white" : ""}`}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Which boards to race on. */
+export function Boards({ settings, change }: { settings: Settings; change: Change }) {
   const { boardMode: mode, boards } = settings;
   const inUse = mode === "one" ? boards.slice(0, 1) : boards;
 
@@ -166,20 +192,7 @@ function Boards({ settings, change }: { settings: Settings; change: Change }) {
   return (
     <Card className="flex flex-col gap-2.5">
       <h2 className="font-title text-lg">Boards</h2>
-      <div className="flex gap-1 rounded-[14px] border-2 border-ink bg-mist p-1" role="group" aria-label="How boards are chosen">
-        {MODES.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            disabled={!change}
-            aria-pressed={mode === key}
-            onClick={() => pickMode(key)}
-            className={`min-h-11 flex-1 rounded-[10px] text-sm font-extrabold ${change ? "cursor-pointer" : ""} ${mode === key ? "bg-accent text-white" : ""}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Choice label="How boards are chosen" options={MODES} value={mode} onPick={change && pickMode} />
       <div className="grid grid-cols-2 gap-2">
         {BOARDS.map((b) => {
           const on = inUse.includes(b.id);
@@ -230,11 +243,16 @@ function BoardCard({ board }: { board: Board }) {
   );
 }
 
-function Packs({ settings, change }: { settings: Settings; change: Change }) {
+/** How everyone gets their racers, and from which packs. */
+function Racers({ settings, change }: { settings: Settings; change: Change }) {
   const row = "flex min-h-10 items-center gap-2.5 font-extrabold";
   return (
     <Card>
-      <h2 className="mb-1 font-title text-lg">Racer packs</h2>
+      <h2 className="mb-2.5 font-title text-lg">Racers</h2>
+      <Choice label="How you get your racers" options={DRAFTS} value={!!settings.dealt} onPick={change && ((dealt: boolean) => change({ dealt }))} />
+      <p className="mt-2 mb-1 text-xs font-bold text-muted">
+        {settings.dealt ? `No draft: everyone is dealt ${RACES} racers, and you go straight to the first track.` : `Everyone takes turns to draft ${RACES} racers.`}
+      </p>
       <label className={row}>
         <input type="checkbox" checked disabled className="size-5.5 accent-accent" />
         <span className="flex-1">Base set</span>

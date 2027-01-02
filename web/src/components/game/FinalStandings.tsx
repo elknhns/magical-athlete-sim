@@ -5,6 +5,7 @@ import { ordinal, type Lookup } from "@/lib/names";
 import type { ClientMessage, MatchView, Placing, RaceResult, RoomView } from "@/lib/protocol";
 import { seatColor } from "@/lib/seats";
 import { countedAt, useCeremony, type StepShow } from "@/lib/useCeremony";
+import { Rerun } from "../Simulate";
 import { Button, Card } from "../ui";
 import { BoardArt } from "./BoardArt";
 import { Portrait } from "./Portrait";
@@ -106,7 +107,9 @@ export function FinalStandings({ room, l, send, onCard }: { room: RoomView; l: L
         ))}
       </ol>
 
-      {room.youId === room.hostId ? (
+      {room.simulation ? (
+        <Rerun room={room} className={`mt-1 w-full max-w-xl ${later}`} />
+      ) : room.youId === room.hostId ? (
         <Button onClick={() => send({ type: "backToLobby" })} className={`mt-1 min-h-14 w-full max-w-xl text-lg ${done ? "" : "invisible"}`}>
           Back to the lobby for a rematch
         </Button>

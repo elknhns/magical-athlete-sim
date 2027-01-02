@@ -20,16 +20,18 @@ type Subject string
 const (
 	SubjectRacer Subject = "racer"
 	SubjectBoard Subject = "board"
+	SubjectGame  Subject = "game" // a way to play, or something around it
 )
 
-// Change is one racer or board that is new or works differently.
+// Change is one racer, board or other part of the game that is new or works differently.
 type Change struct {
 	Kind   ChangeKind `json:"kind"`
 	About  Subject    `json:"about"`
-	ID     string     `json:"id"`               // the racer's or the board's
+	ID     string     `json:"id"`               // the racer's or the board's; any other for the rest
+	Name   string     `json:"name,omitempty"`   // what the rest is called
 	Before string     `json:"before,omitempty"` // a changed racer's old card text
 	After  string     `json:"after,omitempty"`  // and its new one
-	Note   string     `json:"note,omitempty"`   // one short sentence about a board
+	Note   string     `json:"note,omitempty"`   // one or two short sentences, but not about a racer
 }
 
 // ChangelogEntry is a set of changes that came out together. Browsers
@@ -114,7 +116,7 @@ func parseVersion(s string) (version, error) {
 }
 
 // nextVersions are the versions an entry may have after the one before it. The
-// second number goes up when a racer or board is new and the third when some
+// second number goes up when a racer, board or way to play is new and the third when some
 // only changed. The first is for a big change, like one to the basic rules.
 func (e ChangelogEntry) nextVersions(before version) []string {
 	next := version{before[0], before[1], before[2] + 1}
@@ -128,7 +130,14 @@ func (c Change) check() error {
 	if c.Kind != ChangeNew && c.Kind != ChangeChanged {
 		return fmt.Errorf("unknown kind %q", c.Kind)
 	}
+	if (c.Name != "") != (c.About == SubjectGame) {
+		return fmt.Errorf("only a change to the game itself has a name")
+	}
 	switch c.About {
+	case SubjectGame:
+		if c.ID == "" || c.Note == "" || c.Before != "" || c.After != "" {
+			return fmt.Errorf("a change to the game needs an id and only a note")
+		}
 	case SubjectRacer:
 		if _, ok := RacerByID(c.ID); !ok {
 			return fmt.Errorf("unknown racer")

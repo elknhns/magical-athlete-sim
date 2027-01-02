@@ -1,5 +1,5 @@
 import type { Report } from "./gen/stats";
-import type { ErrorResponse, RoomSummary, SeatResponse } from "./protocol";
+import type { ErrorResponse, RoomSummary, SeatResponse, Settings, SimulationResponse } from "./protocol";
 import { visitorId } from "./session";
 
 /**
@@ -63,6 +63,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ name, visitor: visitorId() }),
     }),
+  /** Bots race these teams, of racer ids, for whoever watches the room with this code. */
+  simulate: (teams: string[][], settings: Settings) => request<SimulationResponse>("/api/simulations", { method: "POST", body: JSON.stringify({ teams, settings }) }),
   getRoom: (code: string, signal?: AbortSignal) => request<RoomSummary>(`/api/rooms/${encodeURIComponent(code)}`, { signal }),
   /** How the game is doing, over the last so many days or (0) all of them. Needs the server's STATS_KEY. */
   getStats: (key: string, days: number) => request<Report>(`/api/stats?days=${days}`, { headers: { Authorization: `Bearer ${key}` } }),

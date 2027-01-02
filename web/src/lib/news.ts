@@ -1,4 +1,4 @@
-// The changes to racers and boards, and which of them this browser has seen.
+// The changes to the game, and which of them this browser has seen.
 import changelog from "../../../content/changelog.json";
 import type { ChangelogEntry } from "./gen/content";
 

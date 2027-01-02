@@ -97,7 +97,7 @@ export function SecretPick({
         </Card>
       ) : (
         <section className="pick-cards flex flex-col gap-2.5" aria-label="Your racers left">
-          <h2 className="sign-text font-title text-xl lg:flex lg:h-11 lg:items-center lg:text-2xl">Pick in secret</h2>
+          <h2 className="sign-text font-title text-xl lg:flex lg:h-11 lg:items-center lg:text-2xl">{room.settings.dealt && match.race === 1 ? "Dealt to you: pick in secret" : "Pick in secret"}</h2>
           <div className="card-table">
             {me.racers.map((id) => (
               <PickCard

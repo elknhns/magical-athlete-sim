@@ -285,6 +285,7 @@ export function soundOf(e: GameEvent): Sound | undefined {
     case "drafted":
       return [noise([900, 2600], 0.14, 0.45, { attack: 0.04 }), noise([2400, 900], 0.2, 0.35, { at: 0.6, attack: 0.08 }), ...(e.racerId ? later(0.95, stepOf(e.racerId, 0)) : [])];
     case "draftStarted":
+    case "handedOut":
     case "dealt":
       return Array.from({ length: 6 }, (_, i) => noise(2600 + (i % 2) * 500, 0.05, 0.45, { at: i * 0.06, attack: 0.012 }));
     case "pickStarted":

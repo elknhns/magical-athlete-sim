@@ -16,19 +16,22 @@ export const ChangeChanged = "changed";
  */
 export type Subject =
   | typeof SubjectRacer
-  | typeof SubjectBoard;
+  | typeof SubjectBoard
+  | typeof SubjectGame;
 export const SubjectRacer = "racer";
 export const SubjectBoard = "board";
+export const SubjectGame = "game"; // a way to play, or something around it
 /**
- * Change is one racer or board that is new or works differently.
+ * Change is one racer, board or other part of the game that is new or works differently.
  */
 export interface Change {
   kind: ChangeKind;
   about: Subject;
-  id: string; // the racer's or the board's
+  id: string; // the racer's or the board's; any other for the rest
+  name?: string; // what the rest is called
   before?: string; // a changed racer's old card text
   after?: string; // and its new one
-  note?: string; // one short sentence about a board
+  note?: string; // one or two short sentences, but not about a racer
 }
 /**
  * ChangelogEntry is a set of changes that came out together. Browsers

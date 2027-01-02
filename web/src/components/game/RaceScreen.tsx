@@ -101,7 +101,7 @@ export function RaceScreen({
             Race {match.race} of {match.totalRaces}
             {!room.youId && (
               <span className="max-[759px]:mt-1 max-[759px]:block">
-                <span className="max-[759px]:hidden"> · </span>watching
+                <span className="max-[759px]:hidden"> · </span>{room.simulation ? "simulation" : "watching"}
               </span>
             )}
           </p>

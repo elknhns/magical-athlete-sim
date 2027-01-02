@@ -57,6 +57,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/rooms", s.createRoom)
 	mux.HandleFunc("GET /api/rooms/{code}", s.getRoom)
 	mux.HandleFunc("POST /api/rooms/{code}/join", s.joinRoom)
+	mux.HandleFunc("POST /api/simulations", s.simulate)
 	mux.HandleFunc("GET /ws", s.websocket)
 	if s.matches != nil && s.statsKey != "" {
 		mux.HandleFunc("GET /api/stats", s.getStats)
@@ -139,6 +140,25 @@ func (s *Server) createRoom(w http.ResponseWriter, r *http.Request) {
 	}
 	s.log.Info("room created", "code", seat.Code)
 	writeJSON(w, http.StatusCreated, seat)
+}
+
+func (s *Server) simulate(w http.ResponseWriter, r *http.Request) {
+	var req protocol.SimulationRequest
+	if err := decode(r, &req); err != nil {
+		writeError(w, err)
+		return
+	}
+	if !s.creating.allow(clientOf(r), time.Now()) {
+		writeError(w, errTooFast)
+		return
+	}
+	code, err := s.rooms.Simulate(req.Teams, req.Settings)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	s.log.Info("simulation created", "code", code)
+	writeJSON(w, http.StatusCreated, protocol.SimulationResponse{Code: code})
 }
 
 func (s *Server) getRoom(w http.ResponseWriter, r *http.Request) {

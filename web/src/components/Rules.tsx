@@ -60,7 +60,7 @@ export function Rules({ racing = [] }: { racing?: string[] }) {
 
       <Section title="The match">
         <ol className="flex list-decimal flex-col gap-1 pl-5">
-          <li>Draft 4 racers each. The order turns around after everyone has picked.</li>
+          <li>Draft 4 racers each. The order turns around after everyone has picked. Or the host has them dealt at random.</li>
           <li>Before a race, everyone secretly picks one of their racers. Each races only once.</li>
           <li>Everyone rolls to see who goes first. Then you take turns until two racers have finished.</li>
         </ol>

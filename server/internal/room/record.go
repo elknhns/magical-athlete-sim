@@ -10,13 +10,13 @@ import (
 // recordLocked writes down what the match log wants to know about events that
 // just happened. Every change goes through broadcastLocked, which calls it.
 func (r *Room) recordLocked(events []engine.Event) {
-	if r.cfg.Log == nil {
+	if r.cfg.Log == nil || r.teams != nil { // a simulation says nothing about how people play
 		return
 	}
 	for _, e := range events {
 		x := stats.Entry{}
 		switch e.Type {
-		case engine.EvDraftStarted:
+		case engine.EvDraftStarted, engine.EvHandedOut:
 			r.matchID = randomHex(8)
 			x.Kind, x.Packs, x.Seats = stats.KindStart, r.match.Settings.Packs, r.seatsLocked()
 		case engine.EvDraftEnded:

@@ -107,22 +107,27 @@ func (m *Manager) Create(hostName string) (protocol.SeatResponse, error) {
 	if _, err := cleanName(hostName); err != nil {
 		return protocol.SeatResponse{}, err
 	}
-	m.mu.Lock()
-	if m.cfg.MaxRooms > 0 && len(m.rooms) >= m.cfg.MaxRooms {
-		m.mu.Unlock()
-		return protocol.SeatResponse{}, ErrBusy
+	r, err := m.open()
+	if err != nil {
+		return protocol.SeatResponse{}, err
 	}
-	var code string
-	for {
+	return r.join(hostName, randomHex(8), randomHex(24))
+}
+
+// open makes an empty room, if there is space for one more.
+func (m *Manager) open() (*Room, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.cfg.MaxRooms > 0 && len(m.rooms) >= m.cfg.MaxRooms {
+		return nil, ErrBusy
+	}
+	code := randomCode()
+	for m.rooms[code] != nil {
 		code = randomCode()
-		if _, taken := m.rooms[code]; !taken {
-			break
-		}
 	}
 	r := newRoom(code, m.cfg, m.remove)
 	m.rooms[code] = r
-	m.mu.Unlock()
-	return r.join(hostName, randomHex(8), randomHex(24))
+	return r, nil
 }
 
 func (m *Manager) Get(code string) (*Room, error) {

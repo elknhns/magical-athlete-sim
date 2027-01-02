@@ -2,7 +2,8 @@
 // randomness comes from a seeded generator stored in the State, so a match
 // can be replayed exactly and saved as plain data.
 //
-// Match flow: Draft → (SecretPick → Racing → RaceEnd)… → MatchEnd.
+// Match flow: Draft → (SecretPick → Racing → RaceEnd)… → MatchEnd. Without a
+// draft it starts at the first SecretPick.
 package engine
 
 import (
@@ -61,11 +62,6 @@ func (c Settings) Check() error {
 	return nil
 }
 
-const (
-	MinPlayers = 2
-	MaxPlayers = 5
-)
-
 var (
 	ErrPlayerCount   = errors.New("need 2-5 players")
 	ErrWrongPhase    = errors.New("not possible right now")
@@ -77,6 +73,7 @@ var (
 	ErrNoDecision    = errors.New("there's nothing to decide right now")
 	ErrBadTarget     = errors.New("that racer can't be chosen")
 	ErrSettings      = errors.New("those game settings aren't possible")
+	ErrTeams         = errors.New("every team needs 4 racers, and a racer can only be in one")
 )
 
 type Player struct {
@@ -162,23 +159,69 @@ type State struct {
 	dice []int   // tests only: rolls to use before the RNG
 }
 
-// NewMatch seats the players (seat order is kept for display) and starts
-// the snake draft, which deals from every racer in the chosen packs.
-func NewMatch(playerIDs []string, seed uint64, cfg Config, set Settings) (*State, []Event, error) {
+// seat makes a match with its players (seat order is kept for display), who
+// have no racers yet.
+func seat(playerIDs []string, seed uint64, cfg Config, set Settings) (*State, error) {
 	n := len(playerIDs)
 	if n < MinPlayers || n > MaxPlayers {
-		return nil, nil, ErrPlayerCount
+		return nil, ErrPlayerCount
 	}
 	if err := set.Check(); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	const quota = RacersPerPlayer
-	s := &State{Config: cfg, Settings: set, TotalRaces: quota, Picks: []Pick{}, Results: []RaceResult{}}
+	s := &State{Config: cfg, Settings: set, TotalRaces: RacersPerPlayer, Picks: []Pick{}, Results: []RaceResult{}}
 	s.RNG, _ = rand.NewPCG(seed, seed^0x9e3779b97f4a7c15).MarshalBinary()
 	for _, id := range playerIDs {
 		s.Players = append(s.Players, Player{ID: id, Racers: []string{}, Used: []string{}})
 	}
+	return s, nil
+}
 
+// NewMatchOf starts a match with these racers for each player, in seat order.
+// It goes straight to the first secret pick.
+func NewMatchOf(playerIDs []string, teams [][]string, seed uint64, cfg Config, set Settings) (*State, []Event, error) {
+	s, err := seat(playerIDs, seed, cfg, set)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := CheckTeams(teams); err != nil || len(teams) != len(playerIDs) {
+		return nil, nil, ErrTeams
+	}
+	for i, racers := range teams {
+		s.Players[i].Racers = slices.Clone(racers)
+	}
+	return s, append([]Event{{Type: EvHandedOut}}, s.startPicking(1)...), nil
+}
+
+// CheckTeams reports whether these teams can race each other.
+func CheckTeams(teams [][]string) error {
+	if len(teams) < MinPlayers || len(teams) > MaxPlayers {
+		return ErrTeams
+	}
+	taken := map[string]bool{}
+	for _, racers := range teams {
+		if len(racers) != RacersPerPlayer {
+			return ErrTeams
+		}
+		for _, id := range racers {
+			if _, ok := content.RacerByID(id); !ok || taken[id] {
+				return ErrTeams
+			}
+			taken[id] = true
+		}
+	}
+	return nil
+}
+
+// NewMatch starts the snake draft, which deals from every racer in the chosen
+// packs. Without a draft, everyone gets their racers from the same deck.
+func NewMatch(playerIDs []string, seed uint64, cfg Config, set Settings) (*State, []Event, error) {
+	s, err := seat(playerIDs, seed, cfg, set)
+	if err != nil {
+		return nil, nil, err
+	}
+	const quota = RacersPerPlayer
+	n := len(playerIDs)
 	var deck []string
 	for _, r := range Roster {
 		if r.Pack == content.PackBase || slices.Contains(set.Packs, r.Pack) {
@@ -190,6 +233,12 @@ func NewMatch(playerIDs []string, seed uint64, cfg Config, set Settings) (*State
 		r.Shuffle(len(deck), func(i, j int) { deck[i], deck[j] = deck[j], deck[i] })
 		r.Shuffle(len(seats), func(i, j int) { seats[i], seats[j] = seats[j], seats[i] })
 	})
+	if set.Dealt {
+		for i := range s.Players {
+			s.Players[i].Racers = slices.Clone(deck[i*quota : (i+1)*quota])
+		}
+		return s, append([]Event{{Type: EvHandedOut}}, s.startPicking(1)...), nil
+	}
 	order := make([]string, 0, n*quota)
 	for round := range quota {
 		for k := range n {

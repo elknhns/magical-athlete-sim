@@ -77,6 +77,7 @@ type Room struct {
 	matchID  string // of the match in the match log
 	// startOnArrival: a race against bots, which starts as soon as its host connects.
 	startOnArrival bool
+	teams          [][]string // the racers of each seat in a simulation, which only has bots; nil in any other room
 	closed         bool
 	nextConn       uint64
 	lastSeen       time.Time
@@ -154,7 +155,7 @@ func (r *Room) join(name, playerID, token string) (protocol.SeatResponse, error)
 	if r.closed {
 		return protocol.SeatResponse{}, ErrRoomClosed
 	}
-	if !r.inLobbyLocked() {
+	if !r.inLobbyLocked() || r.teams != nil {
 		return protocol.SeatResponse{}, ErrStarted
 	}
 	if len(r.players) >= MaxPlayers {
@@ -252,12 +253,14 @@ func (r *Room) Watch(c Conn) (func(), error) {
 	r.nextConn++
 	id := r.nextConn
 	r.watchers[id] = c
+	r.watchSimulationLocked()
 	r.broadcastLocked(nil)
 	return func() {
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		delete(r.watchers, id)
 		if !r.closed {
+			r.watchSimulationLocked()
 			r.broadcastLocked(nil)
 		}
 	}, nil
@@ -422,7 +425,7 @@ func (r *Room) scheduleLocked() {
 	r.deadline = time.Time{}
 	r.timerLen = 0
 	r.offlineTimer = false
-	if r.match == nil || r.closed {
+	if r.match == nil || r.closed || r.pausedLocked() {
 		return
 	}
 	var d time.Duration
@@ -443,6 +446,10 @@ func (r *Room) scheduleLocked() {
 	}
 	if left := time.Until(r.graceUntil); left > 0 {
 		d = max(d, left)
+	} else if r.teams != nil {
+		if r.match.Phase == engine.PhaseRaceEnd {
+			d = min(d, simulationRest) // nobody has to say they are ready
+		}
 	} else if r.allWaitingOfflineLocked() {
 		d, r.offlineTimer = r.cfg.OfflineTurnTimeout, true
 	}
@@ -664,6 +671,7 @@ func (r *Room) viewLocked(youID string) *protocol.RoomView {
 		Watchers:   len(r.watchers),
 		Settings:   r.settings,
 		Match:      r.matchViewLocked(youID),
+		Simulation: r.teams != nil,
 	}
 	for _, p := range r.players {
 		v.Players = append(v.Players, protocol.PlayerView{ID: p.id, Name: p.name, Connected: p.conn != nil || p.bot, Bot: p.bot, Ready: r.readyLocked(p)})
@@ -692,7 +700,7 @@ func (r *Room) matchViewLocked(youID string) *protocol.MatchView {
 	for _, p := range m.Players {
 		v.Players = append(v.Players, protocol.MatchPlayerView{ID: p.ID, Score: p.Score, Racers: p.Racers, Used: p.Used})
 	}
-	if m.Phase == engine.PhaseDraft || m.Phase == engine.PhaseSecretPick && m.Race.Number == 1 {
+	if m.Phase == engine.PhaseDraft || m.Phase == engine.PhaseSecretPick && m.Race.Number == 1 && len(m.Draft.Order) > 0 {
 		v.Draft = &protocol.DraftView{Deals: m.Draft.Deals, Pool: m.Draft.Pool, Order: m.Draft.Order, Pick: m.Draft.Pick, DrafterID: m.Drafter()}
 	}
 	if m.Phase == engine.PhaseSecretPick {
@@ -754,8 +762,6 @@ func (r *Room) Summary() protocol.RoomSummary {
 	return protocol.RoomSummary{Code: r.code, Phase: r.phaseLocked(), PlayerCount: len(r.players), MaxPlayers: MaxPlayers}
 }
 
-// idle reports when the room last saw activity and whether nobody is
-// connected right now.
 // startLocked starts a match with everyone in the lobby.
 func (r *Room) startLocked() error {
 	if !r.inLobbyLocked() {
@@ -775,17 +781,27 @@ func (r *Room) startLocked() error {
 			p.dropTimer = nil
 		}
 	}
-	m, events, err := engine.NewMatch(ids, r.seed(), r.cfg.Engine, r.settings)
+	var m *engine.State
+	var events []engine.Event
+	var err error
+	if r.teams != nil {
+		m, events, err = engine.NewMatchOf(ids, r.teams, r.seed(), r.cfg.Engine, r.settings)
+	} else {
+		m, events, err = engine.NewMatch(ids, r.seed(), r.cfg.Engine, r.settings)
+	}
 	if err != nil {
 		return err
 	}
 	r.match = m
 	r.clearReadyLocked()
+	r.showLocked(events)
 	r.scheduleLocked()
 	r.broadcastLocked(events)
 	return nil
 }
 
+// idle reports when the room last saw activity and whether nobody is
+// connected right now. Spectators only count in a simulation.
 func (r *Room) idle() (time.Time, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -793,6 +809,9 @@ func (r *Room) idle() (time.Time, bool) {
 		if p.conn != nil {
 			return r.lastSeen, false
 		}
+	}
+	if r.teams != nil && len(r.watchers) > 0 {
+		return r.lastSeen, false
 	}
 	return r.lastSeen, true
 }

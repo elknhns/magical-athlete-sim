@@ -181,6 +181,19 @@ func TestErrorsAndCORS(t *testing.T) {
 	}
 }
 
+func TestSimulate(t *testing.T) {
+	ts := newTestServer(t)
+	settings := `"settings":{"boardMode":"one","boards":["meadow-run"],"packs":[]}`
+	res, b := post(t, ts.URL+"/api/simulations", `{"teams":[["hare","tortoise","medusa","loki"],["icarus","kancil","fenrir","ahab"]],`+settings+`}`)
+	var made protocol.SimulationResponse
+	if err := json.Unmarshal(b, &made); err != nil || res.StatusCode != http.StatusCreated || len(made.Code) != 4 {
+		t.Fatalf("%d %s", res.StatusCode, b)
+	}
+	if res, b := post(t, ts.URL+"/api/simulations", `{"teams":[["hare"]],`+settings+`}`); res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("%d %s", res.StatusCode, b)
+	}
+}
+
 func TestWatchOverWebSocket(t *testing.T) {
 	ts := newTestServer(t)
 	_, b := post(t, ts.URL+"/api/rooms", `{"name":"Alice"}`)

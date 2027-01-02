@@ -37,6 +37,17 @@ export interface CreateRoomRequest {
    */
   bots?: number /* int */;
 }
+/**
+ * SimulationRequest is for a match that bots play with teams somebody put
+ * together, to watch. It starts once the first spectator is there.
+ */
+export interface SimulationRequest {
+  teams: string[][]; // racer ids, as many for each team as there are races
+  settings: engine.Settings; // only its boards matter
+}
+export interface SimulationResponse {
+  code: string;
+}
 export interface JoinRoomRequest {
   name: string;
   visitor?: string; // as in CreateRoomRequest
@@ -135,6 +146,7 @@ export interface RoomView {
   watchers?: number /* int */; // spectators here now
   settings: engine.Settings; // for the next match, or the one being played
   match?: MatchView; // nil in the lobby
+  simulation?: boolean; // bots race teams that somebody put together
 }
 export interface MatchPlayerView {
   id: string;
@@ -165,7 +177,7 @@ export interface MatchView {
   prizes: number /* int */[][]; // race by race: points for finishing 1st, 2nd…
   /**
    * Draft, while drafting and until the first race, so that clients can
-   * show the last pick.
+   * show the last pick. Nil in a match without one.
    */
   draft?: DraftView;
   /**

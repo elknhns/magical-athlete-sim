@@ -5,6 +5,8 @@ import type { SeatResponse } from "./protocol";
 const SEATS_KEY = "mm.seats";
 const NAME_KEY = "mm.name";
 const CLOSE_KEY = "mm.close";
+const AUTO_KEY = "mm.autoRoll";
+const SIMULATION_KEY = "mm.simulation";
 const VISITOR_KEY = "mm.visitor";
 
 type Seats = Record<string, SeatResponse>;
@@ -68,6 +70,14 @@ export function visitorId(): string {
 export function normalizeCode(raw: string): string {
   return raw.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 4);
 }
+
+/** Whether this player's die rolls by itself. */
+export const getAutoRoll = (): boolean => read(AUTO_KEY, false);
+export const saveAutoRoll = (auto: boolean) => write(AUTO_KEY, auto);
+
+/** The teams and boards of the last simulation. */
+export const getSimulation = <T>(fallback: T): T => read(SIMULATION_KEY, fallback);
+export const saveSimulation = (setup: unknown) => write(SIMULATION_KEY, setup);
 
 /** Whether this player watches races up close. */
 export const getClose = (): boolean => read(CLOSE_KEY, false);

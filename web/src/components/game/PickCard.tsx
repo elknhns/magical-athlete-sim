@@ -26,7 +26,7 @@ export function PickCard({
       aria-label={`${racer.name}${gone ? ` (${gone.why})` : ""}: ${racer.text}`}
       className={`pick-card ${gone ? "gone" : ""}`}
     >
-      <PlayingCard racer={racer} roomy />
+      <PlayingCard racer={racer} />
       {gone && (
         <span className="band" style={{ background: gone.color, color: gone.ink }}>
           {gone.why}
