@@ -81,7 +81,7 @@ func (r *Room) scheduleBotLocked() {
 		if gen != r.botGen || r.closed || r.match == nil {
 			return
 		}
-		events, err := r.match.BotThink(botID)
+		events, err := r.botMoveLocked(botID)
 		if err != nil {
 			return
 		}

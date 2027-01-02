@@ -26,6 +26,7 @@ const (
 	KindDraft Kind = "draft" // its draft is over: Picks
 	KindRace  Kind = "race"  // a race is over: Race, Board, Runners
 	KindEnd   Kind = "end"   // the match is over: Seats
+	KindWish  Kind = "wish"  // somebody said whether they want a printed edition: Wants
 )
 
 // Entry is one line of the log. Each line can be read on its own; Match ties
@@ -40,6 +41,7 @@ type Entry struct {
 	Race    int            `json:"race,omitempty"`
 	Board   string         `json:"board,omitempty"`
 	Runners []Runner       `json:"runners,omitempty"`
+	Wants   bool           `json:"wants,omitempty"`
 }
 
 // Seat is a player at that moment.

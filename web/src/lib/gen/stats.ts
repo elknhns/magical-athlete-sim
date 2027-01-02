@@ -10,7 +10,8 @@ export interface Report {
   days: number /* int */; // the last so many days; 0 is all of them
   matches: Matches;
   /**
-   * Players is how many different people started a match.
+   * Players is how many different people started a match. Like everything
+   * that follows somebody over time, it only knows those who agreed to be counted.
    */
   players: number /* int */;
   /**
@@ -21,11 +22,19 @@ export interface Report {
   returned: number /* int */;
   weeks: Week[]; // the last few, oldest first, whatever the period
   racers: { [key: string]: Both};
+  wishes: Wishes;
 }
 export interface Matches {
   started: number /* int */;
   finished: number /* int */; // with at least one person still there
   together: number /* int */; // of those started, by two people or more
+}
+/**
+ * Wishes is what people answered when asked whether they want a printed edition.
+ */
+export interface Wishes {
+  yes: number /* int */;
+  no: number /* int */;
 }
 export interface Week {
   from: string; // its Monday, YYYY-MM-DD

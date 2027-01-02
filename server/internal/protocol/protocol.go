@@ -24,7 +24,8 @@ const (
 
 type CreateRoomRequest struct {
 	Name string `json:"name"`
-	// Visitor is a random id the browser made up, for counting players.
+	// Visitor is a random id the browser made up, for counting players. Only
+	// from people who agreed to it.
 	Visitor string `json:"visitor,omitempty"`
 	// Bots is for a race against so many bots, which starts right away.
 	Bots int `json:"bots,omitempty"`
@@ -39,6 +40,11 @@ type SimulationRequest struct {
 
 type SimulationResponse struct {
 	Code string `json:"code"`
+}
+
+// WishRequest says whether somebody wants a printed edition of the game.
+type WishRequest struct {
+	Wants bool `json:"wants"`
 }
 
 type JoinRoomRequest struct {

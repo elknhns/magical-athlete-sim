@@ -166,6 +166,7 @@ Racer art: illustrated cards and faces from `art/cards`, with one ring colour pe
 19. **Ready for the public, part 2 ✅** — limits on new rooms, a button to race against bots right away, a picture for link previews (`web/scripts/share-image.mjs`), and bots that no longer go round in circles at a traffic light.
 20. **Print export ✅** — `node scripts/print.mjs` in `web` makes A4 PDFs for playtests on paper in `print/` (not in git): cards, boards, tokens and rules, from the same content and drawings as the game.
 21. **More ways to play ✅** — simulations of teams you put together, matches without a draft, and auto roll.
+22. **Ready for the public, part 3 ✅** — after a match, players are asked once whether they want a printed edition and whether they may be counted; until they agree, no id is made up (`components/Questions.tsx`, a switch on `/credits`). Bots share a budget for thinking, so a busy day doesn't slow the game down, and unknown pages have one of their own.
 
 ### Racers meet on the cards
 

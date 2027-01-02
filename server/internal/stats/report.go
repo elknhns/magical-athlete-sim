@@ -9,7 +9,8 @@ import (
 type Report struct {
 	Days    int     `json:"days"` // the last so many days; 0 is all of them
 	Matches Matches `json:"matches"`
-	// Players is how many different people started a match.
+	// Players is how many different people started a match. Like everything
+	// that follows somebody over time, it only knows those who agreed to be counted.
 	Players int `json:"players"`
 	// Newcomers first played in this period, at least ReturnDays ago.
 	// Returned is how many of them played again on a later day within ReturnDays.
@@ -17,12 +18,19 @@ type Report struct {
 	Returned  int             `json:"returned"`
 	Weeks     []Week          `json:"weeks"` // the last few, oldest first, whatever the period
 	Racers    map[string]Both `json:"racers"`
+	Wishes    Wishes          `json:"wishes"`
 }
 
 type Matches struct {
 	Started  int `json:"started"`
 	Finished int `json:"finished"` // with at least one person still there
 	Together int `json:"together"` // of those started, by two people or more
+}
+
+// Wishes is what people answered when asked whether they want a printed edition.
+type Wishes struct {
+	Yes int `json:"yes"`
+	No  int `json:"no"`
 }
 
 type Week struct {
@@ -130,6 +138,12 @@ func (l *Log) Report(days int, now time.Time) (Report, error) {
 		case KindEnd:
 			if in && slices.ContainsFunc(e.Seats, func(s Seat) bool { return !s.Bot && !s.Away }) {
 				r.Matches.Finished++
+			}
+		case KindWish:
+			if in && e.Wants {
+				r.Wishes.Yes++
+			} else if in {
+				r.Wishes.No++
 			}
 		case KindDraft:
 			if in {

@@ -66,6 +66,8 @@ export const api = {
   /** Bots race these teams, of racer ids, for whoever watches the room with this code. */
   simulate: (teams: string[][], settings: Settings) => request<SimulationResponse>("/api/simulations", { method: "POST", body: JSON.stringify({ teams, settings }) }),
   getRoom: (code: string, signal?: AbortSignal) => request<RoomSummary>(`/api/rooms/${encodeURIComponent(code)}`, { signal }),
+  /** Whether somebody wants a printed edition. Counted without a word on who it was. */
+  wish: (wants: boolean) => request<null>("/api/wishes", { method: "POST", body: JSON.stringify({ wants }) }),
   /** How the game is doing, over the last so many days or (0) all of them. Needs the server's STATS_KEY. */
   getStats: (key: string, days: number) => request<Report>(`/api/stats?days=${days}`, { headers: { Authorization: `Bearer ${key}` } }),
 };

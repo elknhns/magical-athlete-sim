@@ -5,6 +5,7 @@ import { ordinal, type Lookup } from "@/lib/names";
 import type { ClientMessage, MatchView, Placing, RaceResult, RoomView } from "@/lib/protocol";
 import { seatColor } from "@/lib/seats";
 import { countedAt, useCeremony, type StepShow } from "@/lib/useCeremony";
+import { Questions } from "../Questions";
 import { Rerun } from "../Simulate";
 import { Button, Card } from "../ui";
 import { BoardArt } from "./BoardArt";
@@ -116,6 +117,7 @@ export function FinalStandings({ room, l, send, onCard }: { room: RoomView; l: L
       ) : (
         <Card className={`mt-1 w-full max-w-xl text-center font-bold ${later}`}>The host can start a rematch.</Card>
       )}
+      {done && !room.simulation && room.youId && <Questions className="w-full max-w-xl" />}
       {!done && (
         <Button variant="secondary" onClick={skip} className="fixed! bottom-5 z-20 px-6">
           Skip

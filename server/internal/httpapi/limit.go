@@ -14,9 +14,11 @@ import (
 const (
 	roomsPerWindow = 30
 	window         = 10 * time.Minute
+	// wishesPerWindow is how many answers about a printed edition it may send.
+	wishesPerWindow = 10
 )
 
-var errTooFast = errors.New("too many new rooms from your network, try again in a few minutes")
+var errTooFast = errors.New("too much from your network, try again in a few minutes")
 
 // limiter counts per client, and starts over every so often. Addresses are
 // only ever in memory, and gone when the count starts over.

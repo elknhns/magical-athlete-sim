@@ -1,15 +1,20 @@
 import { expect, test } from "vitest";
 import { wsUrl } from "./api";
-import { forgetSeat, getSeat, normalizeCode, saveSeat, visitorId, watchSeat } from "./session";
+import { forgetSeat, getSeat, normalizeCode, saveCounted, saveSeat, visitorId, watchSeat } from "./session";
 
 test("room codes are four capital letters", () => {
   expect(normalizeCode(" ab-c1dE")).toBe("ABCD");
 });
 
-test("a browser keeps the id it made up", () => {
+test("a browser makes up an id once its player agrees, and keeps it until they change their mind", () => {
+  expect(visitorId()).toBe("");
+  saveCounted(true);
   const id = visitorId();
   expect(id).toMatch(/^[0-9a-f]{32}$/); // what the server takes
   expect(visitorId()).toBe(id);
+  saveCounted(false);
+  expect(visitorId()).toBe("");
+  expect(localStorage.getItem("mm.visitor")).toBeNull();
 });
 
 test("one seat is kept per room", () => {

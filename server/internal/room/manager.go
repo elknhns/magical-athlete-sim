@@ -49,6 +49,8 @@ type Config struct {
 	Log *stats.Log
 	// Seed fixes the dice for tests; 0 means random.
 	Seed uint64
+
+	thinking *budget // what bots have left, for all rooms together
 }
 
 func DefaultConfig() Config {
@@ -81,6 +83,7 @@ type Manager struct {
 }
 
 func NewManager(cfg Config) *Manager {
+	cfg.thinking = newBudget(time.Now())
 	return &Manager{cfg: cfg, rooms: map[string]*Room{}, stop: make(chan struct{})}
 }
 

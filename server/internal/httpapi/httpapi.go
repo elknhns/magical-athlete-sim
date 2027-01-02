@@ -31,10 +31,11 @@ type Server struct {
 	matches        *stats.Log
 	statsKey       string // opens GET /api/stats; empty turns it off
 	creating       *limiter
+	wishing        *limiter
 }
 
 func New(rooms *room.Manager, allowedOrigins []string, log *slog.Logger) *Server {
-	return &Server{rooms: rooms, allowedOrigins: allowedOrigins, log: log, pingEvery: 20 * time.Second, creating: newLimiter(roomsPerWindow, window)}
+	return &Server{rooms: rooms, allowedOrigins: allowedOrigins, log: log, pingEvery: 20 * time.Second, creating: newLimiter(roomsPerWindow, window), wishing: newLimiter(wishesPerWindow, window)}
 }
 
 // ServeSite makes the server also host the exported web app from dir.
@@ -58,6 +59,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/rooms/{code}", s.getRoom)
 	mux.HandleFunc("POST /api/rooms/{code}/join", s.joinRoom)
 	mux.HandleFunc("POST /api/simulations", s.simulate)
+	mux.HandleFunc("POST /api/wishes", s.wish)
 	mux.HandleFunc("GET /ws", s.websocket)
 	if s.matches != nil && s.statsKey != "" {
 		mux.HandleFunc("GET /api/stats", s.getStats)
@@ -159,6 +161,21 @@ func (s *Server) simulate(w http.ResponseWriter, r *http.Request) {
 	}
 	s.log.Info("simulation created", "code", code)
 	writeJSON(w, http.StatusCreated, protocol.SimulationResponse{Code: code})
+}
+
+// wish counts whether somebody wants a printed edition. Nothing says who it was.
+func (s *Server) wish(w http.ResponseWriter, r *http.Request) {
+	var req protocol.WishRequest
+	if err := decode(r, &req); err != nil {
+		writeError(w, err)
+		return
+	}
+	if !s.wishing.allow(clientOf(r), time.Now()) {
+		writeError(w, errTooFast)
+		return
+	}
+	s.matches.Add(stats.Entry{Kind: stats.KindWish, Wants: req.Wants})
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) getRoom(w http.ResponseWriter, r *http.Request) {

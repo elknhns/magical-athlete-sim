@@ -8,6 +8,8 @@ const CLOSE_KEY = "mm.close";
 const AUTO_KEY = "mm.autoRoll";
 const SIMULATION_KEY = "mm.simulation";
 const VISITOR_KEY = "mm.visitor";
+const COUNT_KEY = "mm.count";
+const WISH_KEY = "mm.wish";
 
 type Seats = Record<string, SeatResponse>;
 
@@ -25,6 +27,14 @@ function write(key: string, value: unknown) {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Private mode or storage blocked: the game still works, just no reconnect after refresh.
+  }
+}
+
+function remove(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // As in write: then there was nothing to remove either.
   }
 }
 
@@ -55,17 +65,31 @@ export function saveName(name: string) {
   write(NAME_KEY, name);
 }
 
+/** Whether this browser may be counted: null until somebody answers. */
+export const getCounted = (): boolean | null => read<boolean | null>(COUNT_KEY, null);
+
+export function saveCounted(counted: boolean) {
+  write(COUNT_KEY, counted);
+  if (!counted) remove(VISITOR_KEY);
+}
+
 /**
- * A random id for this browser, made up when it first plays. The server counts
- * players and who comes back with it, and it says nothing about who they are.
+ * A random id for this browser, made up once its player agrees to be counted,
+ * and until then "". The server counts players and who comes back with it, and
+ * it says nothing about who they are.
  */
 export function visitorId(): string {
+  if (!getCounted()) return "";
   const saved = read<string>(VISITOR_KEY, "");
   if (saved) return saved;
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   write(VISITOR_KEY, id);
   return id;
 }
+
+/** Whether this browser has said if its player wants a printed edition. */
+export const getWished = (): boolean => read(WISH_KEY, false);
+export const saveWished = () => write(WISH_KEY, true);
 
 export function normalizeCode(raw: string): string {
   return raw.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 4);

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mythmarathon/server/internal/room"
 	"github.com/mythmarathon/server/internal/stats"
@@ -43,5 +44,28 @@ func TestStatsNeedTheKey(t *testing.T) {
 	}
 	if r.Days != 30 || r.Players != 1 {
 		t.Fatalf("report %+v", r)
+	}
+}
+
+func TestWishesAreCounted(t *testing.T) {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	matches := stats.Open(filepath.Join(t.TempDir(), "matches.jsonl"), log)
+	h := New(room.NewManager(room.DefaultConfig()), nil, log).ShowStats(matches, "").Handler()
+	send := func(body string) int {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("POST", "/api/wishes", strings.NewReader(body)))
+		return w.Code
+	}
+	for i := range wishesPerWindow {
+		if code := send([]string{`{"wants":true}`, `{"wants":false}`, `{"wants":true}`}[i%3]); code != http.StatusNoContent {
+			t.Fatalf("answer %d: status %d", i, code)
+		}
+	}
+	if code := send(`{"wants":true}`); code != http.StatusTooManyRequests {
+		t.Errorf("one too many: status %d", code)
+	}
+	r, err := matches.Report(0, time.Now())
+	if err != nil || r.Wishes != (stats.Wishes{Yes: 7, No: 3}) {
+		t.Errorf("%+v, %v", r.Wishes, err)
 	}
 }

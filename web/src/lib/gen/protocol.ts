@@ -29,7 +29,8 @@ export const PhaseMatchEnd = "matchEnd";
 export interface CreateRoomRequest {
   name: string;
   /**
-   * Visitor is a random id the browser made up, for counting players.
+   * Visitor is a random id the browser made up, for counting players. Only
+   * from people who agreed to it.
    */
   visitor?: string;
   /**
@@ -47,6 +48,12 @@ export interface SimulationRequest {
 }
 export interface SimulationResponse {
   code: string;
+}
+/**
+ * WishRequest says whether somebody wants a printed edition of the game.
+ */
+export interface WishRequest {
+  wants: boolean;
 }
 export interface JoinRoomRequest {
   name: string;

@@ -77,11 +77,12 @@ export function Stats() {
         <Choice label="Period" options={PERIODS} value={days} onChange={setDays} />
       </header>
       <ErrorText>{error}</ErrorText>
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile label="Players" value={report.players} note="different browsers" />
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <Tile label="Players" value={report.players} note="different browsers, of people who agreed to be counted" />
         <Tile label="Came back" value={percent(report.returned, report.newcomers)} note={`${report.returned} of ${report.newcomers} newcomers, within 7 days`} />
         <Tile label="Matches finished" value={percent(matches.finished, matches.started)} note={`${matches.finished} of ${matches.started} started`} />
         <Tile label="Played together" value={matches.together} note="matches started by 2 people or more" />
+        <Tile label="Want it printed" value={percent(report.wishes.yes, report.wishes.yes + report.wishes.no)} note={`${report.wishes.yes} of ${report.wishes.yes + report.wishes.no} answers`} />
       </dl>
       <Weeks report={report} />
       <Racers report={report} />
